@@ -515,19 +515,18 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
           <button className="test-pull" type="submit" disabled={words.length !== 12}>
             I wrote the words down →
           </button>
-          {onBackToIntro && (
-            <button type="button" className="link-action setup-back-link" onClick={() => { onBackToIntro(); scrollPhoneToTop(); }}>
-              ← Back
-            </button>
-          )}
+          <div className="rc-stepnav-links">
+            {onBackToIntro && (
+              <button type="button" className="link-action setup-back-link" onClick={() => { onBackToIntro(); scrollPhoneToTop(); }}>
+                ← Back
+              </button>
+            )}
+            {onRecover && (
+              <button type="button" className="link-action" onClick={onRecover}>Recover wallet →</button>
+            )}
+          </div>
         </div>
       </form>
-      {onRecover && (
-        <p className="setup-fresh" style={{ textAlign: 'center' }}>
-          Already have a phrase?{' '}
-          <button type="button" className="link-action" onClick={onRecover}>Recover wallet →</button>
-        </p>
-      )}
     </section>;
   }
 
