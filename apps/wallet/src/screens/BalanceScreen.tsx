@@ -126,6 +126,7 @@ export function BalanceScreen({
           ) : (
             vtxos.map(v => (
               <div key={v.id} className="rc-vtxo-row">
+                <span className="rc-row-icon" aria-hidden="true">₿</span>
                 <div>
                   <strong>{formatSats(v.amountSats)}</strong>
                   <small>{truncate(v.id, 10, 6)} · {v.locked ? 'Locked' : 'Spendable'}</small>
@@ -178,10 +179,10 @@ export function BalanceScreen({
         </div>
       )}
 
-      <div className="rc-card" aria-label="Self-healing">
+      <div className="rc-card flat" aria-label="Self-healing">
         <div className="rc-card-head">
           <h3>Self-healing</h3>
-          <span className="rc-badge-ok">On</span>
+          <span className="live-dot"><i aria-hidden="true" />Live</span>
         </div>
         <p className="rc-card-sub">
           Ripcord checks its own state on every launch and repairs stale

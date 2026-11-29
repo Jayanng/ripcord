@@ -47,23 +47,23 @@ export function Header({
         <span className="rc-netpill" title={`Network: ${net}`}>
           <i aria-hidden="true" />
           {short}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </span>
-        {navVisible && (
-          <button
-            type="button"
-            className="rc-iconbtn"
-            aria-label="Search"
-            onClick={() => onSearch?.()}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-          </button>
-        )}
+        <button
+          type="button"
+          className="rc-iconbtn"
+          aria-label="Search"
+          onClick={() => onSearch?.()}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+        </button>
       </header>
       <div className="rc-testnet" role="note">
-        {net} — test funds only, not mainnet.
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg>
+        <span>{net} — test funds only, not mainnet.</span>
       </div>
     </>
   );

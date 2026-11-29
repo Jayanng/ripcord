@@ -34,7 +34,7 @@ export function ConscienceSettings({ settings, onChange }: Props) {
   );
 
   return (
-    <details className="instrument balance-details-drawer" style={{ marginTop: '18px' }} onToggle={e => { if ((e.target as HTMLDetailsElement).open) setLog(loadSpendLog().slice(0, 5)); }}>
+    <details open className="instrument balance-details-drawer" style={{ marginTop: '18px' }} onToggle={e => { if ((e.target as HTMLDetailsElement).open) setLog(loadSpendLog().slice(0, 5)); }}>
       <summary className="balance-details-summary" aria-label="Toggle Spend Conscience settings">
         <span>Spend Conscience settings</span>
         <span className="balance-details-chevron" aria-hidden="true">▾</span>
@@ -84,7 +84,7 @@ export function ConscienceSettings({ settings, onChange }: Props) {
                 const parsed = Number(e.target.value);
                 if (Number.isFinite(parsed) && parsed > 0 && parsed <= 100) update({ largeFractionPct: parsed });
               }}
-              style={{ width: '76px', padding: '6px 8px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--bg-inset)', color: 'var(--text-hi)', font: '600 13px var(--font-mono)' }}
+              style={{ width: '76px', padding: '6px 8px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--bg-inset)', color: 'var(--text-hi)', font: '600 13px var(--font-sans)' }}
             />
             % of my spendable balance
           </label>
@@ -153,7 +153,7 @@ function LimitField({
             if (Number.isSafeInteger(parsed) && parsed > 0) onLimit(BigInt(parsed));
           }}
           aria-label={label}
-          style={{ width: '180px', padding: '8px 10px', borderRadius: 10, border: '1px solid var(--line)', background: 'var(--bg-inset)', color: 'var(--text-hi)', font: '600 14px var(--font-mono)' }}
+          style={{ width: '180px', padding: '8px 10px', borderRadius: 10, border: '1px solid var(--line)', background: 'var(--bg-inset)', color: 'var(--text-hi)', font: '600 14px var(--font-sans)' }}
         />
       )}
       <small style={{ color: 'var(--text-lo)', fontSize: '12px' }}>{hint}</small>

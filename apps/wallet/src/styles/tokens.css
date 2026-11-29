@@ -3627,3 +3627,43 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .rc-boot { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; min-height: 420px; padding: 24px 8px; }
 .rc-boot p { margin: 0; font-size: 14px; color: #5D6066; }
 .rc-boot .rc-progress-track { width: 180px; margin: 0; }
+
+/* ---- Fix-all-screens pass (2026-11-29, own computer) ---- */
+/* 1. Recovery eyebrow glyph clipped: .flow-heading p (0,1,1) beat the
+   mockup .eyebrow rule (0,1,0), so the eyebrow rendered at 15px and its
+   first glyph was shaved by the scroll clip. This more specific rule
+   wins, and 2px of left breathing room keeps the glyph clear. */
+.flow-heading p.eyebrow { font-size: 12.5px; }
+.rc-screen-head p.eyebrow { font-size: 12.5px; }
+.flow-heading { padding-left: 2px; }
+/* 5. Network step bottom gap was ~65-70px (grid gap 20 + back-link
+   margin 20 + the 44px link's centred text). Tighten to ~20px. */
+.setup-subpage:has(.netselect-screen) { gap: 12px; }
+.setup-back-link { margin: 0 auto 12px; min-height: 36px; display: flex; align-items: center; justify-content: center; }
+/* Mockup row icon: 42px round, surface-2, orange glyph (VTXO rows). */
+.rc-row-icon { width: 42px; height: 42px; border-radius: 50%; background: #F5F5F5; display: grid; place-items: center; flex: none; font-weight: 700; color: #FA4B00; font-size: 16px; }
+.rc-vtxo-row > div { flex: 1; min-width: 0; }
+.vtxo-row-main { flex: 1; width: auto; }
+/* Mockup flat card (home self-healing): surface-2, no border. */
+.rc-card.flat { background: #F5F5F5; border-color: transparent; }
+.live-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: #177245; white-space: nowrap; }
+.live-dot i { width: 8px; height: 8px; border-radius: 50%; background: #177245; display: block; animation: rc-live-pulse 2s ease-in-out infinite; }
+@keyframes rc-live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+/* Hero: mockup unit is 22px muted, not 48px; label carries an eye icon. */
+.rc-hero-amount .rc-unit { font-size: 22px; font-weight: 600; color: #5D6066; letter-spacing: -0.01em; }
+.rc-hero-label { display: flex; align-items: center; justify-content: center; gap: 6px; }
+/* Mockup testnet bar carries a warning triangle before the text. */
+.rc-testnet { display: flex; align-items: center; gap: 8px; }
+.rc-testnet svg { width: 15px; height: 15px; flex: none; }
+/* Spend Conscience toggles are mockup 52x32 switches, orange when on.
+   The underlying controls are plain checkboxes; only their look changes. */
+.balance-details-drawer input[type="checkbox"] { -webkit-appearance: none; appearance: none; width: 52px; height: 32px; min-width: 52px; border-radius: 999px; background: #EDEEF0; border: 0; margin: 0; padding: 0; cursor: pointer; position: relative; flex: none; transition: background .15s ease; }
+.balance-details-drawer input[type="checkbox"]::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(18,19,20,.25); transition: left .15s ease; }
+.balance-details-drawer input[type="checkbox"]:checked { background: #FA4B00; }
+.balance-details-drawer input[type="checkbox"]:checked::after { left: 24px; }
+/* KV cards with long explanatory values (create vault, recovery): label
+   above value, not side by side, so nothing wraps into a narrow column. */
+.rc-kv.rc-kv-rows { grid-template-columns: 1fr; gap: 14px; }
+.rc-kv.rc-kv-rows > div { display: grid; gap: 2px; }
+.rc-kv.rc-kv-rows dt { font-size: 12.5px; }
+.rc-kv.rc-kv-rows dd { text-align: left; font-family: var(--font-sans); font-size: 14px; font-weight: 600; }

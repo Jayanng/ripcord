@@ -73,8 +73,8 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
         <div className="rc-logo" aria-hidden="true">R</div>
         <h2 className="rc-headline">Your Bitcoin vault.<br />Your exit, always open.</h2>
         <p className="setup-intro-sub">
-          A self-custodial 5-of-7 Taproot vault on Tachi and TAURUS.
-          Nobody can block your unilateral exit.
+          Ripcord is a self-custodial 5-of-7 Taproot vault on Tachi and TAURUS.
+          Five signers guard normal spending. Nobody can block your unilateral exit.
         </p>
         <div className="rc-card">
           <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Keys never stored</strong><small>Your keys are derived when you sign, then gone</small></span></div>
@@ -87,7 +87,7 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
         <button type="button" className="rc-btn-secondary" onClick={() => selectTab('recover')}>
           Recover from mnemonic
         </button>
-        <p className="setup-intro-note">Runs on Tachi regtest and signet. Not mainnet.</p>
+        <p className="setup-intro-note">Runs on Tachi regtest and signet. Not mainnet, not production custody.</p>
         {startFreshRow}
       </div>
     );

@@ -985,7 +985,7 @@ export function SendForm() {
                 setCustomFee(e.target.value);
                 setFeeChoice('custom');
               }}
-              style={{ width: '130px', padding: '8px 10px', borderRadius: 10, border: '1px solid var(--line)', background: 'var(--bg-inset)', color: 'var(--text-hi)', font: '600 13px var(--font-mono)' }}
+              style={{ width: '130px', padding: '8px 10px', borderRadius: 10, border: '1px solid var(--line)', background: 'var(--bg-inset)', color: 'var(--text-hi)', font: '600 13px var(--font-sans)' }}
             />
           </div>
           <small style={{ display: 'block', marginTop: '8px', color: 'var(--text-lo)', fontSize: '12px' }}>

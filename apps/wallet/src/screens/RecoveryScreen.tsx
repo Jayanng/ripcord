@@ -80,13 +80,21 @@ export function RecoveryScreen() {
   if (!network) return <NetworkSelect onChoose={(n) => { wallet.setNetwork(n); setNetwork(n); }} />;
 
   return <section className="recovery-screen flow-screen" aria-labelledby="recovery-title">
-    <div className="flow-heading"><p className="eyebrow">Recovery</p><h2 id="recovery-title">Recover from a clean browser</h2><p>Recovery reads the live chain and writes only public vault metadata. Your mnemonic is never stored and is cleared after success.</p></div>
+    <div className="flow-heading"><p className="eyebrow">Recovery</p><h2 id="recovery-title">Recovery</h2><p>Restore a vault from its BIP-39 mnemonic. It works after a full browser wipe, because nothing about the vault lives only in this app.</p></div>
     <form onSubmit={event => { event.preventDefault(); void recover(); }}>
-      <label>12-word BIP-39 mnemonic<textarea value={mnemonic} onChange={event => setMnemonic(event.target.value)} autoComplete="off" spellCheck={false} required rows={3} /><small className="form-help">Enter the 12 words separated by spaces. Your phrase will not be persisted.</small></label>
+      <label>Your 12 or 24 words, in order<textarea value={mnemonic} onChange={event => setMnemonic(event.target.value)} autoComplete="off" spellCheck={false} required rows={4} /><small className="form-help">Enter the words separated by spaces. Your phrase will not be persisted.</small></label>
+      <div className="rc-card" aria-label="About recovery">
+        <dl className="rc-kv rc-kv-rows">
+          <div><dt>Derivation</dt><dd>BIP-84 receive · BIP-340 sign</dd></div>
+          <div><dt>What returns</dt><dd>Vault, VTXOs, proofs, exit path</dd></div>
+          <div><dt>What is never asked</dt><dd>Passwords, emails, seed uploads</dd></div>
+        </dl>
+      </div>
       {/* Hidden from frontend but preserved in backend/logic */}
       <label className="advanced-field"><span>Vault key index (advanced)</span><input type="number" min="0" step="1" inputMode="numeric" value={index} onChange={event => setIndex(Math.max(0, Math.floor(Number(event.target.value) || 0)))} /></label>
       <input type="hidden" name="csvConfirmations" value={csv} />
-      <button className="test-pull" disabled={busy}>{busy ? 'Recovering from live chain…' : 'Start live recovery'}</button>
+      <button className="test-pull" disabled={busy}>{busy ? 'Recovering from live chain…' : 'Recover vault'}</button>
+      <small className="form-help">Words are checked locally against the BIP-39 wordlist and checksum. They are never sent anywhere and never stored. Recovery reads the live chain and writes only public vault metadata; your mnemonic is cleared after success.</small>
     </form>
     {busy && (
       <div className="recovery-banner" role="status">

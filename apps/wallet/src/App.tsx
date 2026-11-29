@@ -148,6 +148,10 @@ export function App() {
             onOpen={openExtra}
           />
         )
+      ) : extra === 'search' ? (
+        // Mockup topbar always shows the search button, even before a
+        // vault exists, so the search screen must open from SetupGate too.
+        <ExtraScreenView screen="search" onBack={closeExtra} onOpen={openExtra} onTab={handleTabChange} />
       ) : (
         <SetupGate onEnterWallet={() => handleTabChange('wallet')} />
       )}

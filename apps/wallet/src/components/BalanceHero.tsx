@@ -58,11 +58,14 @@ export function BalanceHero({ onSend, onReceive, onRipcord, onProofs, onActivity
 
   return (
     <section className="rc-hero" aria-labelledby="balance-title">
-      <p className="rc-hero-label" id="balance-title">Total vault balance</p>
+      <p className="rc-hero-label" id="balance-title">
+        Total vault balance
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+      </p>
       {firstLoad ? (
         <Skeleton width="58%" height={48} radius={8} />
       ) : (
-        <div className="rc-hero-amount">{satsToBtcString(totalSats)} BTC</div>
+        <div className="rc-hero-amount">{satsToBtcString(totalSats)} <span className="rc-unit">BTC</span></div>
       )}
       <div className="rc-hero-fiat">
         <span>

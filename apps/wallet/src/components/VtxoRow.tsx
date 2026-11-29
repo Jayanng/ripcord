@@ -48,6 +48,7 @@ export function VtxoRow({ vtxo, provenance, onSelect }: VtxoRowProps) {
       }}
       aria-label={`VTXO ${truncate(vtxo.id, 8, 6)}, ${formatSats(vtxo.amountSats)}, ${stateLabel}, ${provenance.label}`}
     >
+      <span className="rc-row-icon" aria-hidden="true">₿</span>
       <div className="vtxo-row-main">
         {/* Top row: Truncated ID with copy + Amount */}
         <div className="vtxo-row-top">

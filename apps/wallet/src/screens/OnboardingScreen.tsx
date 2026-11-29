@@ -308,11 +308,11 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
     </div>
     <div className="flow-heading">
       <p className="eyebrow">Create wallet</p>
-      <h2>{wallet.identity ? 'Fund & Register TAURUS Vault' : 'Generate identity & TAURUS vault'}</h2>
+      <h2>{wallet.identity ? 'Fund & Register TAURUS Vault' : 'Create a wallet'}</h2>
       <p>
         {wallet.identity
           ? 'Fund your L1 settlement address to mint your first VTXO and register with consensus validators.'
-          : 'Your mnemonic is never stored. Only public vault metadata is written to IndexedDB.'}
+          : 'Step 1 of 3. Write these 12 words down on paper, in order. They are the only way back in, and Ripcord never stores them.'}
       </p>
     </div>
 
@@ -457,6 +457,15 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
             {challengePassed && <p className="flow-note" role="status">Backup verified. All three words match.</p>}
           </div>
         )}
+        <div className="rc-card" aria-label="Your vault">
+          <div className="rc-card-head"><h3>Your vault</h3></div>
+          <dl className="rc-kv rc-kv-rows">
+            <div><dt>Policy</dt><dd>5 of 7 signers, Taproot</dd></div>
+            <div><dt>Receive keys</dt><dd>BIP-84</dd></div>
+            <div><dt>Signing</dt><dd>BIP-340 Schnorr</dd></div>
+            <div><dt>Network</dt><dd>{networkLabel()}</dd></div>
+          </dl>
+        </div>
         {/* Hidden from frontend but preserved in backend/logic */}
         <label className="advanced-field"><span>Vault key index (advanced)</span><input type="number" min="0" step="1" inputMode="numeric" value={index} onChange={event => setIndex(Math.max(0, Math.floor(Number(event.target.value) || 0)))} /></label>
         <label className="advanced-field">
