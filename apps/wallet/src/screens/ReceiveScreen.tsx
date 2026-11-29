@@ -12,10 +12,10 @@ import { vaultRecordKey } from '../context/WalletContext';
 
 type ReceiveMode = 'offchain' | 'l1' | 'vault';
 
-const MODES: Array<{ id: ReceiveMode; label: string }> = [
-  { id: 'offchain', label: 'Receive off-chain (instant)' },
-  { id: 'l1', label: 'Fund from L1 (on-chain)' },
-  { id: 'vault', label: 'Vault address (direct)' },
+const MODES: Array<{ id: ReceiveMode; label: string; fullLabel: string }> = [
+  { id: 'offchain', label: 'Off-chain', fullLabel: 'Receive off-chain (instant)' },
+  { id: 'l1', label: 'From L1', fullLabel: 'Fund from L1 (on-chain)' },
+  { id: 'vault', label: 'Vault address', fullLabel: 'Vault address (direct)' },
 ];
 
 const MODE_COPY: Record<ReceiveMode, { eyebrow: string; title: string; guidance: string; label: string }> = {
@@ -166,6 +166,7 @@ export function ReceiveScreen({ onBack }: { onBack?: () => void } = {}) {
           role="tab"
           aria-selected={mode === item.id}
           className={`receive-mode-tab ${mode === item.id ? 'active' : ''}`}
+          title={item.fullLabel}
           onClick={() => { setMode(item.id); setCopyState(''); }}
         >
           {item.label}

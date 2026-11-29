@@ -50,6 +50,9 @@ export function ExitCertificateCard() {
   // Sweep evidence read from the node: the transaction that spent the funding
   // outpoint (audit fix 2026-10-02). Generic discovery, nothing hardcoded.
   const [sweep, setSweep] = useState<ExitSweepEvidence | null>(null);
+  // Hooks must stay above the early return below (cert loads async); a hook
+  // after `if (!cert) return null` breaks hook order and crashes the screen.
+  const [tab, setTab] = useState<'checks' | 'details'>('checks');
   useEffect(() => {
     let cancelled = false;
     setSweep(null);
@@ -117,7 +120,6 @@ export function ExitCertificateCard() {
     URL.revokeObjectURL(url);
   };
 
-  const [tab, setTab] = useState<'checks' | 'details'>('checks');
   const allPass = cert.passed === cert.checks.length;
   const treePending = !cert.checks.find(c => c.id === 'tree-proof')?.pass && cert.maturity.status !== 'spent';
 
