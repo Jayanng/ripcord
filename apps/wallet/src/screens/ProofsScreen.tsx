@@ -25,6 +25,7 @@ export function ProofsScreen() {
     (spentBy.confirmations ?? 0) > 0,
   );
   const [selectedReceipt, setSelectedReceipt] = useState<PaymentReceipt | null>(null);
+  const [tab, setTab] = useState<'overview' | 'reserves' | 'receipts'>('overview');
   const [verifying, setVerifying] = useState(false);
   const [verifyNote, setVerifyNote] = useState('');
 
@@ -93,6 +94,13 @@ export function ProofsScreen() {
       <p>Every balance and transfer is backed by explicit cryptographic proofs. Inspect vault reserves and transaction inclusion proofs below.</p>
     </div>
 
+    <div className="rc-pilltabs" role="tablist" aria-label="Proof sections">
+      {([['overview', 'Overview'], ['reserves', 'Reserves'], ['receipts', 'Receipts']] as const).map(([id, label]) => (
+        <button key={id} type="button" role="tab" aria-selected={tab === id} className={`rc-pilltab ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>{label}</button>
+      ))}
+    </div>
+
+    {tab === 'overview' && (<>
     <div className="proof-diagram" aria-label="How a payment is proved">
       <div className="proof-diagram-row">
         <div className="proof-step">
@@ -126,7 +134,9 @@ export function ProofsScreen() {
       </button>
     </div>
     {verifyNote && <p className="flow-note" role="status">{verifyNote}</p>}
+    </>)}
 
+    {tab === 'reserves' && (
     <div className="proofs-card">
       <div className="section-heading">
         <div>
@@ -153,7 +163,9 @@ export function ProofsScreen() {
         <p style={{ marginTop: '14px', color: 'var(--text-lo)' }}>No active vault loaded. Create or recover an identity to view proof of reserves.</p>
       )}
     </div>
+    )}
 
+    {tab === 'receipts' && (
     <div className="proofs-card">
       <div className="section-heading">
         <div>
@@ -194,6 +206,7 @@ export function ProofsScreen() {
         </div>
       )}
     </div>
+    )}
 
     <ProofSheet receipt={selectedReceipt} onClose={() => setSelectedReceipt(null)} />
   </section>;
