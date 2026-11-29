@@ -3768,6 +3768,13 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
    nav; the extra 20px top margin on the nav pushed the primary button
    20px further down every create screen for no reason. */
 .create-wallet-screen .rc-stepnav { margin-top: 0; }
+/* The create screens need the room more than the dead space: the gate's
+   16px top padding put blank space above a sticky strip, and the strip's
+   20px bottom margin doubled the gap to the heading. Both trims keep
+   the strip readable; together with the write screen losing its label
+   row they put the primary button fully inside a 360px phone. */
+.setup-gate.auth-container:has(.create-wallet-screen) { padding-top: 0; }
+.create-wallet-screen .rc-setup-strip { margin-bottom: 12px; }
 [data-theme='dark'] .rc-setup-strip { background: #000000; }
 [data-theme='dark'] .setup-intro-footer { background: #000000; }
 /* 2. SetupGate Step 1: the "Step 1 of 4" progress card scrolled away,

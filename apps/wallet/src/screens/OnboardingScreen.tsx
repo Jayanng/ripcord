@@ -465,7 +465,11 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
   // Generate and Copy share one row. The warning and the Continue
   // button live on the next screen (Step 2b, 'ready'): strip, heading,
   // grid and buttons together are ~700px, they cannot fit one 360x640
-  // phone height without shrinking, and nothing is shrunk. ----
+  // phone height without shrinking, and nothing is shrunk.
+  // No Hide toggle here either: the words are meant to be read while
+  // writing them down, and Hide lives on the next screen, where the
+  // words are checked. The label row it sat in cost 41px the primary
+  // button needed to sit fully inside a 360px phone. ----
   if (view === 'write') {
     return <section className="flow-screen create-wallet-screen">
       {/* Compact strip here (pill + bar, no step dots): the strip, heading
@@ -480,24 +484,14 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
       </div>
       <form onSubmit={e => { e.preventDefault(); setStepView('ready'); scrollPhoneToTop(); }}>
         {words.length === 12 ? (
-          <>
-            <div className="mnemonic-reveal-row">
-              <span className="address-label">Recovery phrase words</span>
-              <button type="button" className="link-action" onClick={() => setPhraseHidden(hidden => !hidden)}>
-                {phraseHidden ? 'Reveal words' : 'Hide words'}
-              </button>
-            </div>
-            <div className="mnemonic-chip-grid" aria-label="Recovery phrase words">
-              {words.map((word, i) => (
-                <div key={i} className="mnemonic-chip">
-                  <span className="chip-idx">{String(i + 1).padStart(2, '0')}</span>
-                  <span className={`chip-word ${phraseHidden ? 'chip-word-hidden' : ''}`}>
-                    {phraseHidden ? '••••••' : word}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </>
+          <div className="mnemonic-chip-grid" aria-label="Recovery phrase words">
+            {words.map((word, i) => (
+              <div key={i} className="mnemonic-chip">
+                <span className="chip-idx">{String(i + 1).padStart(2, '0')}</span>
+                <span className="chip-word">{word}</span>
+              </div>
+            ))}
+          </div>
         ) : (
           <p className="flow-note" role="status">Generating your recovery phrase…</p>
         )}
