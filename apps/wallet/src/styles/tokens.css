@@ -3735,6 +3735,14 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
    12px bottom padding and dividing border keep the labels clear of
    anything scrolling under, with no size or spacing shrunk. */
 .rc-setup-strip { position: sticky; top: 0; z-index: 5; background: #FFFFFF; padding-top: 4px; padding-bottom: 12px; border-bottom: 1px solid #E4E6E8; }
+/* ---- Step 2 write screen (2026-11-29, Johnson's screenshots) ----
+   The phrase is a 3-by-4 chip grid, and Generate and Copy share one
+   row instead of stacking two 50px buttons: strip, heading, grid and
+   actions together are ~700px, they cannot fit one 360x640 phone
+   height stacked, and nothing is shrunk to make them fit. The warning
+   and Continue live on the next screen instead. */
+.create-wallet-screen .mnemonic-actions { flex-wrap: nowrap; margin-top: 0; }
+.create-wallet-screen .mnemonic-actions .secondary-action { flex: 1 1 0; min-width: 0; padding-left: 10px; padding-right: 10px; }
 [data-theme='dark'] .rc-setup-strip { background: #000000; }
 [data-theme='dark'] .setup-intro-footer { background: #000000; }
 /* 2. SetupGate Step 1: the "Step 1 of 4" progress card scrolled away,
