@@ -3428,6 +3428,23 @@ html { overscroll-behavior-y: contain; }
 .vtxo-summary > div:first-child { flex: 1 1 160px; min-width: 0; }
 .vtxo-summary-right { flex-shrink: 0; }
 .flow-screen { padding: 0; background: transparent; }
+/* Root cause, Johnson's Send/Receive screenshots 2026-11-29: the legacy
+   floating-card rule above still gave every .flow-screen a 1px border,
+   20px radius and a 0 24px 70px drop shadow, and this rule only cleared
+   padding and background. So every flow screen rendered as an inset
+   floating card inside the phone (measured 328px wide in a 360px phone,
+   x=16), not a full-bleed screen: the back button sat exactly in the
+   card's top-left corner, so the 20px corner radius made it look cut
+   off, the first tab pill and the inputs sat flush against the card's
+   edges with doubled borders, and the card's shadow painted the grey
+   bands at its sides. A screen root is not a card: inside the phone
+   it is borderless, square and shadowless, so its content starts at
+   the scroll area's 16px inset. The !important is needed because the
+   vault screen also carries .vault-status-card, whose own rule sets
+   the same card frame with !important. Nested cards (.instrument,
+   .proofs-card, .balance-card) keep their frames; they are not
+   .flow-screen roots. */
+.rc-phone .flow-screen { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; }
 .flow-heading h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
 .flow-heading p { font-size: 15px; line-height: 1.45; color: #5D6066; }
 .test-pull { border-radius: 999px !important; min-height: 50px !important; font-size: 15px !important; font-weight: 600 !important; }
@@ -3852,11 +3869,19 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
    links pins as a unit with it. On a long screen margin-top:auto is
    exactly the screen's own top margin, so nothing moves. The direct
    .test-pull covers Send step 2 (Review and send sits outside its step
-   nav) and Receive (Copy sits outside any form). */
-.flow-screen > .rc-stepnav,
-.flow-screen > form > .rc-stepnav:has(> .test-pull),
-.flow-screen > form > .test-pull,
-.flow-screen > .test-pull { margin-top: auto; }
+   nav) and Receive (Copy sits outside any form).
+   Send and Receive are excluded, Johnson's screenshots 2026-11-29: both
+   are short forms, and pinning their primary to the bottom left a
+   half-screen void (659px on Send, 439px on Receive at 720x1280)
+   between the form and the button, with the button stranded at the
+   bottom and "Create a payment request" tight against the tab bar.
+   On those two screens the primary follows the content naturally
+   instead; the screen then ends cleanly and the remaining phone below
+   it is plain white, which is normal for a short form. */
+.flow-screen:not(.send-screen):not(.receive-screen) > .rc-stepnav,
+.flow-screen:not(.send-screen):not(.receive-screen) > form > .rc-stepnav:has(> .test-pull),
+.flow-screen:not(.send-screen):not(.receive-screen) > form > .test-pull,
+.flow-screen:not(.send-screen):not(.receive-screen) > .test-pull { margin-top: auto; }
 /* The Why Ripcord screen is not a .flow-screen: its step nav is a
    direct child of the intro root, so it needs its own pin. Without it
    the Continue button ended 90-294px above the bottom on tall phones. */

@@ -2,7 +2,7 @@ import { SendForm } from '../components/SendForm';
 
 export function SendScreen({ onBack }: { onBack?: () => void }) {
   return (
-    <section className="flow-screen">
+    <section className="flow-screen send-screen">
       {onBack && (
         <button
         type="button"
