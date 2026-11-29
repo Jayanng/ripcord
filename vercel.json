@@ -1,1 +1,293 @@
-apps/wallet/vercel.json
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "apps/wallet/dist",
+  "headers": [
+    {
+      "source": "/build-id.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/health",
+      "destination": "https://rpc-regtest.tachibtc.com/health"
+    },
+    {
+      "source": "/tachi_address",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_address"
+    },
+    {
+      "source": "/tachi_addressVtxos",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_addressVtxos"
+    },
+    {
+      "source": "/tachi_balance",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_balance"
+    },
+    {
+      "source": "/tachi_feeEstimate",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_feeEstimate"
+    },
+    {
+      "source": "/tachi_listEpochs",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_listEpochs"
+    },
+    {
+      "source": "/tachi_listVaults",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_listVaults"
+    },
+    {
+      "source": "/tachi_listVtxos",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_listVtxos"
+    },
+    {
+      "source": "/tachi_nodeInfo",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_nodeInfo"
+    },
+    {
+      "source": "/tachi_nonce",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_nonce"
+    },
+    {
+      "source": "/tachi_query",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_query"
+    },
+    {
+      "source": "/tachi_search",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_search"
+    },
+    {
+      "source": "/tachi_signTransaction",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_signTransaction"
+    },
+    {
+      "source": "/tachi_status",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_status"
+    },
+    {
+      "source": "/tachi_tx",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_tx"
+    },
+    {
+      "source": "/tachi_txBroadcastSync",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_txBroadcastSync"
+    },
+    {
+      "source": "/tachi_txDecode",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_txDecode"
+    },
+    {
+      "source": "/tachi_txValidate",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_txValidate"
+    },
+    {
+      "source": "/tachi_validators",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_validators"
+    },
+    {
+      "source": "/tachi_validatorsPower",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_validatorsPower"
+    },
+    {
+      "source": "/tachi_vtxo",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_vtxo"
+    },
+    {
+      "source": "/tachi_vtxoLocked",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_vtxoLocked"
+    },
+    {
+      "source": "/tachi_watchtower",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_watchtower"
+    },
+    {
+      "source": "/tachi_x",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_x"
+    },
+    {
+      "source": "/tachi_validators/live",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_validators/live"
+    },
+    {
+      "source": "/tachi_watchtower/status",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_watchtower/status"
+    },
+    {
+      "source": "/tachi_watchtower/receipts",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_watchtower/receipts"
+    },
+    {
+      "source": "/rpc",
+      "destination": "https://rpc-regtest.tachibtc.com/"
+    },
+    {
+      "source": "/rpc/",
+      "destination": "https://rpc-regtest.tachibtc.com/"
+    },
+    {
+      "source": "/signet",
+      "destination": "https://rpc-signet.tachibtc.com/"
+    },
+    {
+      "source": "/signet/",
+      "destination": "https://rpc-signet.tachibtc.com/"
+    },
+    {
+      "source": "/signet/health",
+      "destination": "https://rpc-signet.tachibtc.com/health"
+    },
+    {
+      "source": "/signet/tachi_address",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_address"
+    },
+    {
+      "source": "/signet/tachi_addressVtxos",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_addressVtxos"
+    },
+    {
+      "source": "/signet/tachi_balance",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_balance"
+    },
+    {
+      "source": "/signet/tachi_feeEstimate",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_feeEstimate"
+    },
+    {
+      "source": "/signet/tachi_listEpochs",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_listEpochs"
+    },
+    {
+      "source": "/signet/tachi_listVaults",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_listVaults"
+    },
+    {
+      "source": "/signet/tachi_listVtxos",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_listVtxos"
+    },
+    {
+      "source": "/signet/tachi_nodeInfo",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_nodeInfo"
+    },
+    {
+      "source": "/signet/tachi_nonce",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_nonce"
+    },
+    {
+      "source": "/signet/tachi_query",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_query"
+    },
+    {
+      "source": "/signet/tachi_search",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_search"
+    },
+    {
+      "source": "/signet/tachi_signTransaction",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_signTransaction"
+    },
+    {
+      "source": "/signet/tachi_status",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_status"
+    },
+    {
+      "source": "/signet/tachi_tx",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_tx"
+    },
+    {
+      "source": "/signet/tachi_txBroadcastSync",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_txBroadcastSync"
+    },
+    {
+      "source": "/signet/tachi_txDecode",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_txDecode"
+    },
+    {
+      "source": "/signet/tachi_txValidate",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_txValidate"
+    },
+    {
+      "source": "/signet/tachi_validators",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_validators"
+    },
+    {
+      "source": "/signet/tachi_validatorsPower",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_validatorsPower"
+    },
+    {
+      "source": "/signet/tachi_vtxo",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_vtxo"
+    },
+    {
+      "source": "/signet/tachi_vtxoLocked",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_vtxoLocked"
+    },
+    {
+      "source": "/signet/tachi_watchtower",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_watchtower"
+    },
+    {
+      "source": "/signet/tachi_x",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_x"
+    },
+    {
+      "source": "/signet/tachi_validators/live",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_validators/live"
+    },
+    {
+      "source": "/signet/tachi_watchtower/status",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_watchtower/status"
+    },
+    {
+      "source": "/signet/tachi_watchtower/receipts",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_watchtower/receipts"
+    },
+    {
+      "source": "/signet/rpc",
+      "destination": "https://rpc-signet.tachibtc.com/"
+    },
+    {
+      "source": "/signet/rpc/",
+      "destination": "https://rpc-signet.tachibtc.com/"
+    },
+    {
+      "source": "/faucet/api/regtest/faucet",
+      "destination": "https://faucet.tachibtc.com/api/regtest/faucet"
+    },
+    {
+      "source": "/faucet/api/faucet",
+      "destination": "https://faucet.tachibtc.com/api/faucet"
+    },
+    {
+      "source": "/faucet/",
+      "destination": "https://faucet.tachibtc.com/"
+    },
+    {
+      "source": "/landing",
+      "destination": "/landing/index.html"
+    },
+    {
+      "source": "/landing/",
+      "destination": "/landing/index.html"
+    },
+    {
+      "source": "/docs",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/docs/",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/app",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/app/",
+      "destination": "/app.html"
+    }
+  ]
+}
