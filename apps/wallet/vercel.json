@@ -20,184 +20,104 @@
       "destination": "https://rpc-regtest.tachibtc.com/tachi_address"
     },
     {
-      "source": "/tachi_address/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_address/:path*"
-    },
-    {
       "source": "/tachi_addressVtxos",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_addressVtxos"
-    },
-    {
-      "source": "/tachi_addressVtxos/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_addressVtxos/:path*"
     },
     {
       "source": "/tachi_balance",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_balance"
     },
     {
-      "source": "/tachi_balance/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_balance/:path*"
-    },
-    {
       "source": "/tachi_feeEstimate",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_feeEstimate"
-    },
-    {
-      "source": "/tachi_feeEstimate/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_feeEstimate/:path*"
     },
     {
       "source": "/tachi_listEpochs",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_listEpochs"
     },
     {
-      "source": "/tachi_listEpochs/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_listEpochs/:path*"
-    },
-    {
       "source": "/tachi_listVaults",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_listVaults"
-    },
-    {
-      "source": "/tachi_listVaults/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_listVaults/:path*"
     },
     {
       "source": "/tachi_listVtxos",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_listVtxos"
     },
     {
-      "source": "/tachi_listVtxos/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_listVtxos/:path*"
-    },
-    {
       "source": "/tachi_nodeInfo",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_nodeInfo"
-    },
-    {
-      "source": "/tachi_nodeInfo/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_nodeInfo/:path*"
     },
     {
       "source": "/tachi_nonce",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_nonce"
     },
     {
-      "source": "/tachi_nonce/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_nonce/:path*"
-    },
-    {
       "source": "/tachi_query",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_query"
-    },
-    {
-      "source": "/tachi_query/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_query/:path*"
     },
     {
       "source": "/tachi_search",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_search"
     },
     {
-      "source": "/tachi_search/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_search/:path*"
-    },
-    {
       "source": "/tachi_signTransaction",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_signTransaction"
-    },
-    {
-      "source": "/tachi_signTransaction/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_signTransaction/:path*"
     },
     {
       "source": "/tachi_status",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_status"
     },
     {
-      "source": "/tachi_status/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_status/:path*"
-    },
-    {
       "source": "/tachi_tx",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_tx"
-    },
-    {
-      "source": "/tachi_tx/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_tx/:path*"
     },
     {
       "source": "/tachi_txBroadcastSync",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_txBroadcastSync"
     },
     {
-      "source": "/tachi_txBroadcastSync/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_txBroadcastSync/:path*"
-    },
-    {
       "source": "/tachi_txDecode",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_txDecode"
-    },
-    {
-      "source": "/tachi_txDecode/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_txDecode/:path*"
     },
     {
       "source": "/tachi_txValidate",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_txValidate"
     },
     {
-      "source": "/tachi_txValidate/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_txValidate/:path*"
-    },
-    {
       "source": "/tachi_validators",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_validators"
-    },
-    {
-      "source": "/tachi_validators/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_validators/:path*"
     },
     {
       "source": "/tachi_validatorsPower",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_validatorsPower"
     },
     {
-      "source": "/tachi_validatorsPower/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_validatorsPower/:path*"
-    },
-    {
       "source": "/tachi_vtxo",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_vtxo"
-    },
-    {
-      "source": "/tachi_vtxo/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_vtxo/:path*"
     },
     {
       "source": "/tachi_vtxoLocked",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_vtxoLocked"
     },
     {
-      "source": "/tachi_vtxoLocked/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_vtxoLocked/:path*"
-    },
-    {
       "source": "/tachi_watchtower",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_watchtower"
-    },
-    {
-      "source": "/tachi_watchtower/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_watchtower/:path*"
     },
     {
       "source": "/tachi_x",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_x"
     },
     {
-      "source": "/tachi_x/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/tachi_x/:path*"
+      "source": "/tachi_validators/live",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_validators/live"
+    },
+    {
+      "source": "/tachi_watchtower/status",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_watchtower/status"
+    },
+    {
+      "source": "/tachi_watchtower/receipts",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_watchtower/receipts"
     },
     {
       "source": "/rpc",
@@ -206,10 +126,6 @@
     {
       "source": "/rpc/",
       "destination": "https://rpc-regtest.tachibtc.com/"
-    },
-    {
-      "source": "/rpc/*path",
-      "destination": "https://rpc-regtest.tachibtc.com/:path*"
     },
     {
       "source": "/signet",
@@ -228,184 +144,104 @@
       "destination": "https://rpc-signet.tachibtc.com/tachi_address"
     },
     {
-      "source": "/signet/tachi_address/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_address/:path*"
-    },
-    {
       "source": "/signet/tachi_addressVtxos",
       "destination": "https://rpc-signet.tachibtc.com/tachi_addressVtxos"
-    },
-    {
-      "source": "/signet/tachi_addressVtxos/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_addressVtxos/:path*"
     },
     {
       "source": "/signet/tachi_balance",
       "destination": "https://rpc-signet.tachibtc.com/tachi_balance"
     },
     {
-      "source": "/signet/tachi_balance/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_balance/:path*"
-    },
-    {
       "source": "/signet/tachi_feeEstimate",
       "destination": "https://rpc-signet.tachibtc.com/tachi_feeEstimate"
-    },
-    {
-      "source": "/signet/tachi_feeEstimate/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_feeEstimate/:path*"
     },
     {
       "source": "/signet/tachi_listEpochs",
       "destination": "https://rpc-signet.tachibtc.com/tachi_listEpochs"
     },
     {
-      "source": "/signet/tachi_listEpochs/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_listEpochs/:path*"
-    },
-    {
       "source": "/signet/tachi_listVaults",
       "destination": "https://rpc-signet.tachibtc.com/tachi_listVaults"
-    },
-    {
-      "source": "/signet/tachi_listVaults/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_listVaults/:path*"
     },
     {
       "source": "/signet/tachi_listVtxos",
       "destination": "https://rpc-signet.tachibtc.com/tachi_listVtxos"
     },
     {
-      "source": "/signet/tachi_listVtxos/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_listVtxos/:path*"
-    },
-    {
       "source": "/signet/tachi_nodeInfo",
       "destination": "https://rpc-signet.tachibtc.com/tachi_nodeInfo"
-    },
-    {
-      "source": "/signet/tachi_nodeInfo/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_nodeInfo/:path*"
     },
     {
       "source": "/signet/tachi_nonce",
       "destination": "https://rpc-signet.tachibtc.com/tachi_nonce"
     },
     {
-      "source": "/signet/tachi_nonce/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_nonce/:path*"
-    },
-    {
       "source": "/signet/tachi_query",
       "destination": "https://rpc-signet.tachibtc.com/tachi_query"
-    },
-    {
-      "source": "/signet/tachi_query/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_query/:path*"
     },
     {
       "source": "/signet/tachi_search",
       "destination": "https://rpc-signet.tachibtc.com/tachi_search"
     },
     {
-      "source": "/signet/tachi_search/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_search/:path*"
-    },
-    {
       "source": "/signet/tachi_signTransaction",
       "destination": "https://rpc-signet.tachibtc.com/tachi_signTransaction"
-    },
-    {
-      "source": "/signet/tachi_signTransaction/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_signTransaction/:path*"
     },
     {
       "source": "/signet/tachi_status",
       "destination": "https://rpc-signet.tachibtc.com/tachi_status"
     },
     {
-      "source": "/signet/tachi_status/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_status/:path*"
-    },
-    {
       "source": "/signet/tachi_tx",
       "destination": "https://rpc-signet.tachibtc.com/tachi_tx"
-    },
-    {
-      "source": "/signet/tachi_tx/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_tx/:path*"
     },
     {
       "source": "/signet/tachi_txBroadcastSync",
       "destination": "https://rpc-signet.tachibtc.com/tachi_txBroadcastSync"
     },
     {
-      "source": "/signet/tachi_txBroadcastSync/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_txBroadcastSync/:path*"
-    },
-    {
       "source": "/signet/tachi_txDecode",
       "destination": "https://rpc-signet.tachibtc.com/tachi_txDecode"
-    },
-    {
-      "source": "/signet/tachi_txDecode/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_txDecode/:path*"
     },
     {
       "source": "/signet/tachi_txValidate",
       "destination": "https://rpc-signet.tachibtc.com/tachi_txValidate"
     },
     {
-      "source": "/signet/tachi_txValidate/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_txValidate/:path*"
-    },
-    {
       "source": "/signet/tachi_validators",
       "destination": "https://rpc-signet.tachibtc.com/tachi_validators"
-    },
-    {
-      "source": "/signet/tachi_validators/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_validators/:path*"
     },
     {
       "source": "/signet/tachi_validatorsPower",
       "destination": "https://rpc-signet.tachibtc.com/tachi_validatorsPower"
     },
     {
-      "source": "/signet/tachi_validatorsPower/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_validatorsPower/:path*"
-    },
-    {
       "source": "/signet/tachi_vtxo",
       "destination": "https://rpc-signet.tachibtc.com/tachi_vtxo"
-    },
-    {
-      "source": "/signet/tachi_vtxo/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_vtxo/:path*"
     },
     {
       "source": "/signet/tachi_vtxoLocked",
       "destination": "https://rpc-signet.tachibtc.com/tachi_vtxoLocked"
     },
     {
-      "source": "/signet/tachi_vtxoLocked/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_vtxoLocked/:path*"
-    },
-    {
       "source": "/signet/tachi_watchtower",
       "destination": "https://rpc-signet.tachibtc.com/tachi_watchtower"
-    },
-    {
-      "source": "/signet/tachi_watchtower/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_watchtower/:path*"
     },
     {
       "source": "/signet/tachi_x",
       "destination": "https://rpc-signet.tachibtc.com/tachi_x"
     },
     {
-      "source": "/signet/tachi_x/*path",
-      "destination": "https://rpc-signet.tachibtc.com/tachi_x/:path*"
+      "source": "/signet/tachi_validators/live",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_validators/live"
+    },
+    {
+      "source": "/signet/tachi_watchtower/status",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_watchtower/status"
+    },
+    {
+      "source": "/signet/tachi_watchtower/receipts",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_watchtower/receipts"
     },
     {
       "source": "/signet/rpc",
@@ -416,20 +252,16 @@
       "destination": "https://rpc-signet.tachibtc.com/"
     },
     {
-      "source": "/signet/rpc/*path",
-      "destination": "https://rpc-signet.tachibtc.com/:path*"
+      "source": "/faucet/api/regtest/faucet",
+      "destination": "https://faucet.tachibtc.com/api/regtest/faucet"
     },
     {
-      "source": "/signet/*path",
-      "destination": "https://rpc-signet.tachibtc.com/:path*"
+      "source": "/faucet/api/faucet",
+      "destination": "https://faucet.tachibtc.com/api/faucet"
     },
     {
       "source": "/faucet/",
       "destination": "https://faucet.tachibtc.com/"
-    },
-    {
-      "source": "/faucet/*path",
-      "destination": "https://faucet.tachibtc.com/:path*"
     },
     {
       "source": "/landing",
@@ -453,10 +285,6 @@
     },
     {
       "source": "/app/",
-      "destination": "/app.html"
-    },
-    {
-      "source": "/app/*path",
       "destination": "/app.html"
     }
   ]
