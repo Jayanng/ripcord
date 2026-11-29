@@ -2,10 +2,21 @@ import { useEffect, useState } from 'react';
 import { OnboardingScreen } from './OnboardingScreen';
 import { RecoveryScreen } from './RecoveryScreen';
 import { wipeAllAppData } from '../lib/selfHeal';
+import { useWallet } from '../context/WalletContext';
 
 export type SetupTab = 'create' | 'recover';
 
+/**
+ * SetupGate, mockup style. The first screen a new user sees is the
+ * mockup Onboarding screen: 64px logo, 27px headline, three lime check
+ * rows, one orange primary button, one secondary button. No duplicated
+ * header, no "SETUP GATE · LOCAL CUSTODY" eyebrow, no monospace labels,
+ * no black primary button. The network picker and the create form live
+ * behind "Create a new vault"; recovery lives behind "Recover from
+ * mnemonic". Nothing about the create / recover logic changed.
+ */
 export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab; onEnterWallet?: () => void }) {
+  const wallet = useWallet();
   const [tab, setTab] = useState<SetupTab>(() => {
     if (initialTab) return initialTab;
     if (typeof window !== 'undefined' && window.location.hash.toLowerCase().includes('recover')) {
@@ -13,6 +24,9 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
     }
     return 'create';
   });
+  // Mockup onboarding intro first; skip it when an identity already exists
+  // (funding flow) so a returning user is never bounced back to marketing.
+  const [step, setStep] = useState<'intro' | 'flow'>(() => (wallet.identity ? 'flow' : 'intro'));
 
   useEffect(() => {
     const handleHash = () => {
@@ -26,6 +40,7 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
 
   const selectTab = (nextTab: SetupTab) => {
     setTab(nextTab);
+    if (nextTab === 'create') setStep('intro');
     window.location.hash = `#/${nextTab}`;
   };
 
@@ -43,46 +58,61 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
     }
   };
 
+  const startFreshRow = (
+    <p className="setup-fresh">
+      Trouble with an old install?{' '}
+      <button type="button" className="link-action" onClick={() => void startFresh()} disabled={wiping}>
+        {wiping ? 'Wiping local data…' : 'Start fresh'}
+      </button>
+    </p>
+  );
+
+  if (tab === 'create' && step === 'intro') {
+    return (
+      <div className="setup-gate setup-intro">
+        <div className="rc-logo" aria-hidden="true">R</div>
+        <h2 className="rc-headline">Your Bitcoin vault.<br />Your exit, always open.</h2>
+        <p className="setup-intro-sub">
+          Ripcord is a self-custodial 5-of-7 Taproot vault on Tachi and TAURUS.
+          Five signers guard normal spending. Nobody can block your unilateral exit.
+        </p>
+        <div className="rc-card">
+          <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Keys never stored</strong><small>Your keys are derived when you sign, then gone</small></span></div>
+          <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Proof before promise</strong><small>Every transfer carries HAT and RIP proofs</small></span></div>
+          <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Exit checked in advance</strong><small>An Exit Readiness Certificate proves the way out works</small></span></div>
+        </div>
+        <button type="button" className="rc-btn-primary" onClick={() => setStep('flow')}>
+          Create a new vault
+        </button>
+        <button type="button" className="rc-btn-secondary" onClick={() => selectTab('recover')}>
+          Recover from mnemonic
+        </button>
+        <p className="setup-intro-note">Runs on Tachi regtest and signet. Not mainnet, not production custody.</p>
+        {startFreshRow}
+      </div>
+    );
+  }
+
   return <div className="setup-gate auth-container">
-    <div className="auth-header">
-      <div className="rc-logo" aria-hidden="true">R</div>
-      <p className="eyebrow">Setup Gate · Local Custody</p>
-      <h2>Initialize your sovereign wallet</h2>
-      <p className="auth-subtext">
-        Keys are never stored on this device. Create a new sovereign vault identity or recover an existing one from a 12-word recovery phrase.
-      </p>
-      <div className="subnav" role="tablist" aria-label="Setup mode" style={{ marginTop: '16px' }}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'create'}
-          className={`subnav-btn ${tab === 'create' ? 'active' : ''}`}
-          onClick={() => selectTab('create')}
-        >
-          Create wallet
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'recover'}
-          className={`subnav-btn ${tab === 'recover' ? 'active' : ''}`}
-          onClick={() => selectTab('recover')}
-        >
-          Recover wallet
-        </button>
-      </div>
-      <div className="start-fresh-row" style={{ marginTop: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-        <span style={{ fontSize: '12px', opacity: 0.65 }}>Trouble with an old install?</span>
-        <button
-          type="button"
-          className="secondary-action-compact"
-          onClick={() => void startFresh()}
-          disabled={wiping}
-          style={{ minHeight: 44, minWidth: 44 }}
-        >
-          {wiping ? 'Wiping local data…' : 'Start fresh'}
-        </button>
-      </div>
+    <div className="subnav" role="tablist" aria-label="Setup mode">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={tab === 'create'}
+        className={`subnav-btn ${tab === 'create' ? 'active' : ''}`}
+        onClick={() => selectTab('create')}
+      >
+        Create wallet
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={tab === 'recover'}
+        className={`subnav-btn ${tab === 'recover' ? 'active' : ''}`}
+        onClick={() => selectTab('recover')}
+      >
+        Recover wallet
+      </button>
     </div>
     <div className="setup-pane">
       {tab === 'create' ? (
@@ -94,6 +124,10 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
               Recover wallet →
             </button>
           </div>
+          <button type="button" className="rc-btn-secondary" onClick={() => setStep('intro')}>
+            Back
+          </button>
+          {startFreshRow}
         </div>
       ) : (
         <div className="setup-subpage">
@@ -104,6 +138,7 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
               ← Create new wallet
             </button>
           </div>
+          {startFreshRow}
         </div>
       )}
     </div>

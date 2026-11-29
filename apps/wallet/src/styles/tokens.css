@@ -3195,34 +3195,20 @@ html { overscroll-behavior-y: contain; }
    border #E4E6E8. Inter only; JetBrains Mono for addresses and txids.
    ========================================================================== */
 
-/* ---- Stage: desktop info panel + centred 390px phone frame ---- */
+/* ---- Stage: a single centred 390px phone frame, no side panel ----
+   The info panel is gone from /app by design (live check 2026-11-29):
+   on desktop it read as a two-column landing page, not a wallet. The
+   landing lives only at /landing. */
 .rc-stage {
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 56px;
+  gap: 0;
   padding: 24px;
   background: #ECECEA;
 }
-.rc-info { display: none; }
-@media (min-width: 900px) {
-  .rc-info {
-    display: block;
-    max-width: 400px;
-    color: #121314;
-  }
-  .rc-info h1 { font-size: 34px; line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; margin: 16px 0 12px; }
-  .rc-info p { font-size: 15px; line-height: 1.55; color: #5D6066; margin: 0 0 12px; }
-  .rc-info .rc-info-mark {
-    width: 52px; height: 52px; border-radius: 16px; background: #FA4B00; color: #fff;
-    display: grid; place-items: center; font-size: 26px; font-weight: 600;
-  }
-  .rc-info ul { margin: 20px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-  .rc-info li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: #121314; }
-  .rc-info li::before { content: "✓"; color: #177245; font-weight: 700; }
-  .rc-info .rc-info-note { margin-top: 20px; font-size: 13px; color: #848C96; }
-}
+.rc-info { display: none !important; }
 .rc-phone {
   position: relative;
   width: 100%;
@@ -3236,7 +3222,10 @@ html { overscroll-behavior-y: contain; }
   flex-direction: column;
   overflow: hidden;
 }
-.rc-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 24px; -webkit-overflow-scrolling: touch; }
+/* Mockup scroll area: 96px bottom padding so the last heading, card or
+   button is never clipped under the absolute bottom tab bar, and no
+   heading is cut off at the fold when the user scrolls. */
+.rc-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 96px; -webkit-overflow-scrolling: touch; scroll-padding: 12px 0 96px; }
 @media (max-width: 719px) {
   .rc-stage { padding: 0; gap: 0; align-items: stretch; }
   .rc-phone { max-width: 480px; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
@@ -3250,11 +3239,16 @@ html { overscroll-behavior-y: contain; }
 .rc-account { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; min-width: 0; }
 .rc-avatar {
   width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
-  background: conic-gradient(from 210deg, #FA4B00, #B9F302, #FA4B00);
-  color: #FFFFFF; display: grid; place-items: center; font-size: 15px; font-weight: 600;
+  background: conic-gradient(from 40deg, #FA4B00, #FFC0A5, #B9F302, #FA4B00);
+  color: #FA4B00; display: grid; place-items: center; font-size: 15px; font-weight: 600;
+}
+.rc-avatar > span {
+  width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF;
+  display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #FA4B00;
 }
 .rc-account-name { display: block; font-size: 14.5px; font-weight: 600; color: #121314; line-height: 1.25; }
 .rc-account-addr { display: block; font-family: var(--font-mono); font-size: 11.5px; color: #848C96; line-height: 1.3; }
+.rc-account-addr-empty { font-family: var(--font-sans); font-size: 12px; }
 .rc-netpill {
   margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
   background: #F5F5F5; border: 0; border-radius: 999px; padding: 8px 12px;
@@ -3268,8 +3262,9 @@ html { overscroll-behavior-y: contain; }
 }
 .rc-testnet {
   margin: 0 16px 4px; padding: 8px 12px; border-radius: 12px; flex-shrink: 0;
-  background: #FFF4D6; color: #9A5B00; font-size: 12.5px; font-weight: 600;
-  line-height: 1.4; text-align: center;
+  background: #FFF4D6; color: #9A5B00; font-size: 12px; font-weight: 600;
+  line-height: 1.4; text-align: left; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ---- Hero ---- */
@@ -3297,7 +3292,8 @@ html { overscroll-behavior-y: contain; }
 /* ---- Pill tabs ---- */
 .rc-pilltabs { display: flex; gap: 8px; padding: 10px 0 12px; }
 .rc-pilltab { flex: 1; min-width: 0; border: 0; border-radius: 999px; padding: 9px 6px; background: #F5F5F5; color: #5D6066; font-size: 13.5px; font-weight: 600; font-family: var(--font-sans); cursor: pointer; white-space: nowrap; }
-.rc-pilltab.active { background: #121314; color: #FFFFFF; }
+/* Mockup tabs: the selected tab is white with a soft shadow, never black. */
+.rc-pilltab.active { background: #FFFFFF; color: #121314; box-shadow: 0 1px 4px rgba(18, 19, 20, 0.12); }
 
 /* ---- Cards, rows, badges ---- */
 .rc-card { background: #FFFFFF; border: 1px solid #E4E6E8; border-radius: 20px; padding: 16px; margin-bottom: 12px; box-shadow: none; }
@@ -3441,13 +3437,26 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .auth-subtext { font-size: 14px; line-height: 1.55; color: #5D6066; }
 .subnav { display: flex; gap: 8px; padding: 4px; background: #F5F5F5; border-radius: 999px; }
 .subnav-btn { flex: 1; border: 0; border-radius: 999px; padding: 10px; background: transparent; font-size: 14px; font-weight: 600; color: #5D6066; font-family: var(--font-sans); cursor: pointer; }
-.subnav-btn.active { background: #121314; color: #FFFFFF; }
+/* Mockup tabs: selected is white with a soft shadow, never a black pill. */
+.subnav-btn.active { background: #FFFFFF; color: #121314; box-shadow: 0 1px 4px rgba(18, 19, 20, 0.12); }
 .rc-logo { width: 64px; height: 64px; border-radius: 18px; background: #FA4B00; color: #FFFFFF; display: grid; place-items: center; font-size: 30px; font-weight: 600; margin-bottom: 16px; }
 .rc-headline { font-size: 27px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; color: #121314; }
 .mnemonic-chip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mnemonic-chip { border: 1px solid #E4E6E8; border-radius: 12px; padding: 10px 8px; background: #FFFFFF; font-size: 13.5px; }
-.netselect-grid { display: grid; gap: 10px; }
-.netselect-card { border: 1px solid #E4E6E8; border-radius: 20px; padding: 16px; background: #FFFFFF; text-align: left; cursor: pointer; }
+/* Network cards are stacked vertically, full width, at every viewport.
+   The earlier two-column grid (with its max-width:720px 1fr override)
+   squeezed both cards side-by-side inside the 390px phone on desktop,
+   wrapping the orange buttons to three lines and clipping them. */
+.netselect-grid { display: grid; grid-template-columns: 1fr !important; gap: 10px; }
+.netselect-card { border: 1px solid #E4E6E8; border-radius: 20px; padding: 16px; background: #FFFFFF; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.netselect-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.netselect-card h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.netselect-card ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: #5D6066; }
+.netselect-card code { font-family: var(--font-mono); font-size: 12px; }
+.netselect-card .test-pull { width: 100%; white-space: nowrap; margin-top: 4px; }
+.netselect-note { font-size: 13px; line-height: 1.55; color: #5D6066; margin: 0; }
+.netselect-screen .eyebrow { margin: 0 0 6px; }
+.netselect-screen h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
 .rc-pinpad { display: grid; grid-template-columns: repeat(3, 60px); gap: 12px; justify-content: center; margin: 20px 0; }
 .rc-pinkey { width: 60px; height: 60px; border-radius: 50%; border: 1px solid #E4E6E8; background: #F5F5F5; font-size: 20px; font-weight: 600; color: #121314; cursor: pointer; font-family: var(--font-sans); }
 .rc-pindots { display: flex; gap: 10px; justify-content: center; margin: 18px 0 6px; }
@@ -3502,3 +3511,41 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 [data-theme='dark'] .proof-sheet { background: #141415; }
 [data-theme='dark'] .rc-testnet { background: #2A2103; color: #FBBF24; }
 [data-theme='dark'] .rc-amber { background: #2A2103; color: #FBBF24; }
+
+/* ---- Live-check fixes (2026-11-29, device browser) ---- */
+/* Labels are Inter, never monospace and never all-caps: mono is only for
+   addresses and txids. */
+.eyebrow {
+  font-family: var(--font-sans); font-size: 12.5px; font-weight: 600;
+  letter-spacing: 0; text-transform: none; color: #5D6066;
+}
+.secondary-action-compact { font-family: var(--font-sans); }
+.advanced-field span { font-family: var(--font-sans); letter-spacing: 0; text-transform: none; font-size: 12.5px; }
+.chip-idx { color: #848C96; font-family: var(--font-sans); font-size: 11px; font-weight: 600; }
+.chip-word { color: #121314; font-family: var(--font-sans); font-size: 13px; font-weight: 600; }
+.flow-screen input, .flow-screen textarea { font-family: var(--font-sans); }
+/* Mockup onboarding intro (SetupGate first screen): centred, logo, 27px
+   headline, lime check rows, orange primary, grey secondary. */
+.setup-intro { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 34px 8px 0; gap: 0; }
+.setup-intro .rc-logo { margin-bottom: 18px; }
+.setup-intro .rc-headline { margin: 0 0 10px; }
+.setup-intro-sub { color: #5D6066; font-size: 14.5px; line-height: 1.55; margin: 0 0 16px; }
+.setup-intro .rc-card { width: 100%; text-align: left; margin-bottom: 16px; }
+.setup-intro .rc-btn-primary, .setup-intro .rc-btn-secondary { margin-bottom: 10px; }
+.setup-intro-note { font-size: 12.5px; color: #5D6066; text-align: center; margin: 4px 8px 0; }
+.setup-fresh { font-size: 12.5px; color: #5D6066; text-align: center; margin: 14px 0 0; }
+.rc-checkrow strong { display: block; font-size: 14px; font-weight: 600; color: #121314; }
+.rc-checkrow { align-items: flex-start; }
+.rc-check { margin-top: 2px; }
+.rc-checkrow small { display: block; font-size: 12.5px; color: #5D6066; margin-top: 1px; }
+.rc-check-pending { background: #EDEEF0 !important; color: #5D6066 !important; }
+/* Setup progress bar (mockup SetupGate): orange fill on surface-3. */
+.rc-progress-track { height: 8px; border-radius: 99px; background: #EDEEF0; margin: 12px 0 8px; overflow: hidden; }
+.rc-progress-fill { height: 100%; background: #FA4B00; border-radius: 99px; transition: width 0.3s ease; }
+.rc-progress-loading { width: 40%; animation: rc-progress-slide 1.4s ease-in-out infinite alternate; }
+@keyframes rc-progress-slide { from { margin-left: 0; } to { margin-left: 60%; } }
+.rc-setup-progress { margin-bottom: 16px; }
+/* Boot loading state inside the phone: logo, headline, orange bar. */
+.rc-boot { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; min-height: 420px; padding: 24px 8px; }
+.rc-boot p { margin: 0; font-size: 14px; color: #5D6066; }
+.rc-boot .rc-progress-track { width: 180px; margin: 0; }

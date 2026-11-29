@@ -65,7 +65,7 @@ export function UnlockScreen() {
   return (
     <div className="setup-gate auth-container" role="dialog" aria-label="Unlock wallet">
       <div className="auth-header">
-        <p className="eyebrow">Locked · Keys are never stored</p>
+        <p className="eyebrow">Locked</p>
         <h2>Welcome back</h2>
         <p className="auth-subtext">
           Your vault records are stored on this device, but your keys are never stored — they were cleared when the page closed.

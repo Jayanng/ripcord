@@ -155,7 +155,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // Network is chosen BEFORE creation (onboarding step 0) and stamped on the
   // identity + every vault record; restored wallets re-sync it from records
   // (legacy records without a network field are regtest — networkOf).
-  const [network, setNetworkState] = useState<TachiNetwork>('regtest');
+  // Fresh-device default is signet, matching the approved mockup.
+  const [network, setNetworkState] = useState<TachiNetwork>('signet');
   // Independence gate (user rule: once a network is chosen, signet must never
   // touch regtest by any means): NO network-dependent effect may fire until the
   // network is resolved from stored records or explicitly chosen. Without this,
@@ -500,11 +501,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   // Boot watchdog: if any part of the boot chain hangs (stuck storage,
   // stalled network), never leave the user staring at the skeleton. After
-  // 8s the shell renders in degraded state; a late preflight self-corrects.
+  // 3s the shell renders in degraded state; a late preflight self-corrects.
+  // (Was 8s; the live check showed the grey skeleton sitting for over 20s
+  // on a cold preview, so the gate must appear quickly.)
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setBootState(prev => (prev === 'checking' ? 'degraded' : prev));
-    }, 8000);
+    }, 3000);
     return () => window.clearTimeout(timer);
   }, []);
 

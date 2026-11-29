@@ -283,9 +283,31 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
 
   if (!network) return <NetworkSelect onChoose={(n) => { wallet.setNetwork(n); setNetwork(n); }} />;
 
+  // Setup progress, mockup style: four checks, orange 75%-style bar.
+  // Every step is real state, nothing is invented: network chosen (this
+  // screen only renders after it), phrase written (12 words present),
+  // backup confirmed (the 3-word challenge passed), vault created.
+  const setupSteps = [
+    { label: 'Network confirmed', sub: 'Tachi Signet, test funds only', done: true },
+    { label: 'Backup phrase written down', sub: '12 words, in order', done: words.length === 12 },
+    { label: 'Backup phrase confirmed', sub: 'You re-entered the challenge words correctly', done: challengePassed },
+    { label: 'Vault created', sub: 'Identity and 5-of-7 vault derived on device', done: Boolean(wallet.identity) },
+  ];
+  const setupDone = setupSteps.filter(s => s.done).length;
+
   return <section className="flow-screen create-wallet-screen">
+    <div className="rc-card rc-setup-progress">
+      <div className="rc-card-head"><h3>Setup progress</h3><span className="rc-badge-rip">{setupDone} of 4</span></div>
+      <div className="rc-progress-track" aria-label={`Setup progress ${setupDone} of 4`}><div className="rc-progress-fill" style={{ width: `${(setupDone / 4) * 100}%` }} /></div>
+      {setupSteps.map(step => (
+        <div className="rc-checkrow" key={step.label}>
+          <span className={`rc-check ${step.done ? '' : 'rc-check-pending'}`} aria-hidden="true">{step.done ? '✓' : '·'}</span>
+          <span><strong>{step.label}</strong><small>{step.sub}</small></span>
+        </div>
+      ))}
+    </div>
     <div className="flow-heading">
-      <p className="eyebrow">{wallet.identity ? 'Setup Gate · TAURUS Vault Funding' : 'Setup Gate · Create Wallet'}</p>
+      <p className="eyebrow">Create wallet</p>
       <h2>{wallet.identity ? 'Fund & Register TAURUS Vault' : 'Generate identity & TAURUS vault'}</h2>
       <p>
         {wallet.identity

@@ -85,24 +85,27 @@ export function showUpdateBanner(): void {
   banner.setAttribute('role', 'alert');
   banner.setAttribute('aria-live', 'assertive');
 
+  // Bottom-centre, inside the phone column: a top banner covered the
+  // Main Vault header on the first screen (caught in a local render).
   banner.style.cssText = [
     'position: fixed',
-    'top: 14px',
+    'bottom: 16px',
     'left: 50%',
     'transform: translateX(-50%)',
     'z-index: 999999',
     'display: inline-flex',
     'align-items: center',
+    'justify-content: space-between',
     'gap: 12px',
-    'background: #0F172A',
-    'color: #F8FAFC',
-    'padding: 8px 14px',
+    'width: min(358px, calc(100vw - 32px))',
+    'background: #121314',
+    'color: #F5F5F5',
+    'padding: 8px 8px 8px 16px',
     'border-radius: 9999px',
     'box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28)',
-    'font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    'font-family: "Inter", ui-sans-serif, system-ui, sans-serif',
     'font-size: 13px',
     'font-weight: 600',
-    'max-width: calc(100vw - 32px)',
   ].join(';');
 
   const label = document.createElement('span');

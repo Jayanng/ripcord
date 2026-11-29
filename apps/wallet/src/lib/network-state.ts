@@ -8,12 +8,15 @@
  * exactly one network. WalletContext calls setActiveNetwork(identity.network)
  * when an identity loads; helpers read it here.
  *
- * REGTEST INVARIANCE: the default is 'regtest' and stays 'regtest' for every
- * legacy wallet (records without a network field are regtest by migration).
+ * REGTEST INVARIANCE: the default is 'signet', matching the approved
+ * mockup (Tachi Signet), and stays 'signet' for every fresh device.
+ * Restored wallets re-sync from their stored records (legacy records
+ * without a network field are regtest by migration), so changing the
+ * fresh-device default does not move an existing wallet.
  */
 import type { TachiNetwork } from '@ripcord/core';
 
-let active: TachiNetwork = 'regtest';
+let active: TachiNetwork = 'signet';
 
 export function setActiveNetwork(network: TachiNetwork): void {
   active = network;
@@ -52,6 +55,11 @@ export function daemonBaseFor(network: TachiNetwork, origin: string): string {
 /** Display label for the ACTIVE network (Tachi Signet / Tachi Regtest). */
 export function networkLabel(): string {
   return active === 'signet' ? 'Tachi Signet' : 'Tachi Regtest';
+}
+
+/** Short label for the header pill, as in the mockup ("Signet"). */
+export function networkShortLabel(): string {
+  return active === 'signet' ? 'Signet' : 'Regtest';
 }
 
 /** Bech32 prefix for the ACTIVE network (UI placeholders/examples). */
