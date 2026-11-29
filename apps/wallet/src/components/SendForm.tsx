@@ -328,16 +328,12 @@ function SendReviewModal({
                 {copied ? 'Copied!' : 'Copy'}
               </button>
             </div>
-            <span>Recipient address</span>
-            <div style={{ gridColumn: '1 / -1' }}>
-              <code className="receive-address-compact">{recipient}</code>
-            </div>
             <span>Amount</span>
             <strong>{formatSats(amountSats)}</strong>
             <span>Network fee</span>
             <strong>{feeLabel}</strong>
             <span style={{ gridColumn: '1 / -1', color: 'var(--text-lo)', fontSize: '11.5px', textAlign: 'right' }}>
-              Estimate: next block on {networkLabel()} (blocks advance with network activity).
+              Estimate: next block on {networkLabel()}.
             </span>
             <span>Total</span>
             <strong>{formatSats(totalSats)}</strong>

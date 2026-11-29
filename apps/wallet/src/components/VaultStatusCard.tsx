@@ -20,6 +20,7 @@ export function VaultStatusCard() {
   // list used to stack under the vault details on the same screen.
   // It lives on its own screen now, behind a link row.
   const [view, setView] = useState<'status' | 'funding'>('status');
+  const [showRounds, setShowRounds] = useState(false);
   const savedDepositTxid = readSavedDepositTxid(wallet.activeVault);
   const [depositTxid, setDepositTxid] = useState(() => savedDepositTxid ?? '');
   const [depositConfirmations, setDepositConfirmations] = useState(0);
@@ -312,7 +313,14 @@ export function VaultStatusCard() {
       <button type="button" role="tab" aria-selected={(view as string) === 'status'} className={`rc-pilltab ${(view as string) === 'status' ? 'active' : ''}`} onClick={() => setView('status')}>Details</button>
       <button type="button" role="tab" aria-selected={(view as string) === 'funding'} className={`rc-pilltab ${(view as string) === 'funding' ? 'active' : ''}`} onClick={() => setView('funding')}>Fund</button>
     </div>
-    {wallet.identity && (
+    {wallet.identity && !showRounds && (
+      <div className="rc-card" aria-label="Vault rounds">
+        <button type="button" className="rc-linkrow" onClick={() => setShowRounds(true)}>
+          Vault rounds · {wallet.vaults.length} {wallet.vaults.length === 1 ? 'round' : 'rounds'} <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    )}
+    {wallet.identity && showRounds && (
       <div className="vault-switcher" role="tablist" aria-label="Select vault">
         <p className="vault-switcher-totals">
           {wallet.vaults.length} {wallet.vaults.length === 1 ? 'vault round' : 'vault rounds'}
@@ -344,6 +352,11 @@ export function VaultStatusCard() {
           >
             <span className="vault-chip-round">New</span>
             <span className="vault-chip-amount">+ Start another deposit round</span>
+          </button>
+        </div>
+        <div className="rc-stepnav">
+          <button type="button" className="rc-btn-secondary" onClick={() => setShowRounds(false)}>
+            ← Back to vault status
           </button>
         </div>
       </div>

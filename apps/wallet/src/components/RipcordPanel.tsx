@@ -11,7 +11,7 @@ import { TapscriptInspector } from './TapscriptInspector';
 import { truncate, L1Txid, explorerTxUrl } from './ui';
 import { proveExitTree } from '@ripcord/core/exit';
 
-export function RipcordPanel() {
+export function RipcordPanel({ view = 'exit' }: { view?: 'exit' | 'details' }) {
   const { activeVault: vault, identity, setExitReadiness, recordActivity, refresh } = useWallet(); const { readiness, refreshMaturity, assess, execute } = useRipcord(); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [broadcastTxid, setBroadcastTxid] = useState(''); const [exitDone, setExitDone] = useState<{ txid: string } | null>(null);
   const status = readiness?.status ?? (vault?.funding ? 'maturing' : 'unfunded');
   // Mandate: tree-proof must pass before broadcast (review pass 4).
@@ -57,7 +57,7 @@ export function RipcordPanel() {
     : 0;
   const statusBadge = status === 'live' ? 'LIVE · READY TO PULL' : status === 'maturing' ? 'MATURING · LOCKED' : status.toUpperCase();
 
-  return <section id="ripcord" className="ripcord-panel" aria-labelledby="ripcord-title">
+  if (view === 'details') return <section id="ripcord" className="ripcord-panel" aria-labelledby="ripcord-title">
     <div className="ripcord-kicker"><span className="cord" /><div><p className="eyebrow">User-signature exit path</p><h2 id="ripcord-title">Ripcord</h2></div><span className={`exit-status ${status}`}>{statusBadge}</span></div>
     <p className="ripcord-copy">{status === 'live' ? 'The funding output is mature. Your signature can move it to Bitcoin L1.' : status === 'maturing' ? `The exit needs ${readiness?.confirmationsRemaining ?? vault?.csvBlocks ?? 0} more confirmations. ${networkLabel()} advances with network activity, not time.` : status === 'spent' ? 'The recorded funding output has already been spent.' : 'Create and fund a vault before testing the unilateral exit path.'}</p>
     <dl className="ripcord-facts">
@@ -83,9 +83,14 @@ export function RipcordPanel() {
     </dl>
     {readiness?.dryRun && <div className="dry-run"><strong>Exit path verified (dry run)</strong><dl><div><dt>txid</dt><dd>{truncate(readiness.dryRun.txid, 12, 10)}</dd></div><div><dt>Destination</dt><dd title={readiness.dryRun.destination}>{truncate(readiness.dryRun.destination, 14, 10)}</dd></div><div><dt>vsize</dt><dd>{readiness.dryRun.vsize} vB</dd></div><div><dt>nSequence</dt><dd>{readiness.dryRun.sequence}</dd></div></dl><p>Nothing was broadcast. No sats moved.</p></div>}
     {readiness?.dryRun && status !== 'spent' && <p className="flow-note" role="status">Exit transaction verified. Ready to broadcast when the timelock matures.</p>}
+    {vault && <TapscriptInspector vault={vault} />}
+  </section>;
+
+  return <section id="ripcord" className="ripcord-panel" aria-labelledby="ripcord-title">
+    <div className="ripcord-kicker"><span className="cord" /><div><p className="eyebrow">User-signature exit path</p><h2 id="ripcord-title">Ripcord</h2></div><span className={`exit-status ${status}`}>{statusBadge}</span></div>
+    <p className="ripcord-copy">{status === 'live' ? 'The funding output is mature. Your signature can move it to Bitcoin L1.' : status === 'maturing' ? `The exit needs ${readiness?.confirmationsRemaining ?? vault?.csvBlocks ?? 0} more confirmations. ${networkLabel()} advances with network activity, not time.` : status === 'spent' ? 'The recorded funding output has already been spent.' : 'Create and fund a vault before testing the unilateral exit path.'}</p>
     {error && <p className="inline-error" role="alert">{error}</p>}
     {broadcastTxid && <p className="flow-note" role="status">The exit is broadcast to Bitcoin L1. Copy the txid below to track it.<br /><L1Txid txid={broadcastTxid} /></p>}
-    {vault && <TapscriptInspector vault={vault} />}
     <div className="ripcord-actions"><button className="test-pull" disabled={!vault || !identity || busy} onClick={() => void run()}>{busy ? 'Verifying exit path…' : readiness?.dryRun ? 'Verify Exit Path (Dry Run) again' : 'Verify Exit Path (Dry Run)'}</button><HoldToConfirmButton disabled={status !== 'live' || !readiness?.dryRun || busy || !treeOk} onConfirm={async () => { if (!vault || !identity) return; setBusy(true); setError(''); setBroadcastTxid(''); try { const { makeSigner } = await import('@ripcord/core/keys'); const signer = makeSigner(identity.mnemonic, getActiveNetwork(), vault.userKeyIndex); const result = await execute(vault, signer); setBroadcastTxid(result.txid);void import('../lib/toasts').then(({ pushToast }) => pushToast({title: 'Sovereign exit broadcast',body: 'The exit is on Bitcoin L1. Track it on the explorer.',href: explorerTxUrl(result.txid), hrefLabel: 'View transaction ↗', tone: 'success' })); writeExitRecord(vaultRecordKey(vault), { txid: result.txid, amountSats: String((vault.funding?.valueSats ?? 0n) - 200n), createdAt: Date.now() }); setExitDone({ txid: result.txid }); await refreshMaturity(vault); await refresh(); } catch (e) { setError(describeDaemonFailure(e)); } finally { setBusy(false); } }} /></div>
     {exitDone && <ExitSuccessModal txid={exitDone.txid} amountSats={vault?.funding?.valueSats ? Number(vault.funding.valueSats) : 0} destination={readiness?.dryRun?.destination} onClose={() => setExitDone(null)} />}
   </section>;

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ExitCertificateCard } from '../components/ExitCertificateCard';
 import { ExitRing } from '../components/ExitRing';
 import { RipcordPanel } from '../components/RipcordPanel';
 import { RefundPanel } from '../components/RefundPanel';
@@ -14,6 +13,7 @@ import { RefundPanel } from '../components/RefundPanel';
  */
 export function ExitScreen() {
   const [view, setView] = useState<'refund' | 'ripcord' | 'cert'>('refund');
+  const [ripcordTab, setRipcordTab] = useState<'exit' | 'details'>('exit');
   return (
     <section className="exit-section">
       <div className="rc-screen-head">
@@ -55,12 +55,23 @@ export function ExitScreen() {
           <div style={{ marginBottom: '12px' }}>
             <ExitRing />
           </div>
+          <div className="rc-pilltabs" role="tablist" aria-label="Unilateral exit sections" style={{ marginBottom: 12 }}>
+            {([['exit', 'Exit'], ['details', 'Details']] as const).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={ripcordTab === id} className={`rc-pilltab ${ripcordTab === id ? 'active' : ''}`} onClick={() => setRipcordTab(id)}>{label}</button>
+            ))}
+          </div>
           <div className="exit-console">
-            <RipcordPanel />
+            <RipcordPanel view={ripcordTab} />
           </div>
         </>
       )}
-      {view === 'cert' && <ExitCertificateCard />}
+      {view === 'cert' && (
+        <div className="rc-card" aria-label="Exit certificate">
+          <button type="button" className="rc-linkrow" onClick={() => { window.location.hash = '#/certificate'; }}>
+            Exit Readiness Certificate <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      )}
     </section>
   );
 }
