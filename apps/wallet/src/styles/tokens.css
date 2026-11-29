@@ -3873,3 +3873,12 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
    is the whole screen, at the top. The inline margin-top:12px on those
    notes loses to the auto margin only with !important. */
 .rc-scroll > div > p.rc-card-sub:last-child:not(:only-child) { margin-top: auto !important; }
+/* VTXOs with no VTXOs is an empty state, not a short list: the card
+   stretches to the phone and the empty message centres in it, instead
+   of sitting at the top with up to 301px of white below it. With VTXOs
+   the list is long and scrolls; flex:1 0 auto only grows, never
+   shrinks, so nothing changes there. The card is used only on the
+   VTXOs screen. */
+.rc-scroll > div > .vtxo-management-card { flex: 1 0 auto; display: flex; flex-direction: column; }
+.vtxo-management-card .vtxo-content { flex: 1 0 auto; display: flex; flex-direction: column; }
+.vtxo-management-card .vtxo-empty-state { margin-top: auto; margin-bottom: auto; }
