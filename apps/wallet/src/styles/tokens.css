@@ -3222,13 +3222,14 @@ html { overscroll-behavior-y: contain; }
   flex-direction: column;
   overflow: hidden;
 }
-/* Mockup scroll area: the phone reads as a fixed screen, not a scrolling
-   pane, so the internal scrollbar is hidden entirely (the small scroll
-   arrow at the top was the scrollbar itself). Content is compacted to
-   fit above the fold; scrolling still works, it just shows no chrome.
-   Bottom padding is 32px when there is no tab bar (SetupGate) and 96px
-   when the absolute tab bar is present, so nothing is clipped under it. */
-.rc-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 12px; -webkit-overflow-scrolling: touch; scroll-padding: 12px 0 12px; scrollbar-width: none; -ms-overflow-style: none; }
+/* Mockup scroll area: the phone scrolls naturally, with the internal
+   scrollbar hidden entirely (the small scroll arrow at the top was the
+   scrollbar itself). Nothing is squeezed to fit one viewport: content
+   gets the mockup's generous spacing and the user scrolls a little,
+   with no chrome showing. Bottom padding is 32px when there is no tab
+   bar (SetupGate) and 96px when the absolute tab bar is present, so
+   nothing is clipped under it. */
+.rc-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 32px; -webkit-overflow-scrolling: touch; scroll-padding: 12px 0 32px; scrollbar-width: none; -ms-overflow-style: none; }
 .rc-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .rc-phone:has(.tabbar) .rc-scroll { padding-bottom: 96px; scroll-padding-bottom: 96px; }
 @media (max-width: 719px) {
@@ -3239,7 +3240,7 @@ html { overscroll-behavior-y: contain; }
 /* ---- Topbar: account, network pill, search ---- */
 .rc-topbar {
   display: flex; align-items: center; gap: 10px;
-  padding: 14px 16px 10px; flex-shrink: 0; background: #FFFFFF;
+  padding: 16px 16px 16px; flex-shrink: 0; background: #FFFFFF;
 }
 .rc-account { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; min-width: 0; }
 .rc-avatar {
@@ -3266,9 +3267,9 @@ html { overscroll-behavior-y: contain; }
   display: grid; place-items: center; cursor: pointer;
 }
 .rc-testnet {
-  margin: 0 16px 4px; padding: 8px 12px; border-radius: 12px; flex-shrink: 0;
-  background: #FFF4D6; color: #9A5B00; font-size: 12px; font-weight: 600;
-  line-height: 1.4; text-align: left; white-space: nowrap; overflow: hidden;
+  margin: 0 16px 20px; padding: 12px 16px; border-radius: 12px; flex-shrink: 0;
+  background: #FFF4D6; color: #9A5B00; font-size: 13px; font-weight: 600;
+  line-height: 1.45; text-align: left; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis;
 }
 
@@ -3301,8 +3302,8 @@ html { overscroll-behavior-y: contain; }
 .rc-pilltab.active { background: #FFFFFF; color: #121314; box-shadow: 0 1px 4px rgba(18, 19, 20, 0.12); }
 
 /* ---- Cards, rows, badges ---- */
-.rc-card { background: #FFFFFF; border: 1px solid #E4E6E8; border-radius: 20px; padding: 16px; margin-bottom: 12px; box-shadow: none; }
-.rc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.rc-card { background: #FFFFFF; border: 1px solid #E4E6E8; border-radius: 20px; padding: 16px; margin-bottom: 20px; box-shadow: none; }
+.rc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .rc-card-head h3 { font-size: 16px; font-weight: 600; color: #121314; margin: 0; }
 .rc-card-head span, .rc-card-sub { font-size: 13px; color: #5D6066; }
 .rc-vtxo-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid #E4E6E8; }
@@ -3314,8 +3315,8 @@ html { overscroll-behavior-y: contain; }
 .rc-badge-rip { background: #B9F302; color: #243300; border-radius: 6px; padding: 3px 7px; font-size: 11px; font-weight: 700; }
 .rc-badge-ok { background: #E6F4EC; color: #177245; border-radius: 6px; padding: 3px 7px; font-size: 11px; font-weight: 700; }
 .rc-badge-warn { background: #FFF4D6; color: #9A5B00; border-radius: 6px; padding: 3px 7px; font-size: 11px; font-weight: 700; }
-.rc-checkrow { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 13.5px; color: #121314; }
-.rc-check { width: 20px; height: 20px; border-radius: 50%; background: #B9F302; color: #243300; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.rc-checkrow { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; font-size: 15px; line-height: 1.45; color: #121314; }
+.rc-check { width: 24px; height: 24px; border-radius: 50%; background: #B9F302; color: #243300; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
 .rc-kv { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 14px; padding: 4px 0; }
 .rc-kv dt { color: #5D6066; }
 .rc-kv dd { margin: 0; font-weight: 600; color: #121314; text-align: right; font-family: var(--font-mono); font-size: 13.5px; }
@@ -3325,9 +3326,9 @@ html { overscroll-behavior-y: contain; }
 .rc-linkrow + .rc-linkrow { border-top: 1px solid #E4E6E8; }
 
 /* ---- Screen heads, buttons, search, chips ---- */
-.rc-screen-head { padding: 10px 0 16px; }
-.rc-screen-head h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; color: #121314; margin: 0 0 6px; line-height: 1.2; }
-.rc-screen-head p { font-size: 14px; line-height: 1.55; color: #5D6066; margin: 0; }
+.rc-screen-head { padding: 16px 0 24px; }
+.rc-screen-head h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; color: #121314; margin: 0 0 12px; line-height: 1.2; }
+.rc-screen-head p { font-size: 15px; line-height: 1.45; color: #5D6066; margin: 0; }
 .rc-back { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E4E6E8; background: #F5F5F5; color: #121314; display: grid; place-items: center; cursor: pointer; margin-bottom: 12px; font-size: 17px; }
 .rc-btn-primary, .rc-btn-secondary, .rc-btn-danger {
   width: 100%; min-height: 50px; border-radius: 999px; border: 0; padding: 0 20px;
@@ -3371,7 +3372,7 @@ html { overscroll-behavior-y: contain; }
 .balance-card { padding: 16px; }
 .flow-screen { padding: 0; background: transparent; }
 .flow-heading h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
-.flow-heading p { font-size: 14px; line-height: 1.55; color: #5D6066; }
+.flow-heading p { font-size: 15px; line-height: 1.45; color: #5D6066; }
 .test-pull { border-radius: 999px !important; min-height: 50px !important; font-size: 15px !important; font-weight: 600 !important; }
 .secondary-action { border-radius: 999px !important; min-height: 50px !important; font-size: 15px !important; font-weight: 600 !important; }
 h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
@@ -3439,45 +3440,45 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .auth-container { padding-top: 8px; }
 .auth-header { text-align: left; }
 .auth-header h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
-.auth-subtext { font-size: 14px; line-height: 1.55; color: #5D6066; }
+.auth-subtext { font-size: 15px; line-height: 1.45; color: #5D6066; }
 .subnav { display: flex; gap: 8px; padding: 4px; background: #F5F5F5; border-radius: 999px; margin: 0; width: 100%; }
 .subnav-btn { flex: 1 1 0; min-width: 0; border: 0; border-radius: 999px; padding: 10px 6px; background: transparent; font-size: 13.5px; font-weight: 600; color: #5D6066; font-family: var(--font-sans); cursor: pointer; white-space: nowrap; }
 /* Mockup tabs: selected is white with a soft shadow, never a black pill. */
 .subnav-btn.active { background: #FFFFFF; color: #121314; box-shadow: 0 1px 4px rgba(18, 19, 20, 0.12); }
-.rc-logo { width: 64px; height: 64px; border-radius: 18px; background: #FA4B00; color: #FFFFFF; display: grid; place-items: center; font-size: 30px; font-weight: 600; margin-bottom: 16px; }
-.rc-headline { font-size: 27px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; color: #121314; }
+.rc-logo { width: 64px; height: 64px; border-radius: 20px; background: #FA4B00; color: #FFFFFF; display: grid; place-items: center; font-size: 30px; font-weight: 600; margin-bottom: 20px; }
+.rc-headline { font-size: 27px; line-height: 1.22; font-weight: 600; letter-spacing: -0.02em; color: #121314; }
 .mnemonic-chip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mnemonic-chip { border: 1px solid #E4E6E8; border-radius: 12px; padding: 10px 8px; background: #FFFFFF; font-size: 13.5px; }
 /* Network cards are stacked vertically, full width, at every viewport.
    The earlier two-column grid (with its max-width:720px 1fr override)
    squeezed both cards side-by-side inside the 390px phone on desktop,
    wrapping the orange buttons to three lines and clipping them. */
-.netselect-grid { display: grid; grid-template-columns: 1fr !important; gap: 8px; }
-.netselect-card { border: 1px solid #E4E6E8; border-radius: 20px; padding: 8px 14px; background: #FFFFFF; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
-.netselect-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.netselect-card h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.netselect-grid { display: grid; grid-template-columns: 1fr !important; gap: 20px; }
+.netselect-card { border: 1px solid #E4E6E8; border-radius: 20px; padding: 16px; background: #FFFFFF; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
+.netselect-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.netselect-card h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
 /* Clean hanging bullets: no list marker outside the card edge, no
    hyphen breaks in the faucet line (the copy itself has no hyphen). */
-.netselect-card ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px; font-size: 12.5px; line-height: 1.45; color: #5D6066; }
-.netselect-card li { position: relative; padding-left: 12px; hyphens: none; overflow-wrap: break-word; }
+.netselect-card ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 8px; font-size: 15px; line-height: 1.45; color: #5D6066; }
+.netselect-card li { position: relative; padding-left: 14px; hyphens: none; overflow-wrap: break-word; }
 .netselect-card li::before { content: "•"; position: absolute; left: 0; color: #FA4B00; }
 .netselect-card code { font-family: var(--font-mono); font-size: 12px; }
-.netselect-card .test-pull { width: 100%; white-space: nowrap; margin-top: 2px; min-height: 38px !important; }
+.netselect-card .test-pull { width: 100%; white-space: nowrap; margin-top: 0; min-height: 50px !important; }
 .netselect-note { font-size: 13px; line-height: 1.55; color: #5D6066; margin: 0; }
 /* Step 1 eyebrow and heading align with the text inside the network
    cards below (card padding), not with the phone edge. */
-.netselect-screen .rc-screen-head { padding: 4px 14px 10px; }
-.netselect-screen .eyebrow { margin: 0 0 6px; }
+.netselect-screen .rc-screen-head { padding: 16px 16px 24px; }
+.netselect-screen .eyebrow { margin: 0 0 14px; }
 .netselect-screen h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
 /* Compact progress strip on the network step: head, orange bar and the
    4 real setup steps as dots with one-word labels. The full 4-check
    card (with subtext) lives on the create screen, reading 1 of 4 once
    the network is chosen. */
-.rc-card.rc-setup-progress-compact { padding: 6px 12px; margin-bottom: 0; }
-.rc-setup-progress-compact .rc-progress-track { margin: 6px 0 8px; }
-.rc-setup-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.rc-setup-step { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: #5D6066; text-align: center; }
-.rc-setup-step i { width: 18px; height: 18px; border-radius: 50%; background: #EDEEF0; color: #5D6066; display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; }
+.rc-card.rc-setup-progress-compact { padding: 16px; margin-bottom: 20px; }
+.rc-setup-progress-compact .rc-progress-track { margin: 16px 0 16px; }
+.rc-setup-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.rc-setup-step { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #5D6066; text-align: center; }
+.rc-setup-step i { width: 24px; height: 24px; border-radius: 50%; background: #EDEEF0; color: #5D6066; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 700; }
 .rc-setup-step.current { color: #121314; }
 .rc-setup-step.current i { background: #FA4B00; color: #FFFFFF; }
 .rc-setup-step.done i { background: #B9F302; color: #243300; }
@@ -3488,15 +3489,16 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .setup-gate:has(.netselect-screen) .subnav { display: none; }
 .setup-subpage:has(.netselect-screen) .setup-switch-banner,
 .setup-subpage:has(.netselect-screen) .setup-fresh { display: none; }
-/* Legacy .auth-container margins/gaps (48px bottom, 28px gap) would push
-   the network step far below the fold; the phone shell needs none. */
-.setup-gate.auth-container { margin: 0; gap: 4px; padding-top: 0; }
-.netselect-screen { gap: 8px; }
-.netselect-grid { gap: 6px; }
-/* Back on the setup flow is a small centred link, not a full 50px
-   button, so it fits above the fold with both network cards. */
-.setup-back-link { display: block; margin: 2px auto 0; min-height: 32px; font-size: 13px; }
-.setup-gate .setup-subpage { gap: 4px; }
+/* Legacy .auth-container margins/gaps are replaced by the mockup's
+   20px gaps; the phone scrolls naturally, so nothing is forced to fit
+   one viewport. */
+.setup-gate.auth-container { margin: 0; gap: 20px; padding-top: 16px; }
+.netselect-screen { gap: 20px; }
+.netselect-grid { gap: 20px; }
+/* Back on the setup flow is a centred link with proper spacing below
+   the second network card, not a crammed 32px link. */
+.setup-back-link { display: block; margin: 20px auto 24px; min-height: 44px; font-size: 15px; }
+.setup-gate .setup-subpage { gap: 20px; }
 .rc-pinpad { display: grid; grid-template-columns: repeat(3, 60px); gap: 12px; justify-content: center; margin: 20px 0; }
 .rc-pinkey { width: 60px; height: 60px; border-radius: 50%; border: 1px solid #E4E6E8; background: #F5F5F5; font-size: 20px; font-weight: 600; color: #121314; cursor: pointer; font-family: var(--font-sans); }
 .rc-pindots { display: flex; gap: 10px; justify-content: center; margin: 18px 0 6px; }
@@ -3565,32 +3567,33 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .chip-word { color: #121314; font-family: var(--font-sans); font-size: 13px; font-weight: 600; }
 .flow-screen input, .flow-screen textarea { font-family: var(--font-sans); }
 /* Mockup onboarding intro (SetupGate first screen): centred, logo, 27px
-   headline, lime check rows, orange primary, grey secondary. Compacted
-   so the primary CTA sits above the fold in the phone at desktop
-   viewport height (~682px): the 64px logo and 27px headline are kept,
-   the gaps, subtext and check card are trimmed instead. */
-.setup-intro { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0 0; gap: 0; }
-.setup-intro .rc-logo { margin-bottom: 8px; }
-.setup-intro .rc-headline { margin: 0 0 8px; }
-.setup-intro-sub { color: #5D6066; font-size: 14px; line-height: 1.5; margin: 0 0 10px; }
-.setup-intro .rc-card { width: 100%; text-align: left; margin-bottom: 10px; padding: 8px 12px; }
-.setup-intro .rc-checkrow { padding: 2px 0; }
-.setup-intro .rc-checkrow strong { font-size: 13.5px; }
-.setup-intro .rc-checkrow small { margin-top: 0; font-size: 12px; line-height: 1.4; }
-.setup-intro .rc-btn-primary, .setup-intro .rc-btn-secondary { margin-bottom: 6px; }
-.setup-intro-note { font-size: 12.5px; color: #5D6066; text-align: center; margin: 2px 8px 0; }
-.setup-fresh { font-size: 12.5px; color: #5D6066; text-align: center; margin: 6px 0 0; }
-.rc-checkrow strong { display: block; font-size: 14px; font-weight: 600; color: #121314; }
+   headline, lime check rows, orange primary, grey secondary. Spacing is
+   the mockup's generous spacing, 20-24px between blocks, and the screen
+   scrolls naturally with a hidden scrollbar instead of being squeezed
+   to fit one viewport: a screen that breathes and scrolls a little is
+   correct, a screen crammed into one viewport is not. */
+.setup-intro { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 0 32px; gap: 20px; }
+.setup-intro .rc-logo { margin-bottom: 0; }
+.setup-intro .rc-headline { margin: 0; }
+.setup-intro-sub { color: #5D6066; font-size: 15px; line-height: 1.45; margin: 0; }
+.setup-intro .rc-card { width: 100%; text-align: left; margin-bottom: 0; padding: 16px; }
+.setup-intro .rc-checkrow { padding: 8px 0; }
+.setup-intro .rc-checkrow strong { font-size: 15px; }
+.setup-intro .rc-checkrow small { margin-top: 4px; font-size: 13px; line-height: 1.45; }
+.setup-intro .rc-btn-primary, .setup-intro .rc-btn-secondary { margin-bottom: 0; }
+.setup-intro-note { font-size: 13px; color: #5D6066; text-align: center; margin: 0; }
+.setup-fresh { font-size: 13px; color: #5D6066; text-align: center; margin: 0; }
+.rc-checkrow strong { display: block; font-size: 15px; font-weight: 600; color: #121314; }
 .rc-checkrow { align-items: flex-start; }
 .rc-check { margin-top: 2px; }
-.rc-checkrow small { display: block; font-size: 12.5px; color: #5D6066; margin-top: 1px; }
+.rc-checkrow small { display: block; font-size: 13px; line-height: 1.45; color: #5D6066; margin-top: 4px; }
 .rc-check-pending { background: #EDEEF0 !important; color: #5D6066 !important; }
 /* Setup progress bar (mockup SetupGate): orange fill on surface-3. */
-.rc-progress-track { height: 8px; border-radius: 99px; background: #EDEEF0; margin: 12px 0 8px; overflow: hidden; }
+.rc-progress-track { height: 12px; border-radius: 99px; background: #EDEEF0; margin: 16px 0 16px; overflow: hidden; }
 .rc-progress-fill { height: 100%; background: #FA4B00; border-radius: 99px; transition: width 0.3s ease; }
 .rc-progress-loading { width: 40%; animation: rc-progress-slide 1.4s ease-in-out infinite alternate; }
 @keyframes rc-progress-slide { from { margin-left: 0; } to { margin-left: 60%; } }
-.rc-setup-progress { margin-bottom: 16px; }
+.rc-setup-progress { margin-bottom: 20px; }
 /* Boot loading state inside the phone: logo, headline, orange bar. */
 .rc-boot { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; min-height: 420px; padding: 24px 8px; }
 .rc-boot p { margin: 0; font-size: 14px; color: #5D6066; }
