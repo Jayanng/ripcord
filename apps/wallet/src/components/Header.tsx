@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { AppTab } from './TabBar';
 import { useWallet } from '../context/WalletContext';
 import { truncate } from './ui';
@@ -26,6 +27,19 @@ export function Header({
   const address = wallet.identity?.userAddress ?? '';
   const net = networkLabel();
   const short = networkShortLabel();
+  // The amber testnet bar shows ONLY on the wallet home screen. The
+  // network pill above already says Signet on every screen, so the bar
+  // everywhere else was duplicated noise that also ate 40-60px of every
+  // screen. Wallet home is exactly hash #/wallet with an identity: the
+  // setup screens have no identity, Send/Receive are #/send and
+  // #/receive, and every extra screen carries its own hash.
+  const [hash, setHash] = useState(() => window.location.hash.toLowerCase());
+  useEffect(() => {
+    const onHash = () => setHash(window.location.hash.toLowerCase());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const showTestnet = Boolean(wallet.identity) && hash === '#/wallet';
 
   return (
     <>
@@ -61,10 +75,12 @@ export function Header({
           </svg>
         </button>
       </header>
-      <div className="rc-testnet" role="note">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg>
-        <span>{net} — test funds only, not mainnet.</span>
-      </div>
+      {showTestnet && (
+        <div className="rc-testnet" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg>
+          <span>{net} — test funds only, not mainnet.</span>
+        </div>
+      )}
     </>
   );
 }
