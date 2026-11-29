@@ -87,8 +87,8 @@ button { font: inherit; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 
-/* Mobile-first phone column: the wallet is a centered 390-480px
-   column at every viewport, including desktop web. The dashboard,
+/* Mobile-first phone column: the wallet is a centered 400px
+   column on desktop, full width on mobile, at every viewport. The dashboard,
    topbar and bottom tab bar are all constrained to that column. */
 .app-shell { min-height: 100vh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 
@@ -3195,8 +3195,11 @@ html { overscroll-behavior-y: contain; }
    border #E4E6E8. Inter only; JetBrains Mono for addresses and txids.
    ========================================================================== */
 
-/* ---- Stage: a single centred 390px phone frame, no side panel ----
-   The info panel is gone from /app by design (live check 2026-11-29):
+/* ---- Stage: a single centred 400px phone frame, no side panel ----
+   Johnson, 2026-11-29: the web wallet renders at mobile resolution on
+   desktop browsers, a centred max-width 400px column with phone-like
+   chrome, while remaining fully usable on actual mobile screens. The
+   info panel is gone from /app by design (live check 2026-11-29):
    on desktop it read as a two-column landing page, not a wallet. The
    landing lives only at /landing. */
 .rc-stage {
@@ -3207,12 +3210,13 @@ html { overscroll-behavior-y: contain; }
   gap: 0;
   padding: 24px;
   background: #ECECEA;
+  overflow-x: clip;
 }
 .rc-info { display: none !important; }
 .rc-phone {
   position: relative;
   width: 100%;
-  max-width: 390px;
+  max-width: 400px;
   height: min(844px, calc(100dvh - 48px));
   background: #FFFFFF;
   border: 1px solid #D8DADE;
@@ -3221,6 +3225,8 @@ html { overscroll-behavior-y: contain; }
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  flex-shrink: 0;
+  min-width: 0;
 }
 /* Mockup scroll area: the phone scrolls naturally, with the internal
    scrollbar hidden entirely (the small scroll arrow at the top was the
@@ -3233,9 +3239,19 @@ html { overscroll-behavior-y: contain; }
 .rc-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .rc-phone:has(.tabbar) .rc-scroll { padding-bottom: 96px; scroll-padding-bottom: 96px; }
 @media (max-width: 719px) {
+  /* Actual mobile screens: the phone is the screen. Full width, full
+     height, no border, radius, shadow, or wasted margins. Touch
+     targets stay 44-50px (buttons, tab bar, icon buttons). */
   .rc-stage { padding: 0; gap: 0; align-items: stretch; }
-  .rc-phone { max-width: 480px; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+  .rc-phone { max-width: 100%; width: 100%; height: 100dvh; min-height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
 }
+/* Everything inside the phone stays inside the phone, at every
+   viewport. Viewport-based media queries cannot be trusted for this:
+   the phone is 400px wide on a 1280px desktop, so a rule that only
+   collapses below a 900px viewport still renders two squeezed
+   columns inside the phone on desktop. */
+.rc-phone .exit-console { grid-template-columns: 1fr !important; }
+.rc-phone .dashboard, .rc-phone .dashboard-docs { width: 100%; max-width: 100%; }
 
 /* ---- Topbar: account, network pill, search ---- */
 .rc-topbar {
@@ -3380,13 +3396,26 @@ h3 { font-size: 16px; font-weight: 600; }
 input, textarea, select { font-size: 15px; }
 label { font-size: 14px; font-weight: 600; color: #121314; }
 
-/* ---- Bottom sheets (send review, receive, proof, QR scanner) ---- */
-.sheet-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(18, 19, 20, 0.45); display: flex; align-items: flex-end; justify-content: center; }
+/* ---- Bottom sheets (send review, receive, proof, QR scanner) ----
+   Sheets live INSIDE the phone, never on the viewport. The old
+   position:fixed backdrop dimmed the whole desktop page and the sheet
+   itself was min(100%, 480px), 80px wider than the 400px phone, so
+   every sheet escaped the container on desktop. .rc-phone is
+   position:relative, so an absolute backdrop anchors to the phone,
+   not the viewport, and the sheet is capped at the phone width.
+   Toasts are the same: they were fixed to the viewport's bottom
+   right, outside the phone on desktop. They are direct children of
+   .rc-phone in Layout, so absolute anchors them inside it, above
+   the tab bar when it is present. */
+.sheet-backdrop { position: absolute; inset: 0; z-index: 80; background: rgba(18, 19, 20, 0.45); display: flex; align-items: flex-end; justify-content: center; }
 .proof-sheet {
-  position: relative; width: min(100%, 480px); max-height: 88dvh; overflow-y: auto;
+  position: relative; width: 100%; max-width: 100%; max-height: 88%; overflow-y: auto;
   background: #FFFFFF; border-radius: 26px 26px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
   box-shadow: 0 -12px 40px rgba(18, 19, 20, 0.25);
 }
+.rc-phone .search-drawer { width: 100%; max-width: 100%; }
+.rc-phone .toast-stack { position: absolute; left: 16px; right: 16px; bottom: 16px; width: auto; }
+.rc-phone:has(.tabbar) .toast-stack { bottom: 84px; }
 .proof-sheet header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .proof-sheet header h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
 .rc-sim-leaves { background: #FDECEC; color: #C81E1E; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.5; margin-bottom: 10px; }
