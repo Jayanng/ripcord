@@ -298,6 +298,10 @@ export function VaultStatusCard() {
       <h2>Active TAURUS Vault Status</h2>
       <p>Your deterministic 5-of-7 TAURUS vault is bound to live validator consensus on {networkLabel()}.</p>
     </div>
+    <div className="rc-pilltabs" role="tablist" aria-label="Vault sections">
+      <button type="button" role="tab" aria-selected={(view as string) === 'status'} className={`rc-pilltab ${(view as string) === 'status' ? 'active' : ''}`} onClick={() => setView('status')}>Details</button>
+      <button type="button" role="tab" aria-selected={(view as string) === 'funding'} className={`rc-pilltab ${(view as string) === 'funding' ? 'active' : ''}`} onClick={() => setView('funding')}>Fund</button>
+    </div>
     {wallet.identity && (
       <div className="vault-switcher" role="tablist" aria-label="Select vault">
         <p className="vault-switcher-totals">
@@ -350,17 +354,7 @@ export function VaultStatusCard() {
                 {truncate(wallet.activeVault.vaultIdHex, 14, 10)}
               </a>
             ) : (
-              <span className="pending-funding-area">
-                <span>Pending funding</span>
-                <button
-                  type="button"
-                  className="test-pull vault-funding-cta"
-                  disabled={busy}
-                  onClick={() => setFaucet(true)}
-                >
-                  {pendingFaucetTxid ? 'Check funding status' : 'Request test funds'}
-                </button>
-              </span>
+              <span>Pending funding</span>
             )}
           </dd>
         </div>
@@ -391,6 +385,11 @@ export function VaultStatusCard() {
           <dd title={wallet.identity?.l1Address}>{wallet.identity ? truncate(wallet.identity.l1Address, 14, 10) : 'Unavailable'}</dd>
         </div>
       </dl>
+      {!vaultReady && (
+        <button type="button" className="rc-btn-secondary" style={{ width: '100%', marginBottom: 12 }} disabled={busy} onClick={() => setFaucet(true)}>
+          {pendingFaucetTxid ? 'Check funding status' : 'Request test funds'}
+        </button>
+      )}
       {(busy || Boolean(pendingFaucetTxid) || isDepositBroadcast || flow !== 'ready') && (
         <button type="button" className="rc-linkrow" onClick={() => setView('funding')}>
           Funding progress: {fundingSteps.filter(s => s.done).length} of {fundingSteps.length} steps done <span aria-hidden="true">→</span>

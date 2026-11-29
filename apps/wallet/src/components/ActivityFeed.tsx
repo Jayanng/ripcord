@@ -247,24 +247,6 @@ export function ActivityFeed() {
           onChange={event => setSearch(event.target.value)}
           aria-label="Search activity"
         />
-        <div className="activity-export-row">
-          <button
-            type="button"
-            className="secondary-action-compact"
-            disabled={filteredItems.length === 0}
-            onClick={() => downloadText(`${exportStem}.csv`, activitiesToCsv(exportItems()), 'text/csv')}
-          >
-            Export CSV
-          </button>
-          <button
-            type="button"
-            className="secondary-action-compact"
-            disabled={filteredItems.length === 0}
-            onClick={() => downloadText(`${exportStem}.json`, activitiesToJson(exportItems()), 'application/json')}
-          >
-            Export JSON
-          </button>
-        </div>
       </div>
       {filteredItems.length ? (
         <div className="activity-list">
@@ -311,6 +293,10 @@ export function ActivityFeed() {
           </p>
         </div>
       )}
+      <div className="activity-export-row" style={{ marginTop: 16 }}>
+        <button type="button" className="secondary-action-compact" disabled={filteredItems.length === 0} onClick={() => downloadText(`${exportStem}.csv`, activitiesToCsv(exportItems()), 'text/csv')}>Export CSV</button>
+        <button type="button" className="secondary-action-compact" disabled={filteredItems.length === 0} onClick={() => downloadText(`${exportStem}.json`, activitiesToJson(exportItems()), 'application/json')}>Export JSON</button>
+      </div>
       <ProofSheet receipt={selected} onClose={() => setSelected(null)} />
     </section>
   );

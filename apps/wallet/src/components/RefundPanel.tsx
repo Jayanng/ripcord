@@ -114,6 +114,10 @@ export function RefundPanel() {
         timelocked claim output that sweeps to your L1 address once mature.
       </p>
 
+      {!refundReadiness && (
+        <p className="flow-note" role="status">Assess the refund first to see the live amount, fee, payout address and claim status.</p>
+      )}
+      {refundReadiness && (
       <dl className="ripcord-facts">
         <div>
           <dt>Refund value</dt>
@@ -142,6 +146,7 @@ export function RefundPanel() {
           </dd>
         </div>
       </dl>
+      )}
 
       {refundReadiness?.reason && (
         <p className="flow-note" role="status">{refundReadiness.reason}</p>

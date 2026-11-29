@@ -134,16 +134,8 @@ function MoreScreen({ onOpen }: { onOpen: (screen: ExtraScreen) => void }) {
       </div>
 
       <div className="rc-card" aria-label="Review all screens">
-        <div className="rc-card-head">
-          <h3>Review all screens</h3>
-        </div>
-        <p className="rc-card-sub">
-          Every Ripcord screen in one place: wallet, send, receive, exit,
-          proofs, activity, vault, VTXOs, Sentinel, conscience, faucet,
-          search and docs.
-        </p>
-        <button type="button" className="rc-btn-primary" onClick={() => onOpen('screens')}>
-          Review all screens
+        <button type="button" className="rc-linkrow" onClick={() => onOpen('screens')}>
+          Review all screens <span aria-hidden="true">→</span>
         </button>
       </div>
     </div>

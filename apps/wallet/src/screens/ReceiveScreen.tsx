@@ -53,6 +53,7 @@ export function ReceiveScreen({ onBack }: { onBack?: () => void } = {}) {
   const [regFlow, setRegFlow] = useState('');
   const [regResult, setRegResult] = useState('');
   const [regError, setRegError] = useState('');
+  const [requestView, setRequestView] = useState(false);
 
   if (!identity) return <section className="flow-screen"><div className="flow-heading"><p className="eyebrow">Receive</p><h2>No receive identity loaded</h2><p>Return to the Wallet tab and create an identity before sharing an address.</p></div></section>;
 
@@ -124,6 +125,24 @@ export function ReceiveScreen({ onBack }: { onBack?: () => void } = {}) {
 
   const modeCopy = MODE_COPY[mode];
 
+  if (requestView) {
+    return <section className="flow-screen receive-screen">
+      <button type="button" className="rc-back" onClick={() => setRequestView(false)} aria-label="Back to receive">←</button>
+      <div className="rc-screen-head">
+        <h2>Payment request</h2>
+        <p>Set an amount or memo to encode a payment request into the QR code (BIP21). The payer sees the amount and memo before paying.</p>
+      </div>
+      {plainAddress && <QrCode value={qrValue} />}
+      <label htmlFor="request-amount">Amount in sats</label>
+      <input id="request-amount" type="number" min="1" step="1" inputMode="numeric" placeholder="Any amount" value={amountSats} onChange={event => setAmountSats(event.target.value.replace(/[^\d]/g, ''))} />
+      <label htmlFor="request-memo">Memo</label>
+      <input id="request-memo" type="text" maxLength={140} placeholder="What is this payment for?" value={memo} onChange={event => setMemo(event.target.value)} />
+      {requestedSats > 0n && <p className="flow-note" role="status">Requests {amountInWords(requestedSats)} ({satsToBtc(requestedSats)} BTC)</p>}
+      <button className="test-pull" onClick={() => void copy(copyTarget, 'Payment request')}>{requestedSats > 0n ? 'Copy payment request' : 'Copy address'}</button>
+      {copyState && <p className={copyState.includes('copied') ? 'flow-note' : 'inline-error'} role="status">{copyState}</p>}
+    </section>;
+  }
+
   return <section className="flow-screen receive-screen">
     {onBack && (
       <button
@@ -162,41 +181,9 @@ export function ReceiveScreen({ onBack }: { onBack?: () => void } = {}) {
       <label className="address-label" htmlFor="receive-address">{modeCopy.label}</label>
       <output id="receive-address" className="receive-address">{plainAddress}</output>
       <button className="test-pull" onClick={() => void copy(copyTarget, 'Payment request')}>{requestedSats > 0n ? 'Copy payment request' : 'Copy address'}</button>
-      <div className="payment-request-card">
-        <div className="payment-request-header">
-          <span className="address-label">Payment request (optional)</span>
-          {requestedSats > 0n && (
-            <span className="payment-request-chip">Requests {amountInWords(requestedSats)} ({satsToBtc(requestedSats)} BTC)</span>
-          )}
-        </div>
-        <div className="payment-request-fields">
-          <label htmlFor="request-amount">Amount in sats</label>
-          <input
-            id="request-amount"
-            type="number"
-            min="1"
-            step="1"
-            inputMode="numeric"
-            placeholder="Any amount"
-            value={amountSats}
-            onChange={event => setAmountSats(event.target.value.replace(/[^\d]/g, ''))}
-          />
-          <label htmlFor="request-memo">Memo</label>
-          <input
-            id="request-memo"
-            type="text"
-            maxLength={140}
-            placeholder="What is this payment for?"
-            value={memo}
-            onChange={event => setMemo(event.target.value)}
-          />
-        </div>
-        <small className="form-help">
-          {requestedSats > 0n || memo.trim()
-            ? 'The QR code carries this request (BIP21). The payer sees the amount and memo before paying.'
-            : 'Set an amount or memo to encode a payment request into the QR code.'}
-        </small>
-      </div>
+      <button type="button" className="rc-linkrow" onClick={() => setRequestView(true)}>
+        Create a payment request{requestedSats > 0n ? ` · ${amountInWords(requestedSats)}` : ''} <span aria-hidden="true">→</span>
+      </button>
       {mode === 'vault' && (
         <div className="register-deposit-card">
           <div className="settlement-receive-header">
