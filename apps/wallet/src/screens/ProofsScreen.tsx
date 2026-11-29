@@ -105,17 +105,17 @@ export function ProofsScreen() {
       <div className="proof-diagram-row">
         <div className="proof-step">
           <span className="rc-badge-hat">HAT</span>
-          <div style={{ marginTop: 6 }}>Payment committed</div>
+          <div className="proof-step-label">Payment committed</div>
         </div>
         <span className="proof-arrow" aria-hidden="true">→</span>
         <div className="proof-step">
           <span className="rc-badge-rip">RIP</span>
-          <div style={{ marginTop: 6 }}>Inclusion chained</div>
+          <div className="proof-step-label">Inclusion chained</div>
         </div>
         <span className="proof-arrow" aria-hidden="true">→</span>
         <div className="proof-step">
           <span className="rc-badge-ok">Verified</span>
-          <div style={{ marginTop: 6 }}>Anchored on L1</div>
+          <div className="proof-step-label">Anchored on L1</div>
         </div>
       </div>
       <p style={{ margin: '12px 0 0', fontSize: 13, color: 'var(--text-lo)', lineHeight: 1.55 }}>
@@ -133,6 +133,11 @@ export function ProofsScreen() {
         Export bundle
       </button>
     </div>
+    {receipts.length === 0 && (
+      <p className="flow-note" role="status">
+        No receipts yet. Make or receive a payment and its HAT and RIP proofs will appear here. Verify all and Export bundle switch on once there is a receipt to check.
+      </p>
+    )}
     {verifyNote && <p className="flow-note" role="status">{verifyNote}</p>}
     </>)}
 

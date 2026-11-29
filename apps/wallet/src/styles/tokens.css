@@ -3472,6 +3472,21 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .exit-cert-checks { display: grid; gap: 4px; }
 
 /* ---- Proofs ---- */
+/* ---- Proofs chain (2026-11-29, Johnson's screenshot) ----
+   The HAT / RIP / VERIFIED chain was forced into 3 squeezed columns:
+   the old vertical-timeline dot (::before) leaked onto the bordered
+   cards, so the green circles sat half off the card edges, the second
+   arrow stranded at the right edge when VERIFIED wrapped, and the
+   labels wrapped awkwardly. The phone is 400px at most, so the chain
+   now flows vertically at every size: full-width steps, badge and
+   label on one line, arrows pointing down with room. Nothing is
+   shrunk; the chain is taller because it stacks. */
+.proof-diagram .proof-diagram-row { flex-direction: column; align-items: stretch; gap: 0; }
+.proof-diagram .proof-step { flex: none; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; }
+.proof-diagram .proof-step::before, .proof-diagram .proof-step::after { display: none; }
+.proof-diagram .proof-step .rc-badge-hat, .proof-diagram .proof-step .rc-badge-rip, .proof-diagram .proof-step .rc-badge-ok { flex: none; }
+.proof-diagram .proof-step-label { flex: 1; min-width: 0; }
+.proof-diagram .proof-arrow { align-self: center; transform: rotate(90deg); margin: 4px 0; font-size: 16px; }
 .proof-diagram { border: 1px solid #E4E6E8; border-radius: 20px; padding: 16px; background: #FFFFFF; margin-bottom: 12px; }
 .proof-diagram-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .proof-step { flex: 1; text-align: center; border: 1px solid #E4E6E8; border-radius: 14px; padding: 12px 8px; font-size: 13px; font-weight: 600; color: #121314; }
