@@ -828,12 +828,12 @@ h3 {
   font-weight: 800;
 }
 /* Compact indicator pill behind the icon only; label stays clean below.
-   Avoids the chunky full-item box that read as a filter chip. */
-.tabbar button.active svg {
-  background: var(--primary-light);
-  border-radius: 10px;
-  padding: 6px 14px;
-}
+   Avoids the chunky full-item box that read as a filter chip. The pill
+   is a span around the icon, never padding on the svg itself: padding on
+   the svg under border-box crushed its drawing viewport to ~0 wide, so
+   the active tab's icon painted as a blank peach oval on every screen. */
+.tabbar button .tab-icon-pill { display: grid; place-items: center; border-radius: 10px; padding: 6px 14px; }
+.tabbar button.active .tab-icon-pill { background: var(--primary-light); }
 
 @media (min-width: 720px) {
   /* Mobile-first: the phone column stays single-column at every

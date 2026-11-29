@@ -21,7 +21,7 @@ export function TabBar({
         aria-current={active === tab ? 'page' : undefined}
         onClick={() => onChange(tab)}
       >
-        <Icon name={tab} />
+        <span className="tab-icon-pill"><Icon name={tab} /></span>
         {tab === 'wallet' ? 'Wallet' : tab === 'exit' ? 'Exit' : tab === 'proofs' ? 'Proofs' : 'Activity'}
       </button>
     ))}
