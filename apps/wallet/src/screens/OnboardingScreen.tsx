@@ -468,11 +468,15 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
   // phone height without shrinking, and nothing is shrunk. ----
   if (view === 'write') {
     return <section className="flow-screen create-wallet-screen">
-      <SetupProgressStrip step={2} done={1} />
+      {/* Compact strip here (pill + bar, no step dots): the strip, heading
+          and 12-chip grid together must reach the first view on a 360px
+          phone, and the dots cost 53px the grid needs. The pill still
+          says Step 2 of 4 and the bar still shows progress. */}
+      <SetupProgressStrip step={2} done={1} labels={false} />
       <div className="flow-heading">
         <p className="eyebrow">Create wallet</p>
         <h2>Create a wallet</h2>
-        <p>Step 2 of 4. Write these 12 words down on paper, in order. They are the only way back in, and Ripcord never stores them.</p>
+        <p>Step 2 of 4. Write these 12 words down on paper, in order.</p>
       </div>
       <form onSubmit={e => { e.preventDefault(); setStepView('ready'); scrollPhoneToTop(); }}>
         {words.length === 12 ? (
@@ -559,11 +563,13 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
   // ---- Step 3a: check your words. Chip grid only. ----
   if (view === 'confirm') {
     return <section className="flow-screen create-wallet-screen">
-      <SetupProgressStrip step={3} done={1} />
+      {/* Compact strip, same reason as the write screen: the grid must
+          reach the first view on a 360px phone. */}
+      <SetupProgressStrip step={3} done={1} labels={false} />
       <div className="flow-heading">
         <p className="eyebrow">Create wallet</p>
         <h2>Create a wallet</h2>
-        <p>Step 3 of 4. Check your words. Read them back, then confirm the backup on the next screen.</p>
+        <p>Step 3 of 4. Check your words, then confirm the backup.</p>
       </div>
       <form onSubmit={e => { e.preventDefault(); setStepView('challenge'); scrollPhoneToTop(); }}>
         {words.length === 12 && (
