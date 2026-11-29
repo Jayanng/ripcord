@@ -7,24 +7,22 @@
     <meta name="description" content="A verification-first self-custodial wallet for the Tachi network." />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <!-- MetaMask exact: Inter is the default font. Grotzec Cond Bold is
-         licensed only to MetaMask and is not bundled here; Oswald is
-         the condensed fallback for the hero face, Inter is the
-         fallback after that. -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Mockup exact: Inter only, plus JetBrains Mono for addresses and
+         txids. No Grotzec Cond, no Oswald. -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/ripcord-mark.svg" type="image/svg+xml" />
     <title>Ripcord · Wallet</title>
     <style>
       :root {
-        --bg-base: #F5F5F5;
-        --line: #E2E4E9;
-        --line-subtle: #F0F2F6;
+        --bg-base: #ECECEA;
+        --line: #E4E6E8;
+        --line-subtle: #EDEEF0;
         --primary: #FA4B00;
       }
       body {
         margin: 0;
-        background-color: #F5F5F5;
+        background-color: #ECECEA;
         font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
       }
       .boot-topbar {
@@ -36,7 +34,7 @@
         justify-content: space-between;
         height: 66px;
         padding: 0 24px;
-        border-bottom: 1px solid #E2E4E9;
+        border-bottom: 1px solid #E4E6E8;
         background: rgba(255, 255, 255, 0.94);
       }
       .boot-brand {
@@ -45,7 +43,7 @@
         gap: 10px;
         font-size: 16px;
         font-weight: 850;
-        color: #0F172A;
+        color: #121314;
         letter-spacing: .06em;
       }
       .boot-dashboard {
@@ -57,13 +55,13 @@
       }
       .boot-card {
         border: 1px solid #E2E4E9;
-        border-radius: 18px;
+        border-radius: 20px;
         background: #FFFFFF;
         box-shadow: 0 6px 24px -2px rgba(15, 23, 42, 0.07);
         overflow: hidden;
       }
       .boot-line {
-        background: linear-gradient(90deg, #F0F2F6 25%, #E2E4E9 50%, #F0F2F6 75%);
+        background: linear-gradient(90deg, #EDEEF0 25%, #E4E6E8 50%, #EDEEF0 75%);
         background-size: 200% 100%;
         animation: boot-shimmer 1.8s infinite;
         border-radius: 6px;
@@ -79,17 +77,17 @@
       <header class="boot-topbar" aria-label="Loading wallet">
         <div class="boot-brand">
           <svg width="24" height="24" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M26 6C26 9.5 23 11 18 11.5" stroke="#E14E00" stroke-width="2.75" stroke-linecap="round"/>
-            <rect x="15" y="10" width="6" height="3" rx="1.5" fill="#0F172A"/>
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M11 15C8.5 15 6 18 6.5 24C7 29.5 12 32 18 32C24 32 29 29.5 29.5 24C30 18 27.5 15 25 15C22 15 21 16.5 18 16.5C15 16.5 14 15 11 15ZM12.5 19.5C14.5 19.5 15.5 21 18 21C20.5 21 21.5 19.5 23.5 19.5C24.5 19.5 25.5 21 25 24C24.5 26.5 21.5 27.5 18 27.5C14.5 27.5 11.5 26.5 11 24C10.5 21 11.5 19.5 12.5 19.5Z" fill="#E14E00"/>
+            <path d="M26 6C26 9.5 23 11 18 11.5" stroke="#FA4B00" stroke-width="2.75" stroke-linecap="round"/>
+            <rect x="15" y="10" width="6" height="3" rx="1.5" fill="#121314"/>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M11 15C8.5 15 6 18 6.5 24C7 29.5 12 32 18 32C24 32 29 29.5 29.5 24C30 18 27.5 15 25 15C22 15 21 16.5 18 16.5C15 16.5 14 15 11 15ZM12.5 19.5C14.5 19.5 15.5 21 18 21C20.5 21 21.5 19.5 23.5 19.5C24.5 19.5 25.5 21 25 24C24.5 26.5 21.5 27.5 18 27.5C14.5 27.5 11.5 26.5 11 24C10.5 21 11.5 19.5 12.5 19.5Z" fill="#FA4B00"/>
           </svg>
-          <span>RIPCORD</span>
+          <span>Main Vault</span>
         </div>
         <div class="boot-line" style="width: 140px; height: 32px; border-radius: 9999px;"></div>
       </header>
       <main class="boot-dashboard" aria-busy="true" aria-label="Loading wallet">
         <div class="boot-card">
-          <div style="padding: 22px 24px; border-bottom: 1px solid #F0F2F6; display: flex; justify-content: space-between; align-items: flex-start;">
+          <div style="padding: 22px 24px; border-bottom: 1px solid #EDEEF0; display: flex; justify-content: space-between; align-items: flex-start;">
             <div style="display: grid; gap: 8px;">
               <div class="boot-line" style="width: 120px; height: 12px;"></div>
               <div class="boot-line" style="width: 160px; height: 22px;"></div>
@@ -102,10 +100,12 @@
             <div class="boot-line" style="width: 220px; height: 42px; border-radius: 8px;"></div>
             <div class="boot-line" style="width: 180px; height: 14px;"></div>
           </div>
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 18px 24px; border-top: 1px solid #F0F2F6; background: #FAFCFE;">
-            <div class="boot-line" style="height: 46px; border-radius: 12px;"></div>
-            <div class="boot-line" style="height: 46px; border-radius: 12px;"></div>
-            <div class="boot-line" style="height: 46px; border-radius: 12px;"></div>
+          <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 18px 24px; border-top: 1px solid #EDEEF0; background: #F5F5F5;">
+            <div class="boot-line" style="height: 52px; border-radius: 50%;"></div>
+            <div class="boot-line" style="height: 52px; border-radius: 50%;"></div>
+            <div class="boot-line" style="height: 52px; border-radius: 50%;"></div>
+            <div class="boot-line" style="height: 52px; border-radius: 50%;"></div>
+            <div class="boot-line" style="height: 52px; border-radius: 50%;"></div>
           </div>
         </div>
         <div class="boot-card" style="padding: 28px;">

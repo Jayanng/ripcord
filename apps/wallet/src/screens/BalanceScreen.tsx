@@ -1,31 +1,58 @@
+import { useState } from 'react';
 import { useWallet } from '../context/WalletContext';
 import { SentinelAlertBanner } from '../components/WatchtowerPanel';
-import { L1Txid } from '../components/ui';
-import { SentinelPanel } from '../components/SentinelPanel';
+import { L1Txid, formatSats, truncate } from '../components/ui';
 import { BalanceHero } from '../components/BalanceHero';
-import { VaultStatusCard } from '../components/VaultStatusCard';
-import { VtxoManagementCard } from '../components/VtxoManagementCard';
-import { TruthRail } from '../components/TruthRail';
-import { WhatYouDontManage } from '../components/WhatYouDontManage';
+import { ExitRing } from '../components/ExitRing';
+import { ExitCertificateCard } from '../components/ExitCertificateCard';
+import { ActivityRow, type ActivityItem } from '../components/ActivityRow';
+import { ProofSheet } from '../components/ProofSheet';
+import type { PaymentReceipt } from '@ripcord/core/types';
+import type { ExtraScreen } from './AllScreens';
 
+type HomeTab = 'vtxos' | 'activity' | 'exit';
+
+/**
+ * Mockup home: hero, five actions, pill tabs (VTXOs / Activity /
+ * Exit readiness), self-healing card and a Review all screens card.
+ * Vault, VTXO, Sentinel and Conscience no longer stack here; they are
+ * their own screens, reached from the tabs and the links below.
+ */
 export function BalanceScreen({
   onSend,
   onReceive,
   onExit,
+  onProofs,
+  onActivity,
+  onOpen,
 }: {
   onSend?: () => void;
   onReceive?: () => void;
   onExit?: () => void;
+  onProofs?: () => void;
+  onActivity?: () => void;
+  onOpen?: (screen: ExtraScreen) => void;
 }) {
-  const { identity, exitReadiness } = useWallet();
+  const { identity, exitReadiness, liveVtxos, activity, receipts, refresh } = useWallet();
+  const [tab, setTab] = useState<HomeTab>('vtxos');
+  const [selectedReceipt, setSelectedReceipt] = useState<PaymentReceipt | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  const ownerKeys = identity
+    ? [identity.xOnly.toLowerCase(), identity.userKeyDescriptor.publicKey.toLowerCase()]
+    : [];
+  const recentItems: ActivityItem[] = [...activity, ...receipts].slice(0, 4);
+  const vtxos = liveVtxos.filter(v => !v.spent).slice(0, 5);
+
+  const runHealthCheck = () => {
+    setChecking(true);
+    void Promise.resolve(refresh()).finally(() => setChecking(false));
+  };
 
   return (
-    <div className="balance-screen-stack" style={{ display: 'grid', gap: '20px' }}>
-      {/* 1. SentinelAlertBanner (only when a sentinel alert exists) */}
+    <div>
       <SentinelAlertBanner onExit={() => onExit?.()} />
 
-      {/* Exit visibility: when the vault funding has been swept to L1, say so
-          loudly instead of showing stale numbers as if nothing happened. */}
       {exitReadiness?.status === 'spent' && (() => {
         const spentBy = exitReadiness.spentBy ?? null;
         const sovereignSweep = Boolean(
@@ -41,70 +68,164 @@ export function BalanceScreen({
           (spentBy.confirmations ?? 0) === 0,
         );
         return (
-        <div
-          role="status"
-          style={{
-            margin: '0 0 16px', padding: '16px 18px', borderRadius: 14,
-            background: 'rgba(5, 150, 105, 0.1)', border: '1px solid rgba(5, 150, 105, 0.35)',
-            color: 'var(--text-hi, #0F172A)', fontSize: 13.5, lineHeight: 1.55,
-          }}
-        >
-          <strong style={{ display: 'block', marginBottom: 4 }}>
-            {sovereignSweep ? 'Exited to Bitcoin L1' : pendingSweep ? 'Exit waiting for confirmation' : 'Funding spent on Bitcoin L1'}
-          </strong>
-          {sovereignSweep
-            ? "This vault's funds have been swept back to your own L1 settlement address. The vault is now closed and shows as spent. The exit transaction is the proof; find it in Activity or on the Exit screen."
-            : pendingSweep
-              ? 'An exit transaction is waiting for confirmation in the mempool. Treat funds as swept only once it confirms. Find it in Activity or on the Exit screen.'
-              : "This vault's funding outpoint has been spent on Bitcoin L1. Inspect the transaction in Activity or on the Exit screen to verify where the funds went."}
-          {spentBy?.txid && (
-            <span style={{ display: 'block', marginTop: 6, fontFamily: 'ui-monospace, monospace', fontSize: 12, overflowWrap: 'anywhere', wordBreak: 'break-all' }}>
-              {sovereignSweep || pendingSweep ? 'Exit transaction: ' : 'Spending transaction: '}
-              <L1Txid txid={spentBy.txid} />
-            </span>
-          )}
-        </div>
+          <div
+            role="status"
+            className="rc-amber"
+            style={{ background: '#E6F4EC', color: '#177245' }}
+          >
+            <strong>
+              {sovereignSweep ? 'Exited to Bitcoin L1' : pendingSweep ? 'Exit waiting for confirmation' : 'Funding spent on Bitcoin L1'}
+            </strong>
+            {sovereignSweep
+              ? "This vault's funds have been swept back to your own L1 settlement address. The vault is now closed and shows as spent."
+              : pendingSweep
+                ? 'An exit transaction is waiting for confirmation in the mempool. Treat funds as swept only once it confirms.'
+                : "This vault's funding outpoint has been spent on Bitcoin L1. Inspect the transaction in Activity or on the Exit screen to verify where the funds went."}
+            {spentBy?.txid && (
+              <span style={{ display: 'block', marginTop: 6, fontFamily: 'var(--font-mono)', fontSize: 12, overflowWrap: 'anywhere', wordBreak: 'break-all' }}>
+                {sovereignSweep || pendingSweep ? 'Exit transaction: ' : 'Spending transaction: '}
+                <L1Txid txid={spentBy.txid} />
+              </span>
+            )}
+          </div>
         );
       })()}
-      {/* 2 & 3. BalanceHero (single source of balance truth + quick actions row) */}
-      <BalanceHero onSend={onSend} onReceive={onReceive} onRipcord={onExit} />
 
-      {/* 2b. Sentinel: watch-only vault health (score + plain-English findings) */}
-      <SentinelPanel />
+      <BalanceHero
+        onSend={onSend}
+        onReceive={onReceive}
+        onRipcord={onExit}
+        onProofs={onProofs}
+        onActivity={onActivity}
+        onSentinel={() => onOpen?.('sentinel')}
+      />
 
-      {/* 4. VaultStatusCard (merged card: identity + address + funding pipeline + registration + L1 anchors) */}
-      <VaultStatusCard />
+      <div className="rc-pilltabs" role="tablist" aria-label="Home sections">
+        {([['vtxos', 'VTXOs'], ['activity', 'Activity'], ['exit', 'Exit readiness']] as Array<[HomeTab, string]>).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`rc-pilltab ${tab === id ? 'active' : ''}`}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-      {/* 5. VtxoManagementCard (VTXO inventory list only, no balance totals repeated) */}
-      <VtxoManagementCard />
-
-      {/* 6. Collapsible "Advanced" section (collapsed by default) */}
-      <details className="instrument vtxo-management-card advanced-section">
-        <summary className="section-heading vtxo-summary" aria-label="Toggle Advanced protocol and diagnostics">
-          <div>
-            <p className="eyebrow">PROTOCOL &amp; DIAGNOSTICS</p>
-            <h2 id="advanced-section-title">Advanced</h2>
+      {tab === 'vtxos' && (
+        <div className="rc-card" aria-label="VTXOs">
+          <div className="rc-card-head">
+            <h3>Your VTXOs</h3>
+            <span>{liveVtxos.filter(v => !v.spent).length} live</span>
           </div>
-          <div className="vtxo-summary-right">
-            <span className="vtxo-total-pill">Chain truth · Sentinel · Custody</span>
-            <span className="vtxo-chevron" aria-hidden="true">▾</span>
-          </div>
-        </summary>
-        <div className="advanced-content" style={{ display: 'grid', gap: '20px', padding: '0 24px 24px' }}>
-          {identity?.userKeyDescriptor?.path && (
-            <div className="inspector" style={{ marginTop: 0 }}>
-              <div className="inspector-grid" style={{ padding: '14px 18px' }}>
+          {vtxos.length === 0 ? (
+            <p className="rc-card-sub">No spendable VTXOs yet. Fund your wallet and your first VTXO is minted.</p>
+          ) : (
+            vtxos.map(v => (
+              <div key={v.id} className="rc-vtxo-row">
                 <div>
-                  <span>BIP-32 Derivation Path</span>
-                  <code>{identity.userKeyDescriptor.path}</code>
+                  <strong>{formatSats(v.amountSats)}</strong>
+                  <small>{truncate(v.id, 10, 6)} · {v.locked ? 'Locked' : 'Spendable'}</small>
                 </div>
+                <span className="rc-badges">
+                  {v.locked ? (
+                    <span className="rc-badge-warn">Locked</span>
+                  ) : (
+                    <span className="rc-badge-rip">Spendable</span>
+                  )}
+                </span>
               </div>
-            </div>
-          )}
-          <TruthRail />
-          <WhatYouDontManage />
+            )))
+          }
+          <button type="button" className="rc-linkrow" onClick={() => onOpen?.('vtxos')}>
+            Manage VTXOs <span aria-hidden="true">→</span>
+          </button>
         </div>
-      </details>
+      )}
+
+      {tab === 'activity' && (
+        <div className="rc-card" aria-label="Recent activity">
+          <div className="rc-card-head">
+            <h3>Recent activity</h3>
+            <span>{activity.length + receipts.length} items</span>
+          </div>
+          {recentItems.length === 0 ? (
+            <p className="rc-card-sub">Nothing yet. Sends, receives and deposits will show up here.</p>
+          ) : (
+            recentItems.map((item, i) => (
+              <ActivityRow
+                key={`${'txHash' in item ? item.txHash : 'id' in item ? item.id : i}`}
+                item={item}
+                ownerKeys={ownerKeys}
+                onProof={setSelectedReceipt}
+              />
+            )))
+          }
+          <button type="button" className="rc-linkrow" onClick={() => onActivity?.()}>
+            See all activity <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      )}
+
+      {tab === 'exit' && (
+        <div aria-label="Exit readiness">
+          <ExitRing />
+          <div style={{ height: 12 }} />
+          <ExitCertificateCard />
+        </div>
+      )}
+
+      <div className="rc-card" aria-label="Self-healing">
+        <div className="rc-card-head">
+          <h3>Self-healing</h3>
+          <span className="rc-badge-ok">On</span>
+        </div>
+        <p className="rc-card-sub">
+          Ripcord checks its own state on every launch and repairs stale
+          caches and stuck sessions, so a bad deploy never strands your
+          wallet.
+        </p>
+        <button type="button" className="rc-btn-secondary" onClick={runHealthCheck} disabled={checking}>
+          {checking ? 'Checking…' : 'Check now'}
+        </button>
+      </div>
+
+      <div className="rc-card" aria-label="More screens">
+        <button type="button" className="rc-linkrow" onClick={() => onOpen?.('vault')}>
+          Vault status <span aria-hidden="true">→</span>
+        </button>
+        <button type="button" className="rc-linkrow" onClick={() => onOpen?.('sentinel')}>
+          Sentinel health <span aria-hidden="true">→</span>
+        </button>
+        <button type="button" className="rc-linkrow" onClick={() => onOpen?.('conscience')}>
+          Spend conscience <span aria-hidden="true">→</span>
+        </button>
+        <button type="button" className="rc-linkrow" onClick={() => onOpen?.('faucet')}>
+          Faucet <span aria-hidden="true">→</span>
+        </button>
+        <button type="button" className="rc-linkrow" onClick={() => onOpen?.('docs')}>
+          Docs <span aria-hidden="true">→</span>
+        </button>
+      </div>
+
+      <div className="rc-card" aria-label="Review all screens">
+        <div className="rc-card-head">
+          <h3>Review all screens</h3>
+        </div>
+        <p className="rc-card-sub">
+          Every Ripcord screen in one place: wallet, send, receive, exit,
+          proofs, activity, vault, VTXOs, Sentinel, conscience, faucet,
+          search and docs.
+        </p>
+        <button type="button" className="rc-btn-primary" onClick={() => onOpen?.('screens')}>
+          Review all screens
+        </button>
+      </div>
+
+      <ProofSheet receipt={selectedReceipt} onClose={() => setSelectedReceipt(null)} />
     </div>
   );
 }

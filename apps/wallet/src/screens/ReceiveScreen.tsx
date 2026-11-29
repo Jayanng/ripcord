@@ -128,15 +128,14 @@ export function ReceiveScreen({ onBack }: { onBack?: () => void } = {}) {
     {onBack && (
       <button
         type="button"
-        className="back-to-wallet-btn"
+        className="rc-back"
         onClick={onBack}
         aria-label="Back to wallet"
       >
-        ← Back to wallet
+        ←
       </button>
     )}
-    <div className="flow-heading">
-      <p className="eyebrow">{modeCopy.eyebrow}</p>
+    <div className="rc-screen-head">
       <h2>{modeCopy.title}</h2>
       <p>Live updates: <strong>{indexerStatus.state === 'closed' ? 'polling every few seconds' : indexerStatus.state}</strong>. Arrivals refresh automatically either way.</p>
     </div>

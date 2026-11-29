@@ -122,7 +122,7 @@ export function SentinelPanel() {
     : 'Checking…';
 
   // Score ring geometry (empty ring when the score is honestly unknown)
-  const radius = 34;
+  const radius = 38;
   const circumference = 2 * Math.PI * radius;
   const dash = ((score ?? 0) / 100) * circumference;
 
@@ -139,20 +139,20 @@ export function SentinelPanel() {
 
       <div className="sentinel-body">
         <div className="sentinel-ring" aria-label={score === null ? 'Vault health score unknown' : `Vault health score ${score} of 100`}>
-          <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">
-            <circle cx="44" cy="44" r={radius} fill="none" stroke="var(--line)" strokeWidth="8" />
+          <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
+            <circle cx="48" cy="48" r={radius} fill="none" stroke="var(--line)" strokeWidth="8" />
             <circle
-              cx="44"
-              cy="44"
+              cx="48"
+              cy="48"
               r={radius}
               fill="none"
-              stroke={score === null ? 'var(--line-strong, #94A3B8)' : score >= 80 ? 'var(--confirmed, #059669)' : score >= 50 ? '#D97706' : '#DC2626'}
+              stroke={score === null ? 'var(--line-strong, #94A3B8)' : score >= 80 ? 'var(--confirmed, #177245)' : score >= 50 ? '#9A5B00' : '#C81E1E'}
               strokeWidth="8"
               strokeLinecap="round"
               strokeDasharray={`${dash} ${circumference - dash}`}
-              transform="rotate(-90 44 44)"
+              transform="rotate(-90 48 48)"
             />
-            <text x="44" y="50" textAnchor="middle" fontSize="22" fontWeight="800" fill="var(--text-hi, #0F172A)">{score ?? '–'}</text>
+            <text x="48" y="55" textAnchor="middle" fontSize="22" fontWeight="800" fill="var(--text-hi, #121314)">{score ?? '–'}</text>
           </svg>
           <span className={`sentinel-status sentinel-status-${report?.status ?? 'checking'}`}>{statusLabel}</span>
         </div>

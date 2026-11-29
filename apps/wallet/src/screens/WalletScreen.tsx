@@ -4,6 +4,7 @@ import { useWallet } from '../context/WalletContext';
 import { BalanceScreen } from './BalanceScreen';
 import { SendScreen } from './SendScreen';
 import { ReceiveScreen } from './ReceiveScreen';
+import type { ExtraScreen } from './AllScreens';
 
 export type WalletSubView = 'balance' | 'send' | 'receive';
 
@@ -14,7 +15,12 @@ function readSubViewFromHash(): WalletSubView {
   return 'balance';
 }
 
-export function WalletScreen({ onExit }: { onExit?: () => void }) {
+export function WalletScreen({ onExit, onProofs, onActivity, onOpen }: {
+  onExit?: () => void;
+  onProofs?: () => void;
+  onActivity?: () => void;
+  onOpen?: (screen: ExtraScreen) => void;
+}) {
   const wallet = useWallet();
   const [subView, setSubView] = useState<WalletSubView>(() => readSubViewFromHash());
 
@@ -44,6 +50,9 @@ export function WalletScreen({ onExit }: { onExit?: () => void }) {
             onSend={() => navigateTo('send')}
             onReceive={() => navigateTo('receive')}
             onExit={onExit}
+            onProofs={onProofs}
+            onActivity={onActivity}
+            onOpen={onOpen}
           />
         </PullToRefresh>
       )}

@@ -45,6 +45,7 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
 
   return <div className="setup-gate auth-container">
     <div className="auth-header">
+      <div className="rc-logo" aria-hidden="true">R</div>
       <p className="eyebrow">Setup Gate · Local Custody</p>
       <h2>Initialize your sovereign wallet</h2>
       <p className="auth-subtext">

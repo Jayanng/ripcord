@@ -3,10 +3,18 @@ import { useWallet } from '../context/WalletContext';
 import { ProofSheet } from '../components/ProofSheet';
 import { ProofOfReservesBadge } from '../components/ProofOfReservesBadge';
 import { formatSats, truncate, Icon, explorerTxUrl, L1Txid } from '../components/ui';
+import { downloadText } from '../lib/activityExport';
 import type { PaymentReceipt } from '@ripcord/core/types';
 
+/**
+ * Mockup Proofs screen: HAT to RIP diagram, Verified / Anchored badges,
+ * Verify all (fetches missing HAT and RIP attestations from the daemon,
+ * exactly as the proof sheet does) and Export bundle (downloads the
+ * receipts as JSON). No proof is ever invented: everything shown is
+ * what the daemon returned.
+ */
 export function ProofsScreen() {
-  const { receipts, activeVault, vaults, exitReadiness, identity } = useWallet();
+  const { receipts, activeVault, vaults, exitReadiness, identity, daemonUrl, saveReceipt } = useWallet();
   const spentBy = exitReadiness?.spentBy ?? null;
   // Only call it the user's own exit when the node-verified payout lands on
   // THEIR L1 address; otherwise stay neutral (review round 1).
@@ -17,6 +25,53 @@ export function ProofsScreen() {
     (spentBy.confirmations ?? 0) > 0,
   );
   const [selectedReceipt, setSelectedReceipt] = useState<PaymentReceipt | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [verifyNote, setVerifyNote] = useState('');
+
+  const verifyAll = async () => {
+    const missing = receipts.filter(r => !r.hat || !r.rip);
+    if (missing.length === 0) {
+      setVerifyNote('Every receipt already has its HAT and RIP proofs.');
+      return;
+    }
+    setVerifying(true);
+    setVerifyNote('');
+    let fetched = 0;
+    try {
+      const { buildPaymentReceipt } = await import('@ripcord/core');
+      for (const receipt of missing) {
+        try {
+          const next = await buildPaymentReceipt({
+            txHash: receipt.txHash,
+            epoch: receipt.epoch,
+            code: receipt.code,
+            fromXOnly: receipt.fromXOnly,
+            toXOnly: receipt.toXOnly,
+            amountSats: receipt.amountSats,
+            feeSats: receipt.feeSats,
+            baseUrl: daemonUrl,
+            window: 0,
+          });
+          saveReceipt(next);
+          fetched += 1;
+        } catch {
+          // One receipt failing does not stop the rest.
+        }
+      }
+    } finally {
+      setVerifying(false);
+    }
+    setVerifyNote(
+      fetched === missing.length
+        ? `Verified ${fetched} receipt${fetched === 1 ? '' : 's'}. HAT and RIP proofs fetched from the daemon.`
+        : `Fetched proofs for ${fetched} of ${missing.length} receipts. The rest did not answer; try again.`,
+    );
+  };
+
+  const exportBundle = () => {
+    const json = JSON.stringify(receipts, (_key, value) => (typeof value === 'bigint' ? value.toString() : value), 2);
+    downloadText(`ripcord-proofs-${new Date().toISOString().slice(0, 10)}.json`, json, 'application/json');
+  };
 
   return <section className="proofs-container" aria-labelledby="proofs-title">
     {exitReadiness?.status === 'spent' && (
@@ -33,11 +88,44 @@ export function ProofsScreen() {
         )}
       </p>
     )}
-    <div className="flow-heading">
-      <p className="eyebrow">Cryptographic Evidence & Verifications</p>
+    <div className="rc-screen-head">
       <h2 id="proofs-title">Proof before promise</h2>
       <p>Every balance and transfer is backed by explicit cryptographic proofs. Inspect vault reserves and transaction inclusion proofs below.</p>
     </div>
+
+    <div className="proof-diagram" aria-label="How a payment is proved">
+      <div className="proof-diagram-row">
+        <div className="proof-step">
+          <span className="rc-badge-hat">HAT</span>
+          <div style={{ marginTop: 6 }}>Payment committed</div>
+        </div>
+        <span className="proof-arrow" aria-hidden="true">→</span>
+        <div className="proof-step">
+          <span className="rc-badge-rip">RIP</span>
+          <div style={{ marginTop: 6 }}>Inclusion chained</div>
+        </div>
+        <span className="proof-arrow" aria-hidden="true">→</span>
+        <div className="proof-step">
+          <span className="rc-badge-ok">Verified</span>
+          <div style={{ marginTop: 6 }}>Anchored on L1</div>
+        </div>
+      </div>
+      <p style={{ margin: '12px 0 0', fontSize: 13, color: 'var(--text-lo)', lineHeight: 1.55 }}>
+        A HAT commits the payment to an epoch. The RIP chain ties that epoch
+        to Bitcoin L1, so anyone can verify the payment without trusting
+        Ripcord.
+      </p>
+    </div>
+
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+      <button type="button" className="rc-btn-primary" onClick={() => void verifyAll()} disabled={verifying || receipts.length === 0}>
+        {verifying ? 'Verifying…' : 'Verify all'}
+      </button>
+      <button type="button" className="rc-btn-secondary" onClick={exportBundle} disabled={receipts.length === 0}>
+        Export bundle
+      </button>
+    </div>
+    {verifyNote && <p className="flow-note" role="status">{verifyNote}</p>}
 
     <div className="proofs-card">
       <div className="section-heading">
@@ -83,14 +171,18 @@ export function ProofsScreen() {
                 <span>Tx: <a className="explorer-link" href={explorerTxUrl(receipt.txHash)} target="_blank" rel="noreferrer">{truncate(receipt.txHash, 14, 10)} ↗</a> · Epoch {receipt.epoch}</span>
                 <span>{receipt.hat ? '✓ HAT proof committed' : 'Awaiting HAT'} · {receipt.rip ? `${receipt.rip.chainLength} epoch RIP chain` : 'Not fetched yet'}</span>
               </div>
-              <button
-                type="button"
-                className="secondary-action"
-                style={{ minHeight: '38px', padding: '0 14px' }}
-                onClick={() => setSelectedReceipt(receipt)}
-              >
-                Inspect Proof
-              </button>
+              <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+                <span className={`proof-badge ${receipt.hat ? '' : 'muted'}`}>{receipt.hat ? 'Verified' : 'HAT pending'}</span>
+                <span className={`proof-badge ${receipt.rip ? '' : 'muted'}`}>{receipt.rip ? 'Anchored' : 'RIP pending'}</span>
+                <button
+                  type="button"
+                  className="secondary-action"
+                  style={{ minHeight: '38px', padding: '0 14px', marginLeft: 'auto' }}
+                  onClick={() => setSelectedReceipt(receipt)}
+                >
+                  Inspect Proof
+                </button>
+              </div>
             </div>
           ))}
         </div>

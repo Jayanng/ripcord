@@ -8,11 +8,15 @@ import { WalletScreen } from './screens/WalletScreen';
 import { ExitScreen } from './screens/ExitScreen';
 import { ProofsScreen } from './screens/ProofsScreen';
 import { ActivityScreen } from './screens/ActivityScreen';
+import { ExtraScreenView, type ExtraScreen } from './screens/AllScreens';
 import { WalletSkeleton } from './components/Skeleton';
+
+const EXTRA_SCREENS: ExtraScreen[] = ['vtxos', 'vault', 'sentinel', 'conscience', 'search', 'faucet', 'docs', 'screens'];
 
 export function App() {
   const wallet = useWallet();
   const [tab, setTab] = useState<AppTab>('wallet');
+  const [extra, setExtra] = useState<ExtraScreen | null>(null);
   const [, startTransition] = useTransition();
   const isBooting = wallet.bootState === 'checking';
 
@@ -56,10 +60,13 @@ export function App() {
       // 3. Vault exists -> restore intended route or wallet default
       if (hash === 'activity') {
         setTab('activity');
+        setExtra(null);
       } else if (hash === 'proofs') {
         setTab('proofs');
+        setExtra(null);
       } else if (hash === 'exit') {
         setTab('exit');
+        setExtra(null);
       } else if (
         hash === 'wallet' ||
         hash === 'send' ||
@@ -67,11 +74,17 @@ export function App() {
         hash === 'balance'
       ) {
         setTab('wallet');
+        setExtra(null);
+      } else if ((EXTRA_SCREENS as string[]).includes(hash)) {
+        setTab('wallet');
+        setExtra(hash as ExtraScreen);
       } else if (hash === 'create' || hash === 'recover' || hash === '') {
         setTab('wallet');
+        setExtra(null);
         window.location.hash = '#/wallet';
       } else {
         setTab('wallet');
+        setExtra(null);
         window.location.hash = '#/wallet';
       }
     };
@@ -84,13 +97,26 @@ export function App() {
   const handleTabChange = (nextTab: AppTab) => {
     if (!wallet.hasVault) {
       setTab('wallet');
+      setExtra(null);
       window.location.hash = '#/create';
       return;
     }
     startTransition(() => {
       setTab(nextTab);
+      setExtra(null);
     });
     window.location.hash = `#/${nextTab}`;
+  };
+
+  const openExtra = (screen: ExtraScreen) => {
+    setTab('wallet');
+    setExtra(screen);
+    window.location.hash = `#/${screen}`;
+  };
+
+  const closeExtra = () => {
+    setExtra(null);
+    window.location.hash = '#/wallet';
   };
 
   const navVisible = !isBooting && wallet.hasVault;
@@ -100,20 +126,27 @@ export function App() {
   const locked = wallet.hasVault && !wallet.identity;
 
   return (
-    <Layout tab={tab} onTabChange={handleTabChange} navVisible={navVisible && !locked}>
+    <Layout tab={tab} onTabChange={handleTabChange} navVisible={navVisible && !locked} onSearch={() => openExtra('search')}>
       {isBooting ? (
         <WalletSkeleton />
       ) : locked ? (
         <UnlockScreen />
       ) : navVisible ? (
-        tab === 'activity' ? (
+        extra ? (
+          <ExtraScreenView screen={extra} onBack={closeExtra} onOpen={openExtra} onTab={handleTabChange} />
+        ) : tab === 'activity' ? (
           <ActivityScreen />
         ) : tab === 'proofs' ? (
           <ProofsScreen />
         ) : tab === 'exit' ? (
           <ExitScreen />
         ) : (
-          <WalletScreen onExit={() => handleTabChange('exit')} />
+          <WalletScreen
+            onExit={() => handleTabChange('exit')}
+            onProofs={() => handleTabChange('proofs')}
+            onActivity={() => handleTabChange('activity')}
+            onOpen={openExtra}
+          />
         )
       ) : (
         <SetupGate onEnterWallet={() => handleTabChange('wallet')} />
