@@ -314,7 +314,7 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
 
   const words = mnemonic.trim().split(/\s+/).filter(Boolean);
 
-  if (!network) return <NetworkSelect onChoose={(n) => { wallet.setNetwork(n); setNetwork(n); }} />;
+  if (!network) return <NetworkSelect onChoose={(n) => { wallet.setNetwork(n); setNetwork(n); }} onBack={onBackToIntro} />;
 
   // One screen per step (2026-11-29 fit fix): the old form stacked
   // the progress card, heading, textarea, chip grid, challenge, vault

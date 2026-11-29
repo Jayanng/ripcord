@@ -1,5 +1,6 @@
 import type { TachiNetwork } from '@ripcord/core';
 import { setActiveNetwork } from '../lib/network-state';
+import { scrollPhoneToTop } from '../lib/scroll';
 import { SetupProgressStrip } from './SetupProgressStrip';
 
 /**
@@ -14,7 +15,7 @@ import { SetupProgressStrip } from './SetupProgressStrip';
  * (never side-by-side inside the 390px phone), one-line orange buttons,
  * Signet marked Recommended with a lime badge, Inter only.
  */
-export function NetworkSelect({ onChoose }: { onChoose: (network: TachiNetwork) => void }) {
+export function NetworkSelect({ onChoose, onBack }: { onChoose: (network: TachiNetwork) => void; onBack?: () => void }) {
   const choose = (network: TachiNetwork) => {
     setActiveNetwork(network);
     onChoose(network);
@@ -59,6 +60,14 @@ export function NetworkSelect({ onChoose }: { onChoose: (network: TachiNetwork) 
           </button>
         </article>
       </div>
+      {/* There was no way back from this step. The link also pins to the
+          bottom of the phone (see tokens.css), so the two cards no longer
+          end 171px above the bottom on tall phones. */}
+      {onBack && (
+        <button type="button" className="link-action setup-back-link" onClick={() => { onBack(); scrollPhoneToTop(); }}>
+          ← Back
+        </button>
+      )}
     </section>
   );
 }

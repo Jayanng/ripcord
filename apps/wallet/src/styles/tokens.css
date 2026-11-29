@@ -3861,6 +3861,9 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
    direct child of the intro root, so it needs its own pin. Without it
    the Continue button ended 90-294px above the bottom on tall phones. */
 .setup-intro > .rc-stepnav { margin-top: auto; }
+/* Network: the Back link is the foot of the screen, so it pins to the
+   bottom instead of the cards ending 171px above it on tall phones. */
+.netselect-screen > .setup-back-link { margin-top: auto; }
 /* Unlock: the button row is the last group in the header. It pins to
    the bottom with the helper text and the start-over row under it. */
 .setup-gate.auth-container > .auth-header { flex: 1 0 auto; }
