@@ -17,7 +17,7 @@ export function VtxoManagementCard({ onFund: _onFund }: VtxoManagementCardProps 
   // L1 reconciliation: unbacked credits must be labelled, never hidden and
   // never counted as spendable (audit fix 2026-10-02).
   const { unbackedSats } = useBalance();
-  const [filter, setFilter] = useState<VtxoFilter>('all');
+  const [filter, setFilter] = useState<VtxoFilter>('spendable');
   const [selectedVtxo, setSelectedVtxo] = useState<VtxoRecordItem | null>(null);
 
   // Spendable: live and not locked

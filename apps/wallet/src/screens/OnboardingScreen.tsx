@@ -6,6 +6,7 @@ import { FaucetModal } from '../components/FaucetModal';
 import { readSavedDepositTxid, writeSavedDepositTxid, clearSavedDepositTxid } from '../lib/depositResume';
 import { truncate, L1Txid, explorerTxUrl } from '../components/ui';
 import { NetworkSelect } from '../components/NetworkSelect';
+import { SetupProgressStrip } from '../components/SetupProgressStrip';
 import { getActiveNetwork, bitcoinRpcUrl, networkLabel } from '../lib/network-state';
 import type { TachiNetwork } from '@ripcord/core';
 import { describeDaemonFailure } from '@ripcord/core/net';
@@ -14,7 +15,7 @@ import { DEFAULT_VAULT_DEPOSIT_SATS } from '@ripcord/core/deposit';
 
 type FlowState = 'ready' | 'depositing' | 'confirming-deposit' | 'minting' | 'registering' | 'complete' | 'error';
 
-export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void }) {
+export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { onEnterWallet?: () => void; onBackToIntro?: () => void; onRecover?: () => void }) {
   const wallet = useWallet();
   // Step 0 (user-mandated): the network is chosen BEFORE any key material
   // exists and is stamped on the identity + vault at creation.
@@ -43,6 +44,15 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
     challengeInput[i].trim().toLowerCase() === entry.answer.toLowerCase());
   const [faucet, setFaucet] = useState(false);
   const [flow, setFlow] = useState<FlowState>('ready');
+  // One screen per create step (2026-11-29 fit fix): the old form stacked
+  // the progress card, heading, textarea, chip grid, challenge, vault
+  // card, advanced fields and button into one 2,400px scroll. Each step
+  // below is its own screen; `stepView` is only an explicit Back/Next
+  // override, otherwise the step is derived from real state.
+  const [stepView, setStepView] = useState<'write' | 'confirm' | 'challenge' | 'vault' | null>(null);
+  // Advanced settings live on their own screen behind a link, not
+  // stacked under the vault card.
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const savedDepositTxid = readSavedDepositTxid(wallet.activeVault);
   const [depositTxid, setDepositTxid] = useState(() => savedDepositTxid ?? '');
   const [depositConfirmations, setDepositConfirmations] = useState(0);
@@ -293,62 +303,91 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
 
   if (!network) return <NetworkSelect onChoose={(n) => { wallet.setNetwork(n); setNetwork(n); }} />;
 
-  // Setup progress, mockup style: four checks, orange bar. Every step
-  // is real state, nothing is invented: network chosen (this screen only
-  // renders after it), backup written down, backup confirmed, vault
-  // created. One consistent 4-step system everywhere: the network step
-  // says "Step 1 of 4" and this form says "Step 2/3/4 of 4", never
-  // "Step 1 of 3". Generating a phrase alone proves nothing, so it does
-  // NOT advance the count: "written down" only counts once the backup
-  // is proved, by passing the 3-word challenge, or by entering a phrase
-  // yourself. Before that fix, generating jumped the badge to 2 of 4
-  // while the backup check was still unpassed.
+  // One screen per step (2026-11-29 fit fix): the old form stacked
+  // the progress card, heading, textarea, chip grid, challenge, vault
+  // card, advanced fields and button into one 2,400px scroll. Each step
+  // below is its own screen with the slim setup strip on top. The
+  // "Vault created" row Johnson screenshotted was the old tall progress
+  // card, scrolled so only its last row showed; it is gone, the strip
+  // carries the same four steps without the card.
   const backupConfirmed =
     challengePassed || (words.length === 12 && challenge.length === 0);
-  const setupSteps = [
-    { label: 'Network confirmed', sub: 'Tachi Signet, test funds only', done: true },
-    { label: 'Backup phrase written down', sub: '12 words, in order', done: backupConfirmed },
-    {
-      label: 'Backup phrase confirmed',
-      sub: challenge.length === 0 && words.length === 12
-        ? 'You entered the phrase yourself'
-        : 'You re-entered the challenge words correctly',
-      done: backupConfirmed,
-    },
-    { label: 'Vault created', sub: 'Identity and 5-of-7 vault derived on device', done: Boolean(wallet.identity) },
-  ];
-  const setupDone = setupSteps.filter(s => s.done).length;
-  // The heading copy names the step this screen is actually on, in the
-  // same 4-step system: 2 is writing the phrase down, 3 is confirming
-  // the backup, 4 is creating the vault.
-  const createStepCopy = !words.length
-    ? 'Step 2 of 4. Write these 12 words down on paper, in order. They are the only way back in, and Ripcord never stores them.'
-    : !backupConfirmed
-      ? 'Step 3 of 4. Confirm the backup: fill in the missing words to prove you wrote the phrase down.'
-      : 'Step 4 of 4. Backup confirmed. Create the vault to finish setup.';
+  const setupDone = wallet.identity ? 4 : backupConfirmed ? 3 : 1;
+  const derivedStep = !words.length ? 'write' : !backupConfirmed ? 'confirm' : 'vault';
+  const view = stepView === 'challenge' && backupConfirmed ? 'vault' : stepView ?? derivedStep;
+  const fundingActive = Boolean(busy || pendingFaucetTxid || isDepositBroadcast || flow !== 'ready');
 
-  return <section className="flow-screen create-wallet-screen">
-    <div className="rc-card rc-setup-progress">
-      <div className="rc-card-head"><h3>Setup progress</h3><span className="rc-badge-rip">{setupDone} of 4</span></div>
-      <div className="rc-progress-track" aria-label={`Setup progress ${setupDone} of 4`}><div className="rc-progress-fill" style={{ width: `${(setupDone / 4) * 100}%` }} /></div>
-      {setupSteps.map(step => (
-        <div className="rc-checkrow" key={step.label}>
-          <span className={`rc-check ${step.done ? '' : 'rc-check-pending'}`} aria-hidden="true">{step.done ? '✓' : '·'}</span>
-          <span><strong>{step.label}</strong><small>{step.sub}</small></span>
+  const faucetModal = faucet && wallet.identity ? (
+    <FaucetModal
+      address={wallet.identity.l1Address}
+      onClose={() => setFaucet(false)}
+      onConfirmed={(_txid, explicitInput) => {
+        setFaucet(false);
+        void import('../lib/toasts').then(({ pushToast }) =>
+          pushToast({
+            title: 'Faucet funds broadcast',
+            body: 'Test funds are on their way to your wallet.',
+            href: explorerTxUrl(_txid),
+            hrefLabel: 'View transaction ↗',
+            tone: 'success',
+          }),
+        );
+        void completeFunding(explicitInput);
+      }}
+    />
+  ) : null;
+
+  // ---- Identity exists: funding. Two screens, not one long stack:
+  // the ready card with its actions, and the funding progress on its
+  // own screen while a deposit is running. ----
+  if (wallet.identity) {
+    if (fundingActive) {
+      return <section className="flow-screen create-wallet-screen">
+        <div className="flow-heading">
+          <p className="eyebrow">Fund your vault</p>
+          <h2>Funding in progress</h2>
+          <p>{statusText}</p>
         </div>
-      ))}
-    </div>
-    <div className="flow-heading">
-      <p className="eyebrow">Create wallet</p>
-      <h2>{wallet.identity ? 'Fund & Register TAURUS Vault' : 'Create a wallet'}</h2>
-      <p>
-        {wallet.identity
-          ? 'Fund your L1 settlement address to mint your first VTXO and register with consensus validators.'
-          : createStepCopy}
-      </p>
-    </div>
-
-    {wallet.identity ? (
+        <ol className="funding-progress" aria-label="Vault funding progress">
+          {fundingSteps.map((step, position) => {
+            const active = !step.done && fundingSteps.slice(0, position).every(item => item.done);
+            return (
+              <li key={step.label} className={step.done ? 'passed' : active ? 'active' : 'pending'}>
+                <span aria-hidden="true">{step.done ? '✓' : position + 1}</span>
+                {step.label}
+              </li>
+            );
+          })}
+        </ol>
+        <p className={flow === 'error' && !isDaemonSlowError(error) ? 'inline-error' : 'flow-note'} role={flow === 'error' && !isDaemonSlowError(error) ? 'alert' : 'status'}>
+          {error || statusText}
+        </p>
+        {(depositTxid || savedDepositTxid) && (
+          <L1Txid txid={(depositTxid || savedDepositTxid)!} className="explorer-link">
+            Copy deposit txid
+          </L1Txid>
+        )}
+        {pendingFaucetTxid && flow === 'ready' && (
+          <L1Txid txid={pendingFaucetTxid} className="explorer-link">
+            Copy faucet txid
+          </L1Txid>
+        )}
+        {(vaultReady || flow === 'complete') && onEnterWallet && (
+          <div className="rc-stepnav">
+            <button type="button" className="rc-btn-primary" onClick={onEnterWallet}>
+              Enter wallet →
+            </button>
+          </div>
+        )}
+        {faucetModal}
+      </section>;
+    }
+    return <section className="flow-screen create-wallet-screen">
+      <div className="flow-heading">
+        <p className="eyebrow">Create wallet</p>
+        <h2>Fund &amp; Register TAURUS Vault</h2>
+        <p>Fund your L1 settlement address to mint your first VTXO and register with consensus validators.</p>
+      </div>
       <div className="flow-success">
         <strong>{vaultReady || flow === 'complete' ? 'Vault ready' : busy ? 'Funding in progress' : 'Identity ready'}</strong>
         <dl>
@@ -357,19 +396,6 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
           <div><dt>Path</dt><dd>{wallet.identity.userKeyDescriptor.path}</dd></div>
           {depositTxid && <div><dt>Deposit tx</dt><dd>{truncate(depositTxid, 14, 10)}</dd></div>}
         </dl>
-        {(busy || Boolean(pendingFaucetTxid) || isDepositBroadcast || flow !== 'ready') && (
-          <ol className="funding-progress" aria-label="Vault funding progress">
-            {fundingSteps.map((step, position) => {
-              const active = !step.done && fundingSteps.slice(0, position).every(item => item.done);
-              return (
-                <li key={step.label} className={step.done ? 'passed' : active ? 'active' : 'pending'}>
-                  <span aria-hidden="true">{step.done ? '✓' : position + 1}</span>
-                  {step.label}
-                </li>
-              );
-            })}
-          </ol>
-        )}
         {!vaultReady && flow !== 'complete' && (
           <div className="flow-actions">
             <button className="test-pull" disabled={busy} onClick={() => setFaucet(true)}>
@@ -411,8 +437,21 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
           </L1Txid>
         )}
       </div>
-    ) : (
-      <form onSubmit={e => { e.preventDefault(); void create(); }}>
+      {faucetModal}
+    </section>;
+  }
+
+  // ---- Step 2: write the phrase down. Textarea, Generate, Continue.
+  // No chip grid, no challenge, no vault card, no advanced fields here. ----
+  if (view === 'write') {
+    return <section className="flow-screen create-wallet-screen">
+      <SetupProgressStrip step={2} done={1} />
+      <div className="flow-heading">
+        <p className="eyebrow">Create wallet</p>
+        <h2>Create a wallet</h2>
+        <p>Step 2 of 4. Write these 12 words down on paper, in order. They are the only way back in, and Ripcord never stores them.</p>
+      </div>
+      <form onSubmit={e => { e.preventDefault(); setStepView(null); }}>
         <label>12-word BIP-39 mnemonic
           <textarea
             value={mnemonic}
@@ -423,6 +462,7 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
                 setGeneratedInSession(false);
                 setChallenge([]);
               }
+              setStepView(null);
             }}
             autoComplete="off"
             spellCheck={false}
@@ -430,7 +470,7 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
             rows={3}
           />
           <div className="mnemonic-actions">
-            <button type="button" className="secondary-action" onClick={generateNewMnemonic}>
+            <button type="button" className="secondary-action" onClick={() => { generateNewMnemonic(); setStepView(null); }}>
               Generate a new recovery phrase
             </button>
             {words.length === 12 && (
@@ -441,6 +481,36 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
           </div>
           <small className="form-help">Write it down and keep it offline. Anyone with this phrase can control the wallet.</small>
         </label>
+        <div className="rc-stepnav">
+          <button className="test-pull" type="submit" disabled={words.length !== 12}>
+            Continue to confirm backup
+          </button>
+          {onBackToIntro && (
+            <button type="button" className="link-action setup-back-link" onClick={() => { onBackToIntro(); scrollPhoneToTop(); }}>
+              ← Back
+            </button>
+          )}
+        </div>
+      </form>
+      {onRecover && (
+        <p className="setup-fresh" style={{ textAlign: 'center' }}>
+          Already have a phrase?{' '}
+          <button type="button" className="link-action" onClick={onRecover}>Recover wallet →</button>
+        </p>
+      )}
+    </section>;
+  }
+
+  // ---- Step 3a: check your words. Chip grid only. ----
+  if (view === 'confirm') {
+    return <section className="flow-screen create-wallet-screen">
+      <SetupProgressStrip step={3} done={1} />
+      <div className="flow-heading">
+        <p className="eyebrow">Create wallet</p>
+        <h2>Create a wallet</h2>
+        <p>Step 3 of 4. Check your words. Read them back, then confirm the backup on the next screen.</p>
+      </div>
+      <form onSubmit={e => { e.preventDefault(); setStepView('challenge'); scrollPhoneToTop(); }}>
         {words.length === 12 && (
           <>
             <div className="mnemonic-reveal-row">
@@ -461,6 +531,28 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
             </div>
           </>
         )}
+        <div className="rc-stepnav">
+          <button className="test-pull" type="submit">
+            Continue to the backup check
+          </button>
+          <button type="button" className="link-action setup-back-link" onClick={() => { setStepView('write'); scrollPhoneToTop(); }}>
+            ← Back to the phrase
+          </button>
+        </div>
+      </form>
+    </section>;
+  }
+
+  // ---- Step 3b: confirm the backup. The 3-word challenge only. ----
+  if (view === 'challenge') {
+    return <section className="flow-screen create-wallet-screen">
+      <SetupProgressStrip step={3} done={1} />
+      <div className="flow-heading">
+        <p className="eyebrow">Create wallet</p>
+        <h2>Create a wallet</h2>
+        <p>Step 3 of 4. Confirm the backup: fill in the missing words to prove you wrote the phrase down.</p>
+      </div>
+      <form onSubmit={e => { e.preventDefault(); void create(); }}>
         {challenge.length > 0 && (
           <div className="backup-challenge" aria-label="Backup verification">
             <p className="address-label">Backup check: confirm you wrote the phrase down</p>
@@ -489,29 +581,18 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
             {challengePassed && <p className="flow-note" role="status">Backup verified. All three words match.</p>}
           </div>
         )}
-        <div className="rc-card" aria-label="Your vault">
-          <div className="rc-card-head"><h3>Your vault</h3></div>
-          <dl className="rc-kv rc-kv-rows">
-            <div><dt>Policy</dt><dd>5 of 7 signers, Taproot</dd></div>
-            <div><dt>Receive keys</dt><dd>BIP-84</dd></div>
-            <div><dt>Signing</dt><dd>BIP-340 Schnorr</dd></div>
-            <div><dt>Network</dt><dd>{networkLabel()}</dd></div>
-          </dl>
+        <div className="rc-stepnav">
+          <button className="test-pull" disabled={busy || (challenge.length > 0 && !challengePassed)}>
+            {busy
+              ? 'Deriving and reading quorum…'
+              : challenge.length > 0 && !challengePassed
+                ? 'Verify the backup check above to continue'
+                : 'Create identity and vault'}
+          </button>
+          <button type="button" className="link-action setup-back-link" onClick={() => { setStepView('confirm'); scrollPhoneToTop(); }}>
+            ← Back to your words
+          </button>
         </div>
-        {/* Hidden from frontend but preserved in backend/logic */}
-        <label className="advanced-field"><span>Vault key index (advanced)</span><input type="number" min="0" step="1" inputMode="numeric" value={index} onChange={event => setIndex(Math.max(0, Math.floor(Number(event.target.value) || 0)))} /></label>
-        <label className="advanced-field">
-          <span>CSV timelock in blocks (advanced)</span>
-          <input type="number" min="1" step="1" inputMode="numeric" value={csv} onChange={event => setCsv(Math.max(1, Math.floor(Number(event.target.value) || 2)))} />
-        </label>
-        <small className="form-help">The CSV timelock sets how many blocks your unilateral exit must mature. Leave at 2 unless you know you need otherwise.</small>
-        <button className="test-pull" disabled={busy || (challenge.length > 0 && !challengePassed)}>
-          {busy
-            ? 'Deriving and reading quorum…'
-            : challenge.length > 0 && !challengePassed
-              ? 'Verify the backup check above to continue'
-              : 'Create identity and vault'}
-        </button>
         {error && (
           <div className="error-with-retry">
             <p className="inline-error" role="alert">{error}</p>
@@ -521,25 +602,72 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
           </div>
         )}
       </form>
-    )}
-    {faucet && wallet.identity && (
-      <FaucetModal
-        address={wallet.identity.l1Address}
-        onClose={() => setFaucet(false)}
-        onConfirmed={(_txid, explicitInput) => {
-          setFaucet(false);
-          void import('../lib/toasts').then(({ pushToast }) =>
-            pushToast({
-              title: 'Faucet funds broadcast',
-              body: 'Test funds are on their way to your wallet.',
-              href: explorerTxUrl(_txid),
-              hrefLabel: 'View transaction ↗',
-              tone: 'success',
-            }),
-          );
-          void completeFunding(explicitInput);
-        }}
-      />
-    )}
+    </section>;
+  }
+
+  // ---- Step 4: the vault. Vault card and the Create button only;
+  // advanced settings live on their own screen behind a link. ----
+  if (showAdvanced) {
+    return <section className="flow-screen create-wallet-screen">
+      <SetupProgressStrip step={4} done={3} />
+      <div className="flow-heading">
+        <p className="eyebrow">Create wallet</p>
+        <h2>Advanced settings</h2>
+        <p>Only change these if you know what they do. The defaults work for every normal vault.</p>
+      </div>
+      <label className="advanced-field"><span>Vault key index (advanced)</span><input type="number" min="0" step="1" inputMode="numeric" value={index} onChange={event => setIndex(Math.max(0, Math.floor(Number(event.target.value) || 0)))} /></label>
+      <label className="advanced-field">
+        <span>CSV timelock in blocks (advanced)</span>
+        <input type="number" min="1" step="1" inputMode="numeric" value={csv} onChange={event => setCsv(Math.max(1, Math.floor(Number(event.target.value) || 2)))} />
+      </label>
+      <small className="form-help">The CSV timelock sets how many blocks your unilateral exit must mature. Leave at 2 unless you know you need otherwise.</small>
+      <div className="rc-stepnav">
+        <button type="button" className="rc-btn-secondary" onClick={() => { setShowAdvanced(false); scrollPhoneToTop(); }}>
+          ← Back to the vault
+        </button>
+      </div>
+    </section>;
+  }
+
+  return <section className="flow-screen create-wallet-screen">
+    <SetupProgressStrip step={4} done={3} />
+    <div className="flow-heading">
+      <p className="eyebrow">Create wallet</p>
+      <h2>Create a wallet</h2>
+      <p>Step 4 of 4. Backup confirmed. Create the vault to finish setup.</p>
+    </div>
+    <form onSubmit={e => { e.preventDefault(); void create(); }}>
+      <div className="rc-card" aria-label="Your vault">
+        <div className="rc-card-head"><h3>Your vault</h3></div>
+        <dl className="rc-kv rc-kv-rows">
+          <div><dt>Policy</dt><dd>5 of 7 signers, Taproot</dd></div>
+          <div><dt>Receive keys</dt><dd>BIP-84</dd></div>
+          <div><dt>Signing</dt><dd>BIP-340 Schnorr</dd></div>
+          <div><dt>Network</dt><dd>{networkLabel()}</dd></div>
+        </dl>
+      </div>
+      <div className="rc-stepnav">
+        <button className="test-pull" disabled={busy}>
+          {busy ? 'Deriving and reading quorum…' : 'Create identity and vault'}
+        </button>
+        <div className="rc-stepnav-links">
+          <button type="button" className="link-action setup-back-link" onClick={() => { setShowAdvanced(true); scrollPhoneToTop(); }}>
+            Advanced settings →
+          </button>
+          <button type="button" className="link-action setup-back-link" onClick={() => { setStepView(challenge.length > 0 ? 'confirm' : 'write'); scrollPhoneToTop(); }}>
+            ← Back to your words
+          </button>
+        </div>
+      </div>
+      {error && (
+        <div className="error-with-retry">
+          <p className="inline-error" role="alert">{error}</p>
+          <button type="button" className="secondary-action-compact" onClick={() => void create()}>
+            Retry
+          </button>
+        </div>
+      )}
+    </form>
   </section>;
+
 }

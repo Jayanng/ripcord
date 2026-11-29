@@ -3541,6 +3541,23 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .funding-progress li.active { color: #121314; font-weight: 600; }
 .funding-progress li.active span { background: #FA4B00; color: #FFFFFF; }
 
+/* ---- Slim setup strip (2026-11-29 fit fix) ----
+   One screen per step, not one long scroll. The strip replaces the
+   tall 4-check progress card on the create flow: same step number,
+   same orange bar, same four step labels, no subtext rows, no card
+   border. Type, gaps and colours are unchanged, nothing is shrunk. */
+.rc-setup-strip { margin-bottom: 20px; }
+.rc-setup-strip .rc-card-head { margin-bottom: 12px; }
+.rc-setup-strip .rc-progress-track { margin: 0 0 12px; }
+/* Step navigation: a primary action plus a Back link, 20px apart,
+   at the foot of each single-step screen. */
+.rc-stepnav { display: grid; gap: 20px; margin-top: 20px; }
+.rc-stepnav .setup-back-link { margin: 0 auto; }
+/* Two link actions share one row (vault screen: Advanced + Back),
+   instead of stacking two 44px links under the primary button. */
+.rc-stepnav-links { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.rc-stepnav-links .setup-back-link { margin: 0; min-height: 44px; white-space: nowrap; }
+
 /* ---- All Screens hub ---- */
 .rc-hub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rc-hub-item { border: 1px solid #E4E6E8; border-radius: 20px; padding: 14px; background: #FFFFFF; text-align: left; cursor: pointer; font-family: var(--font-sans); }
@@ -3678,11 +3695,19 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
    the content. Spacing is untouched: the mockup's 20px gaps stay, the
    screen still scrolls naturally, nothing is squeezed. */
 .setup-intro { min-height: 100%; }
+/* The footer used to be sticky to the bottom of the phone, which pinned
+   it over the Recover button at scrollTop 0 and hid the last 128px of
+   the intro behind it. It flows naturally at the end of the intro now:
+   a small scroll shows it, and nothing is ever covered. */
 .setup-intro-footer {
   display: grid; gap: 8px; width: 100%; margin-top: auto;
-  position: sticky; bottom: 0; z-index: 5;
   background: #FFFFFF; padding-top: 12px;
 }
+/* The slim setup strip stays visible while a step scrolls a little,
+   so the user always sees which step they are on. Opaque, so content
+   scrolling under it never shows through. */
+.rc-setup-strip { position: sticky; top: 0; z-index: 5; background: #FFFFFF; padding-top: 4px; }
+[data-theme='dark'] .rc-setup-strip { background: #000000; }
 [data-theme='dark'] .setup-intro-footer { background: #000000; }
 /* 2. SetupGate Step 1: the "Step 1 of 4" progress card scrolled away,
    so after scrolling to the Regtest card the user could no longer see

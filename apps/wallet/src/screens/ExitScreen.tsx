@@ -1,15 +1,19 @@
+import { useState } from 'react';
 import { ExitCertificateCard } from '../components/ExitCertificateCard';
 import { ExitRing } from '../components/ExitRing';
 import { RipcordPanel } from '../components/RipcordPanel';
 import { RefundPanel } from '../components/RefundPanel';
 
 /**
- * Mockup Exit screen: 86px ring, amber warning card, the two exit paths
- * (cooperative refund and unilateral Ripcord exit with its dry-run card
- * and red hold-to-exit), then the Exit Readiness Certificate with its
- * sweep figures. All exit logic lives in the panels, untouched.
+ * Mockup Exit screen, one screen per exit path (2026-11-29 fit fix).
+ * The old screen stacked the head, amber warning, ring, both exit
+ * panels and the certificate into one long scroll. Now it is three
+ * pill-tab screens: Refund, Unilateral exit (ring + dry-run + hold
+ * to exit), and Certificate. All exit logic lives in the panels,
+ * untouched; only which panel is on screen changed.
  */
 export function ExitScreen() {
+  const [view, setView] = useState<'refund' | 'ripcord' | 'cert'>('refund');
   return (
     <section className="exit-section">
       <div className="rc-screen-head">
@@ -20,19 +24,43 @@ export function ExitScreen() {
           nobody, just the timelock to mature.
         </p>
       </div>
-      <div className="rc-amber" role="note">
-        <strong>Test funds only</strong>
-        This exit moves real testnet sats on Tachi. Nothing here touches
-        mainnet, and the exit is final once it is broadcast.
+      <div className="rc-pilltabs" role="tablist" aria-label="Exit options">
+        {([['refund', 'Refund'], ['ripcord', 'Unilateral exit'], ['cert', 'Certificate']] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={view === id}
+            className={`rc-pilltab ${view === id ? 'active' : ''}`}
+            onClick={() => setView(id)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-      <div style={{ marginBottom: '12px' }}>
-        <ExitRing />
-      </div>
-      <div className="exit-console">
-        <RefundPanel />
-        <RipcordPanel />
-      </div>
-      <ExitCertificateCard />
+      {view !== 'cert' && (
+        <div className="rc-amber" role="note">
+          <strong>Test funds only</strong>
+          This exit moves real testnet sats on Tachi. Nothing here touches
+          mainnet, and the exit is final once it is broadcast.
+        </div>
+      )}
+      {view === 'refund' && (
+        <div className="exit-console">
+          <RefundPanel />
+        </div>
+      )}
+      {view === 'ripcord' && (
+        <>
+          <div style={{ marginBottom: '12px' }}>
+            <ExitRing />
+          </div>
+          <div className="exit-console">
+            <RipcordPanel />
+          </div>
+        </>
+      )}
+      {view === 'cert' && <ExitCertificateCard />}
     </section>
   );
 }

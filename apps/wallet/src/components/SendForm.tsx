@@ -10,6 +10,7 @@ import { copyAddressAndAutoClear } from '../lib/clipboard';
 import { loadConscienceSettings, recordSpend, sentLast24hSats } from '../lib/conscience';
 import { ConscienceSheet } from './ConscienceSheet';
 import { ConscienceSettings } from './ConscienceSettings';
+import { scrollPhoneToTop } from '../lib/scroll';
 import { isUserAddress } from '@ripcord/core/types';
 import {
   classifyAddress,
@@ -431,6 +432,14 @@ export function SendForm() {
   }, []);
   const latestSendIdRef = useRef(0);
 
+  // One screen per step (2026-11-29 fit fix): the old form stacked the
+  // recipient, recent/saved chips, save row, amount, fee presets,
+  // summary, button and the whole Spend Conscience settings into one
+  // long scroll. Step 1 is the recipient, step 2 is amount and fee,
+  // and Conscience lives on its own screen behind a link.
+  const [sendStep, setSendStep] = useState<1 | 2>(1);
+  const [showConscienceScreen, setShowConscienceScreen] = useState(false);
+
   // FIX #11: Review state
   const [showReview, setShowReview] = useState(false);
 
@@ -553,6 +562,17 @@ export function SendForm() {
     if (error?.field === 'recipient') {
       setError(null);
     }
+  };
+
+  const goToAmount = () => {
+    const trimmed = recipient.trim();
+    if (!isUserAddress(trimmed, getActiveNetwork())) return fail('recipient', `Enter a valid SegWit address (${addressPrefix()}...)`);
+    if (wallet.vaults.some(item => String(item.address) === trimmed)) {
+      return fail('recipient', 'This is a known vault address. Use the recipient wallet’s user receive address.');
+    }
+    setError(null);
+    setSendStep(2);
+    scrollPhoneToTop();
   };
 
   // Pre-review validation
@@ -751,6 +771,24 @@ export function SendForm() {
   const isPending = busy || queuedCount > 0;
   const buttonLabel = queuedCount > 1 ? 'Queued…' : isPending ? 'Sending…' : 'Review and send';
 
+  if (showConscienceScreen) {
+    return (
+      <section className="flow-screen">
+        <div className="flow-heading">
+          <p className="eyebrow">Send</p>
+          <h2>Spend conscience</h2>
+          <p>Your own rules for sends. A flagged send is logged, never blocked silently.</p>
+        </div>
+        <ConscienceSettings settings={conscience} onChange={setConscience} />
+        <div className="rc-stepnav">
+          <button type="button" className="rc-btn-secondary" onClick={() => setShowConscienceScreen(false)}>
+            ← Back to send
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <>
       <form
@@ -758,6 +796,7 @@ export function SendForm() {
         aria-busy={isPending}
         onSubmit={handleReviewClick}
       >
+      {sendStep === 1 ? (<>
         <label htmlFor="send-recipient">Recipient address</label>
         <div className="recipient-input-row">
           <input
@@ -904,6 +943,12 @@ export function SendForm() {
           </button>
         </div>
         {saveNote && <p className="flow-note" role="status">{saveNote}</p>}
+        <div className="rc-stepnav">
+          <button type="button" className="test-pull" onClick={goToAmount}>
+            Continue to amount
+          </button>
+        </div>
+      </>) : (<>
         {!wallet.activeVault?.registered && balance.offChainSats > 0n && (
           <p className="flow-note deposit-unregistered-hint" role="status">
             Spending needs your vault registered on L1. In Receive, send any amount to your
@@ -1003,6 +1048,14 @@ export function SendForm() {
         <button className="test-pull" disabled={isPending}>
           {buttonLabel}
         </button>
+        <div className="rc-stepnav">
+          <button type="button" className="rc-btn-secondary" onClick={() => { setSendStep(1); scrollPhoneToTop(); }}>
+            ← Back to recipient
+          </button>
+          <button type="button" className="link-action setup-back-link" onClick={() => setShowConscienceScreen(true)}>
+            Spend conscience rules →
+          </button>
+        </div>
         {error?.field === 'form' && (
           <p className="inline-error" role="alert">
             {error.message}
@@ -1019,9 +1072,8 @@ export function SendForm() {
             </div>
           </div>
         )}
+      </>)}
       </form>
-
-      <ConscienceSettings settings={conscience} onChange={setConscience} />
 
       {showReview && (
         <SendReviewModal

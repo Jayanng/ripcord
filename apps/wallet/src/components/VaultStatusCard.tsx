@@ -16,6 +16,10 @@ export function VaultStatusCard() {
   const [error, setError] = useState('');
   const [faucet, setFaucet] = useState(false);
   const [flow, setFlow] = useState<FlowState>('ready');
+  // One screen per purpose (2026-11-29 fit fix): the funding progress
+  // list used to stack under the vault details on the same screen.
+  // It lives on its own screen now, behind a link row.
+  const [view, setView] = useState<'status' | 'funding'>('status');
   const savedDepositTxid = readSavedDepositTxid(wallet.activeVault);
   const [depositTxid, setDepositTxid] = useState(() => savedDepositTxid ?? '');
   const [depositConfirmations, setDepositConfirmations] = useState(0);
@@ -51,6 +55,7 @@ export function VaultStatusCard() {
     setBusy(true);
     setError('');
     setFlow('depositing');
+    setView('funding');
     try {
       const { fundVaultLifecycle } = await import('@ripcord/core/lifecycle');
       setFlow('depositing');
@@ -253,6 +258,40 @@ export function VaultStatusCard() {
     { label: 'Vault registered', done: flow === 'complete' || vaultReady },
   ];
 
+  if (view === 'funding') {
+    return <section className="flow-screen vault-status-card">
+      <div className="flow-heading">
+        <p className="eyebrow">Vault funding</p>
+        <h2>Funding progress</h2>
+        <p>{statusText}</p>
+      </div>
+      <ol className="funding-progress" aria-label="Vault funding progress">
+        {fundingSteps.map((step, position) => {
+          const active = !step.done && fundingSteps.slice(0, position).every(item => item.done);
+          return (
+            <li key={step.label} className={step.done ? 'passed' : active ? 'active' : 'pending'}>
+              <span aria-hidden="true">{step.done ? '✓' : position + 1}</span>
+              {step.label}
+            </li>
+          );
+        })}
+      </ol>
+      <p className={flow === 'error' && !isDaemonSlowError(error) ? 'inline-error' : 'flow-note'} role={flow === 'error' && !isDaemonSlowError(error) ? 'alert' : 'status'}>
+        {error || statusText}
+      </p>
+      {pendingFaucetTxid && flow === 'ready' && (
+        <L1Txid txid={pendingFaucetTxid} className="explorer-link">
+          Copy faucet txid
+        </L1Txid>
+      )}
+      <div className="rc-stepnav">
+        <button type="button" className="rc-btn-secondary" onClick={() => setView('status')}>
+          ← Back to vault status
+        </button>
+      </div>
+    </section>;
+  }
+
   return <section className="flow-screen vault-status-card">
     <div className="flow-heading">
       <p className="eyebrow">TAURUS Vault Registration & Reserves</p>
@@ -353,17 +392,9 @@ export function VaultStatusCard() {
         </div>
       </dl>
       {(busy || Boolean(pendingFaucetTxid) || isDepositBroadcast || flow !== 'ready') && (
-        <ol className="funding-progress" aria-label="Vault funding progress">
-          {fundingSteps.map((step, position) => {
-            const active = !step.done && fundingSteps.slice(0, position).every(item => item.done);
-            return (
-              <li key={step.label} className={step.done ? 'passed' : active ? 'active' : 'pending'}>
-                <span aria-hidden="true">{step.done ? '✓' : position + 1}</span>
-                {step.label}
-              </li>
-            );
-          })}
-        </ol>
+        <button type="button" className="rc-linkrow" onClick={() => setView('funding')}>
+          Funding progress: {fundingSteps.filter(s => s.done).length} of {fundingSteps.length} steps done <span aria-hidden="true">→</span>
+        </button>
       )}
       {!vaultReady && flow !== 'complete' && (
         <div className="flow-actions">

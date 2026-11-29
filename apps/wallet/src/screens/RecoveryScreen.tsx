@@ -34,6 +34,13 @@ export function RecoveryScreen() {
   const [states, setStates] = useState<RecoveryStepState[]>(LABELS.map(() => 'pending'));
   const [details, setDetails] = useState<string[]>(LABELS.map(() => ''));
   const [busy, setBusy] = useState(false);
+  // One screen per step (2026-11-29 fit fix): the old form stacked the
+  // heading, textarea, About card, advanced field, button, help, live
+  // progress list and evidence into one long scroll. The About card
+  // lives on its own screen behind a link, the advanced key index
+  // behind a toggle, and the live progress on its own screen.
+  const [showAbout, setShowAbout] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [error, setError] = useState('');
   // Phase 10 (#30): live recovery progress for the banner.
   const [scanProgress, setScanProgress] = useState<{ candidatesDone: number; candidatesTotal: number; vaultsFound: number } | null>(null);
@@ -87,10 +94,39 @@ export function RecoveryScreen() {
 
   if (!network) return <NetworkSelect onChoose={(n) => { wallet.setNetwork(n); setNetwork(n); }} />;
 
-  return <section className="recovery-screen flow-screen" aria-labelledby="recovery-title">
-    <div className="flow-heading"><p className="eyebrow">Recovery</p><h2 id="recovery-title">Recovery</h2><p>Restore a vault from its BIP-39 mnemonic. It works after a full browser wipe, because nothing about the vault lives only in this app.</p></div>
-    <form onSubmit={event => { event.preventDefault(); void recover(); }}>
-      <label>Your 12 or 24 words, in order<textarea value={mnemonic} onChange={event => setMnemonic(event.target.value)} autoComplete="off" spellCheck={false} required rows={4} /><small className="form-help">Enter the words separated by spaces. Your phrase will not be persisted.</small></label>
+  const started = busy || states.some(s => s !== 'pending');
+
+  // ---- Progress screen: the live 6-step rescan, on its own. ----
+  if (started) {
+    return <section className="recovery-screen flow-screen" aria-labelledby="recovery-title">
+      <div className="flow-heading"><p className="eyebrow">Recovery</p><h2 id="recovery-title">Recovering your vault</h2><p>Reading the live chain for a vault that matches this mnemonic.</p></div>
+      {busy && (
+        <div className="recovery-banner" role="status">
+          <strong>Rescanning vault parameter sets</strong>
+          <span>
+            {scanProgress
+              ? `${scanProgress.candidatesDone} of ${scanProgress.candidatesTotal} scanned · ${scanProgress.vaultsFound} vault${scanProgress.vaultsFound === 1 ? '' : 's'} found so far`
+              : 'Starting the live chain scan…'}
+          </span>
+        </div>
+      )}
+      <RecoveryProgress steps={steps} />
+      {states[5] === 'passed' && wallet.activeVault && <><dl className="recovery-evidence"><div><dt>Vault</dt><dd>{wallet.activeVault.address}</dd></div><div><dt>Funding</dt><dd>{wallet.activeVault.funding ? `${wallet.activeVault.funding.txid}:${wallet.activeVault.funding.vout}` : 'Not reported'}</dd></div><div><dt>VTXOs</dt><dd>{wallet.liveVtxos.length}</dd></div></dl><p className="flow-note">Historical proof receipts are restored only when the daemon exposes them or they were persisted locally. This recovery run does not fabricate missing receipts.</p></>}
+      {error && <p className={isDaemonSlowError(error) ? 'flow-note' : 'inline-error'} role={isDaemonSlowError(error) ? 'status' : 'alert'}>{error}</p>}
+      {!busy && (
+        <div className="rc-stepnav">
+          <button type="button" className="rc-btn-secondary" onClick={() => { setStates(LABELS.map(() => 'pending')); setDetails(LABELS.map(() => '')); setError(''); }}>
+            ← Back to the phrase
+          </button>
+        </div>
+      )}
+    </section>;
+  }
+
+  // ---- About screen: what recovery returns, and what it never asks. ----
+  if (showAbout) {
+    return <section className="recovery-screen flow-screen" aria-labelledby="recovery-title">
+      <div className="flow-heading"><p className="eyebrow">Recovery</p><h2 id="recovery-title">How recovery works</h2><p>Restore a vault from its BIP-39 mnemonic. It works after a full browser wipe, because nothing about the vault lives only in this app.</p></div>
       <div className="rc-card" aria-label="About recovery">
         <dl className="rc-kv rc-kv-rows">
           <div><dt>Derivation</dt><dd>BIP-84 receive · BIP-340 sign</dd></div>
@@ -98,24 +134,34 @@ export function RecoveryScreen() {
           <div><dt>What is never asked</dt><dd>Passwords, emails, seed uploads</dd></div>
         </dl>
       </div>
-      {/* Hidden from frontend but preserved in backend/logic */}
-      <label className="advanced-field"><span>Vault key index (advanced)</span><input type="number" min="0" step="1" inputMode="numeric" value={index} onChange={event => setIndex(Math.max(0, Math.floor(Number(event.target.value) || 0)))} /></label>
-      <input type="hidden" name="csvConfirmations" value={csv} />
-      <button className="test-pull" disabled={busy}>{busy ? 'Recovering from live chain…' : 'Recover vault'}</button>
       <small className="form-help">Words are checked locally against the BIP-39 wordlist and checksum. They are never sent anywhere and never stored. Recovery reads the live chain and writes only public vault metadata; your mnemonic is cleared after success.</small>
-    </form>
-    {busy && (
-      <div className="recovery-banner" role="status">
-        <strong>Rescanning vault parameter sets</strong>
-        <span>
-          {scanProgress
-            ? `${scanProgress.candidatesDone} of ${scanProgress.candidatesTotal} scanned · ${scanProgress.vaultsFound} vault${scanProgress.vaultsFound === 1 ? '' : 's'} found so far`
-            : 'Starting the live chain scan…'}
-        </span>
+      <div className="rc-stepnav">
+        <button type="button" className="rc-btn-secondary" onClick={() => setShowAbout(false)}>
+          ← Back to the phrase
+        </button>
       </div>
-    )}
-    <RecoveryProgress steps={steps} />
-    {states[5] === 'passed' && wallet.activeVault && <><dl className="recovery-evidence"><div><dt>Vault</dt><dd>{wallet.activeVault.address}</dd></div><div><dt>Funding</dt><dd>{wallet.activeVault.funding ? `${wallet.activeVault.funding.txid}:${wallet.activeVault.funding.vout}` : 'Not reported'}</dd></div><div><dt>VTXOs</dt><dd>{wallet.liveVtxos.length}</dd></div></dl><p className="flow-note">Historical proof receipts are restored only when the daemon exposes them or they were persisted locally. This recovery run does not fabricate missing receipts.</p></>}
+    </section>;
+  }
+
+  // ---- Mnemonic screen: the phrase and the Recover button, nothing else. ----
+  return <section className="recovery-screen flow-screen" aria-labelledby="recovery-title">
+    <div className="flow-heading"><p className="eyebrow">Recovery</p><h2 id="recovery-title">Recovery</h2><p>Restore a vault from its BIP-39 mnemonic. It works after a full browser wipe, because nothing about the vault lives only in this app.</p></div>
+    <form onSubmit={event => { event.preventDefault(); void recover(); }}>
+      <label>Your 12 or 24 words, in order<textarea value={mnemonic} onChange={event => setMnemonic(event.target.value)} autoComplete="off" spellCheck={false} required rows={4} /><small className="form-help">Enter the words separated by spaces. Your phrase will not be persisted.</small></label>
+      <button type="button" className="link-action" onClick={() => setShowAdvanced(v => !v)} aria-expanded={showAdvanced}>
+        {showAdvanced ? 'Hide advanced settings' : 'Advanced: vault key index'}
+      </button>
+      {showAdvanced && (
+        <label className="advanced-field"><span>Vault key index (advanced)</span><input type="number" min="0" step="1" inputMode="numeric" value={index} onChange={event => setIndex(Math.max(0, Math.floor(Number(event.target.value) || 0)))} /></label>
+      )}
+      <input type="hidden" name="csvConfirmations" value={csv} />
+      <div className="rc-stepnav">
+        <button className="test-pull" disabled={busy}>{busy ? 'Recovering from live chain…' : 'Recover vault'}</button>
+        <button type="button" className="link-action setup-back-link" onClick={() => setShowAbout(true)}>
+          How recovery works →
+        </button>
+      </div>
+    </form>
     {error && <p className={isDaemonSlowError(error) ? 'flow-note' : 'inline-error'} role={isDaemonSlowError(error) ? 'status' : 'alert'}>{error}</p>}
   </section>;
 }

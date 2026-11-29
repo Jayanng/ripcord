@@ -27,7 +27,11 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
   });
   // Mockup onboarding intro first; skip it when an identity already exists
   // (funding flow) so a returning user is never bounced back to marketing.
-  const [step, setStep] = useState<'intro' | 'flow'>(() => (wallet.identity ? 'flow' : 'intro'));
+  // The intro is two screens (2026-11-29 fit fix): the headline screen,
+  // then the three checks on their own screen. The checks card alone is
+  // 253px, and stacking it on the intro pushed the intro 128px past one
+  // phone height. Nothing was shrunk; the checks just moved.
+  const [step, setStep] = useState<'intro' | 'why' | 'flow'>(() => (wallet.identity ? 'flow' : 'intro'));
 
   useEffect(() => {
     const handleHash = () => {
@@ -80,12 +84,7 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
           Ripcord is a self-custodial 5-of-7 Taproot vault on Tachi and TAURUS.
           Five signers guard normal spending. Nobody can block your unilateral exit.
         </p>
-        <div className="rc-card">
-          <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Keys never stored</strong><small>Your keys are derived when you sign, then gone</small></span></div>
-          <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Proof before promise</strong><small>Every transfer carries HAT and RIP proofs</small></span></div>
-          <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Exit checked in advance</strong><small>An Exit Readiness Certificate proves the way out works</small></span></div>
-        </div>
-        <button type="button" className="rc-btn-primary" onClick={() => { setStep('flow'); scrollPhoneToTop(); }}>
+        <button type="button" className="rc-btn-primary" onClick={() => { setStep('why'); scrollPhoneToTop(); }}>
           Create a new vault
         </button>
         <button type="button" className="rc-btn-secondary" onClick={() => selectTab('recover')}>
@@ -99,13 +98,57 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
     );
   }
 
+  if (tab === 'create' && step === 'why') {
+    return (
+      <div className="setup-gate setup-intro">
+        <div className="flow-heading">
+          <p className="eyebrow">Why Ripcord</p>
+          <h2>Three things that never change</h2>
+          <p>Your keys, your proofs, and your way out, checked before you need them.</p>
+        </div>
+        <div className="rc-card">
+          <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Keys never stored</strong><small>Your keys are derived when you sign, then gone</small></span></div>
+          <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Proof before promise</strong><small>Every transfer carries HAT and RIP proofs</small></span></div>
+          <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Exit checked in advance</strong><small>An Exit Readiness Certificate proves the way out works</small></span></div>
+        </div>
+        <div className="rc-stepnav">
+          <button type="button" className="rc-btn-primary" onClick={() => { setStep('flow'); scrollPhoneToTop(); }}>
+            Continue to choose a network
+          </button>
+          <button type="button" className="link-action setup-back-link" onClick={() => { setStep('intro'); scrollPhoneToTop(); }}>
+            ← Back
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // One screen per step (2026-11-29 fit fix): the create flow is its
+  // own screens now, each with its own Back and its own Recover link,
+  // so the subnav tabs, switch banner, Back link and start-fresh row
+  // no longer stack underneath every step and push content off screen.
+  // Recovery keeps the subnav, because its screens do not carry one.
+  if (tab === 'create') {
+    return <div className="setup-gate auth-container">
+      <div className="setup-pane">
+        <div className="setup-subpage">
+          <OnboardingScreen
+            onEnterWallet={onEnterWallet}
+            onBackToIntro={() => { setStep('intro'); scrollPhoneToTop(); }}
+            onRecover={() => selectTab('recover')}
+          />
+        </div>
+      </div>
+    </div>;
+  }
+
   return <div className="setup-gate auth-container">
     <div className="subnav" role="tablist" aria-label="Setup mode">
       <button
         type="button"
         role="tab"
-        aria-selected={tab === 'create'}
-        className={`subnav-btn ${tab === 'create' ? 'active' : ''}`}
+        aria-selected={false}
+        className="subnav-btn"
         onClick={() => selectTab('create')}
       >
         Create wallet
@@ -113,40 +156,24 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
       <button
         type="button"
         role="tab"
-        aria-selected={tab === 'recover'}
-        className={`subnav-btn ${tab === 'recover' ? 'active' : ''}`}
+        aria-selected={true}
+        className="subnav-btn active"
         onClick={() => selectTab('recover')}
       >
         Recover wallet
       </button>
     </div>
     <div className="setup-pane">
-      {tab === 'create' ? (
-        <div className="setup-subpage">
-          <OnboardingScreen onEnterWallet={onEnterWallet} />
-          <div className="setup-switch-banner">
-            <span>Already have an existing 12-word recovery phrase?</span>
-            <button type="button" className="link-action" onClick={() => selectTab('recover')}>
-              Recover wallet →
-            </button>
-          </div>
-          <button type="button" className="link-action setup-back-link" onClick={() => { setStep('intro'); scrollPhoneToTop(); }}>
-            ← Back
+      <div className="setup-subpage">
+        <RecoveryScreen />
+        <div className="setup-switch-banner">
+          <span>Need to generate a fresh sovereign identity?</span>
+          <button type="button" className="link-action" onClick={() => selectTab('create')}>
+            ← Create new wallet
           </button>
-          {startFreshRow}
         </div>
-      ) : (
-        <div className="setup-subpage">
-          <RecoveryScreen />
-          <div className="setup-switch-banner">
-            <span>Need to generate a fresh sovereign identity?</span>
-            <button type="button" className="link-action" onClick={() => selectTab('create')}>
-              ← Create new wallet
-            </button>
-          </div>
-          {startFreshRow}
-        </div>
-      )}
+        {startFreshRow}
+      </div>
     </div>
   </div>;
 }

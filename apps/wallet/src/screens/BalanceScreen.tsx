@@ -33,21 +33,15 @@ export function BalanceScreen({
   onActivity?: () => void;
   onOpen?: (screen: ExtraScreen) => void;
 }) {
-  const { identity, exitReadiness, liveVtxos, activity, receipts, refresh } = useWallet();
+  const { identity, exitReadiness, liveVtxos, activity, receipts } = useWallet();
   const [tab, setTab] = useState<HomeTab>('vtxos');
   const [selectedReceipt, setSelectedReceipt] = useState<PaymentReceipt | null>(null);
-  const [checking, setChecking] = useState(false);
 
   const ownerKeys = identity
     ? [identity.xOnly.toLowerCase(), identity.userKeyDescriptor.publicKey.toLowerCase()]
     : [];
-  const recentItems: ActivityItem[] = [...activity, ...receipts].slice(0, 4);
-  const vtxos = liveVtxos.filter(v => !v.spent).slice(0, 5);
-
-  const runHealthCheck = () => {
-    setChecking(true);
-    void Promise.resolve(refresh()).finally(() => setChecking(false));
-  };
+  const recentItems: ActivityItem[] = [...activity, ...receipts].slice(0, 3);
+  const vtxos = liveVtxos.filter(v => !v.spent).slice(0, 3);
 
   return (
     <div>
@@ -179,50 +173,13 @@ export function BalanceScreen({
         </div>
       )}
 
-      <div className="rc-card flat" aria-label="Self-healing">
-        <div className="rc-card-head">
-          <h3>Self-healing</h3>
-          <span className="live-dot"><i aria-hidden="true" />Live</span>
-        </div>
-        <p className="rc-card-sub">
-          Ripcord checks its own state on every launch and repairs stale
-          caches and stuck sessions, so a bad deploy never strands your
-          wallet.
-        </p>
-        <button type="button" className="rc-btn-secondary" onClick={runHealthCheck} disabled={checking}>
-          {checking ? 'Checking…' : 'Check now'}
-        </button>
-      </div>
-
+      {/* One screen per purpose (2026-11-29 fit fix): the old home
+          stacked the hero, actions, tabs, self-healing, five more-screen
+          links and a Review card into one long scroll. The bottom three
+          cards live on the More screen now, behind one link row. */}
       <div className="rc-card" aria-label="More screens">
-        <button type="button" className="rc-linkrow" onClick={() => onOpen?.('vault')}>
-          Vault status <span aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="rc-linkrow" onClick={() => onOpen?.('sentinel')}>
-          Sentinel health <span aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="rc-linkrow" onClick={() => onOpen?.('conscience')}>
-          Spend conscience <span aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="rc-linkrow" onClick={() => onOpen?.('faucet')}>
-          Faucet <span aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="rc-linkrow" onClick={() => onOpen?.('docs')}>
-          Docs <span aria-hidden="true">→</span>
-        </button>
-      </div>
-
-      <div className="rc-card" aria-label="Review all screens">
-        <div className="rc-card-head">
-          <h3>Review all screens</h3>
-        </div>
-        <p className="rc-card-sub">
-          Every Ripcord screen in one place: wallet, send, receive, exit,
-          proofs, activity, vault, VTXOs, Sentinel, conscience, faucet,
-          search and docs.
-        </p>
-        <button type="button" className="rc-btn-primary" onClick={() => onOpen?.('screens')}>
-          Review all screens
+        <button type="button" className="rc-linkrow" onClick={() => onOpen?.('more')}>
+          More: self-healing, vault, Sentinel, faucet, docs <span aria-hidden="true">→</span>
         </button>
       </div>
 

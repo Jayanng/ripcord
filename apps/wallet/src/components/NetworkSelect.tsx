@@ -1,5 +1,6 @@
 import type { TachiNetwork } from '@ripcord/core';
 import { setActiveNetwork } from '../lib/network-state';
+import { SetupProgressStrip } from './SetupProgressStrip';
 
 /**
  * Network selection — onboarding step 0 (user-mandated 2026-10-14): the user
@@ -21,21 +22,10 @@ export function NetworkSelect({ onChoose }: { onChoose: (network: TachiNetwork) 
 
   return (
     <section className="flow-screen netselect-screen">
-      {/* Mockup SetupGate progress, compact so the whole step fits one
-          phone screen: orange bar plus the 4 real checks as a step
-          strip (full labels live on the create screen, which reads
-          1 of 4 once the network is chosen). Nothing is done yet at
-          this step, so it reads Step 1 of 4. */}
-      <div className="rc-card rc-setup-progress rc-setup-progress-compact">
-        <div className="rc-card-head"><h3>Setup progress</h3><span className="rc-badge-rip">Step 1 of 4</span></div>
-        <div className="rc-progress-track" aria-label="Setup progress, step 1 of 4"><div className="rc-progress-fill" style={{ width: '25%' }} /></div>
-        <div className="rc-setup-steps" aria-label="Setup steps">
-          <span className="rc-setup-step current" aria-label="Network confirmed, current step"><i>1</i>Network</span>
-          <span className="rc-setup-step" aria-label="Backup phrase written down"><i>2</i>Backup</span>
-          <span className="rc-setup-step" aria-label="Backup phrase confirmed"><i>3</i>Confirm</span>
-          <span className="rc-setup-step" aria-label="Vault created"><i>4</i>Vault</span>
-        </div>
-      </div>
+      {/* Slim setup strip, not the tall 4-check card: same step number,
+          orange bar and four step labels, so both network cards fit
+          one phone screen with the mockup's 20px gaps. */}
+      <SetupProgressStrip step={1} done={0} labels={false} />
       <div className="rc-screen-head">
         <p className="eyebrow">Step 1 · Network</p>
         <h2>Choose your network</h2>
