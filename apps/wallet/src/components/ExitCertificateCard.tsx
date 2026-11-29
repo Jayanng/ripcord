@@ -117,6 +117,7 @@ export function ExitCertificateCard() {
     URL.revokeObjectURL(url);
   };
 
+  const [tab, setTab] = useState<'checks' | 'details'>('checks');
   const allPass = cert.passed === cert.checks.length;
   const treePending = !cert.checks.find(c => c.id === 'tree-proof')?.pass && cert.maturity.status !== 'spent';
 
@@ -133,6 +134,12 @@ export function ExitCertificateCard() {
         </span>
       </div>
       <p className="exit-cert-summary">{certificateSummaryText(cert)}</p>
+      <div className="rc-pilltabs" role="tablist" aria-label="Certificate sections">
+        {([['checks', 'Checks'], ['details', 'Details']] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className={`rc-pilltab ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>{label}</button>
+        ))}
+      </div>
+      {tab === 'checks' && (
       <ul className="exit-cert-checks">
         {cert.checks.map(check => (
           <li key={check.id} className={check.pass ? 'pass' : 'fail'}>
@@ -144,6 +151,9 @@ export function ExitCertificateCard() {
           </li>
         ))}
       </ul>
+      )}
+      {tab === 'details' && (
+      <>
       <dl className="exit-cert-meta">
         <div><dt>Maturity</dt><dd>{cert.maturity.text}</dd></div>
         <div><dt>Confirmations</dt><dd>{cert.maturity.confirmations}</dd></div>
@@ -171,6 +181,8 @@ export function ExitCertificateCard() {
       <div className="exit-cert-actions">
         <button type="button" className="test-pull" onClick={exportJson}>Export certificate (JSON)</button>
       </div>
+      </>
+      )}
     </div>
   );
 }

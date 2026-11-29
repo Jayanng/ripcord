@@ -41,3 +41,9 @@ shipvideo-output*/
 # separate workstream (sats402 video), never part of ripcord
 sats402-video/
 .vercel
+
+# Local fit-probe scratch (never commit)
+rc-fit*
+rc-forward*
+rc-test-phrase.txt
+rc-preview.log

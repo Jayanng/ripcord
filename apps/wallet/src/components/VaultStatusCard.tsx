@@ -284,6 +284,16 @@ export function VaultStatusCard() {
           Copy faucet txid
         </L1Txid>
       )}
+      {!vaultReady && flow !== 'complete' && (
+        <div className="rc-stepnav">
+          <button type="button" className="rc-btn-secondary" style={{ width: '100%' }} disabled={busy} onClick={() => setFaucet(true)}>
+            {pendingFaucetTxid ? 'Check funding status' : 'Request test funds'}
+          </button>
+          <button type="button" className="secondary-action" style={{ width: '100%' }} disabled={busy} onClick={() => void completeFunding()}>
+            I already have confirmed funds
+          </button>
+        </div>
+      )}
       <div className="rc-stepnav">
         <button type="button" className="rc-btn-secondary" onClick={() => setView('status')}>
           ← Back to vault status
@@ -385,22 +395,10 @@ export function VaultStatusCard() {
           <dd title={wallet.identity?.l1Address}>{wallet.identity ? truncate(wallet.identity.l1Address, 14, 10) : 'Unavailable'}</dd>
         </div>
       </dl>
-      {!vaultReady && (
-        <button type="button" className="rc-btn-secondary" style={{ width: '100%', marginBottom: 12 }} disabled={busy} onClick={() => setFaucet(true)}>
-          {pendingFaucetTxid ? 'Check funding status' : 'Request test funds'}
-        </button>
-      )}
       {(busy || Boolean(pendingFaucetTxid) || isDepositBroadcast || flow !== 'ready') && (
         <button type="button" className="rc-linkrow" onClick={() => setView('funding')}>
           Funding progress: {fundingSteps.filter(s => s.done).length} of {fundingSteps.length} steps done <span aria-hidden="true">→</span>
         </button>
-      )}
-      {!vaultReady && flow !== 'complete' && (
-        <div className="flow-actions">
-          <button className="secondary-action" disabled={busy} onClick={() => void completeFunding()}>
-            I already have confirmed funds
-          </button>
-        </div>
       )}
       <p className={flow === 'error' && !isDaemonSlowError(error) ? 'inline-error' : 'flow-note'} role={flow === 'error' && !isDaemonSlowError(error) ? 'alert' : 'status'}>
         {error || statusText}

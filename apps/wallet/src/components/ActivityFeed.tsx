@@ -183,14 +183,8 @@ export function ActivityFeed() {
   if (!vtxoSnapshotLoaded) {
     return (
       <section id="activity" className="instrument activity-card" aria-busy="true" aria-label="Loading activity">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Live evidence stream</p>
-            <h2>Activity</h2>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Skeleton width={120} height={24} radius={999} />
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <Skeleton width={120} height={24} radius={999} />
         </div>
         <div style={{ display: 'grid', gap: '16px', padding: '24px' }}>
           <Skeleton width="100%" height={42} radius={8} />
@@ -206,23 +200,17 @@ export function ActivityFeed() {
 
   return (
     <section id="activity" className="instrument activity-card">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">Live evidence stream</p>
-          <h2>Activity</h2>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <a
-            className="explorer-link"
-            href={explorerBase()}
-            target="_blank"
-            rel="noreferrer"
-            style={{ fontSize: '11px' }}
-          >
-            {networkLabel()} Explorer ↗
-          </a>
-          <span className={`connection ${indexerStatus.state}`}>{indexerStatus.state === 'closed' ? 'Live updates: polling' : `Indexer ${indexerStatus.state}`}</span>
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: 4 }}>
+        <a
+          className="explorer-link"
+          href={explorerBase()}
+          target="_blank"
+          rel="noreferrer"
+          style={{ fontSize: '11px' }}
+        >
+          {networkLabel()} Explorer ↗
+        </a>
+        <span className={`connection ${indexerStatus.state}`}>{indexerStatus.state === 'closed' ? 'Live updates: polling' : `Indexer ${indexerStatus.state}`}</span>
       </div>
       <div className="activity-toolbar" role="search">
         <div className="activity-filter-tabs" role="tablist" aria-label="Activity filter">

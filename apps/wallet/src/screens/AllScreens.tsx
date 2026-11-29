@@ -131,9 +131,6 @@ function MoreScreen({ onOpen }: { onOpen: (screen: ExtraScreen) => void }) {
         <button type="button" className="rc-linkrow" onClick={() => onOpen('docs')}>
           Docs <span aria-hidden="true">→</span>
         </button>
-      </div>
-
-      <div className="rc-card" aria-label="Review all screens">
         <button type="button" className="rc-linkrow" onClick={() => onOpen('screens')}>
           Review all screens <span aria-hidden="true">→</span>
         </button>
