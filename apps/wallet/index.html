@@ -29,6 +29,7 @@
          logo and headline, never a full-width topbar and grey shimmer bars
          shaped like a balance card. A first-time user has no balance yet. */
       .boot-stage {
+        min-height: 100vh;
         min-height: 100dvh;
         display: flex;
         align-items: center;
@@ -39,6 +40,7 @@
       .boot-phone {
         width: 100%;
         max-width: 400px;
+        height: min(844px, calc(100vh - 48px));
         height: min(844px, calc(100dvh - 48px));
         background: #FFFFFF;
         border: 1px solid #D8DADE;
@@ -54,7 +56,7 @@
       }
       @media (max-width: 719px) {
         .boot-stage { padding: 0; }
-        .boot-phone { max-width: 100%; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+        .boot-phone { max-width: 100%; height: 100vh; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
       }
       .boot-logo {
         width: 64px; height: 64px; border-radius: 18px; background: #FA4B00;
