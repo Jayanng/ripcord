@@ -7,6 +7,7 @@ import { ConscienceSettings } from '../components/ConscienceSettings';
 import { SearchDrawer } from '../components/SearchDrawer';
 import { FaucetModal } from '../components/FaucetModal';
 import { DocsScreen } from './DocsScreen';
+import { ExitCertificateCard } from '../components/ExitCertificateCard';
 import { loadConscienceSettings, saveConscienceSettings } from '../lib/conscience';
 import type { AppTab } from '../components/TabBar';
 
@@ -19,6 +20,7 @@ export type ExtraScreen =
   | 'faucet'
   | 'docs'
   | 'more'
+  | 'certificate'
   | 'screens';
 
 const TITLES: Record<Exclude<ExtraScreen, 'screens'>, { title: string; sub: string }> = {
@@ -30,6 +32,7 @@ const TITLES: Record<Exclude<ExtraScreen, 'screens'>, { title: string; sub: stri
   faucet: { title: 'Faucet', sub: 'Request test funds to your L1 settlement address.' },
   docs: { title: 'Docs', sub: 'Ripcord documentation.' },
   more: { title: 'More', sub: 'Self-healing, vault tools, docs and every screen.' },
+  certificate: { title: 'Exit Readiness Certificate', sub: 'Four checks proving the unilateral exit works.' },
 };
 
 function ScreenHead({ title, sub, onBack }: { title: string; sub: string; onBack: () => void }) {
@@ -208,6 +211,7 @@ export function ExtraScreenView({
       )}
       {screen === 'faucet' && <FaucetScreen onBack={onBack} />}
       {screen === 'more' && <MoreScreen onOpen={onOpen} />}
+      {screen === 'certificate' && <ExitCertificateCard />}
       {screen === 'docs' && <DocsScreen />}
     </div>
   );

@@ -4,7 +4,6 @@ import { SentinelAlertBanner } from '../components/WatchtowerPanel';
 import { L1Txid, formatSats, truncate } from '../components/ui';
 import { BalanceHero } from '../components/BalanceHero';
 import { ExitRing } from '../components/ExitRing';
-import { ExitCertificateCard } from '../components/ExitCertificateCard';
 import { ActivityRow, type ActivityItem } from '../components/ActivityRow';
 import { ProofSheet } from '../components/ProofSheet';
 import type { PaymentReceipt } from '@ripcord/core/types';
@@ -165,8 +164,11 @@ export function BalanceScreen({
       {tab === 'exit' && (
         <div aria-label="Exit readiness">
           <ExitRing />
-          <div style={{ height: 12 }} />
-          <ExitCertificateCard />
+          <div className="rc-card" style={{ marginTop: 12 }} aria-label="Exit certificate">
+            <button type="button" className="rc-linkrow" onClick={() => onOpen?.('certificate')}>
+              Exit Readiness Certificate <span aria-hidden="true">→</span>
+            </button>
+          </div>
         </div>
       )}
 
