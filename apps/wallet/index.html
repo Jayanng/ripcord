@@ -3,25 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#FAF9F6" />
+    <meta name="theme-color" content="#FA4B00" />
     <meta name="description" content="A verification-first self-custodial wallet for the Tachi network." />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- MetaMask exact: Inter is the default font. Grotzec Cond Bold is
+         licensed only to MetaMask and is not bundled here; Oswald is
+         the condensed fallback for the hero face, Inter is the
+         fallback after that. -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/ripcord-mark.svg" type="image/svg+xml" />
     <title>Ripcord · Wallet</title>
     <style>
       :root {
-        --bg-base: #FAFAF8;
+        --bg-base: #F5F5F5;
         --line: #E2E4E9;
         --line-subtle: #F0F2F6;
-        --primary: #F36633;
+        --primary: #FA4B00;
       }
       body {
         margin: 0;
-        background-color: #FAFAF8;
-        font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+        background-color: #F5F5F5;
+        font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
       }
       .boot-topbar {
         position: sticky;
@@ -45,9 +49,9 @@
         letter-spacing: .06em;
       }
       .boot-dashboard {
-        width: min(100% - 40px, 1080px);
+        width: min(100% - 32px, 480px);
         margin: 0 auto;
-        padding: 48px 0;
+        padding: 24px 0 32px;
         display: grid;
         gap: 20px;
       }
@@ -75,9 +79,9 @@
       <header class="boot-topbar" aria-label="Loading wallet">
         <div class="boot-brand">
           <svg width="24" height="24" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M26 6C26 9.5 23 11 18 11.5" stroke="#EA580C" stroke-width="2.75" stroke-linecap="round"/>
+            <path d="M26 6C26 9.5 23 11 18 11.5" stroke="#E14E00" stroke-width="2.75" stroke-linecap="round"/>
             <rect x="15" y="10" width="6" height="3" rx="1.5" fill="#0F172A"/>
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M11 15C8.5 15 6 18 6.5 24C7 29.5 12 32 18 32C24 32 29 29.5 29.5 24C30 18 27.5 15 25 15C22 15 21 16.5 18 16.5C15 16.5 14 15 11 15ZM12.5 19.5C14.5 19.5 15.5 21 18 21C20.5 21 21.5 19.5 23.5 19.5C24.5 19.5 25.5 21 25 24C24.5 26.5 21.5 27.5 18 27.5C14.5 27.5 11.5 26.5 11 24C10.5 21 11.5 19.5 12.5 19.5Z" fill="#EA580C"/>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M11 15C8.5 15 6 18 6.5 24C7 29.5 12 32 18 32C24 32 29 29.5 29.5 24C30 18 27.5 15 25 15C22 15 21 16.5 18 16.5C15 16.5 14 15 11 15ZM12.5 19.5C14.5 19.5 15.5 21 18 21C20.5 21 21.5 19.5 23.5 19.5C24.5 19.5 25.5 21 25 24C24.5 26.5 21.5 27.5 18 27.5C14.5 27.5 11.5 26.5 11 24C10.5 21 11.5 19.5 12.5 19.5Z" fill="#E14E00"/>
           </svg>
           <span>RIPCORD</span>
         </div>

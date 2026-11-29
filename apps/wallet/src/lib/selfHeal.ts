@@ -113,7 +113,7 @@ export function showUpdateBanner(): void {
   btn.type = 'button';
   btn.textContent = 'Tap to refresh';
   btn.style.cssText = [
-    'background: #F36633',
+    'background: #FA4B00',
     'color: #FFFFFF',
     'border: none',
     'padding: 6px 14px',

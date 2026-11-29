@@ -942,8 +942,8 @@ export function SendForm() {
                 onClick={() => setFeeChoice(name)}
                 style={{
                   padding: '8px 12px', borderRadius: 10, cursor: 'pointer',
-                  border: `1px solid ${feeChoice === name ? 'var(--primary, #F36633)' : 'var(--line)'}`,
-                  background: feeChoice === name ? 'color-mix(in srgb, var(--primary, #F36633) 12%, transparent)' : 'transparent',
+                  border: `1px solid ${feeChoice === name ? 'var(--primary, #FA4B00)' : 'var(--line)'}`,
+                  background: feeChoice === name ? 'color-mix(in srgb, var(--primary, #FA4B00) 12%, transparent)' : 'transparent',
                   color: 'var(--text-hi)', font: '650 12.5px var(--font-sans)',
                 }}
               >

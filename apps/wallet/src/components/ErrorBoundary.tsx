@@ -75,12 +75,12 @@ export class ErrorBoundary extends Component<Props, State> {
                 width: '48px',
                 height: '48px',
                 borderRadius: '50%',
-                background: '#FFF7ED',
-                border: '1px solid #FED7AA',
+                background: '#FFF0E6',
+                border: '1px solid #FFC0A5',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#EA580C',
+                color: '#E14E00',
               }}
             >
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -124,7 +124,7 @@ export class ErrorBoundary extends Component<Props, State> {
               type="button"
               onClick={this.handleReload}
               style={{
-                background: '#F36633',
+                background: '#FA4B00',
                 color: '#FFFFFF',
                 border: 'none',
                 padding: '12px 24px',

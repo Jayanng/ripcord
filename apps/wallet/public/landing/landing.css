@@ -17,8 +17,8 @@
   --text: #334155;
   --text-lo: #64748B;
 
-  --primary: #F36633;
-  --primary-hover: #EA580C;
+  --primary: #FA4B00;
+  --primary-hover: #E14E00;
   --primary-light: #FFF7ED;
   --primary-border: #FED7AA;
   --primary-glow: 0 4px 20px 0 rgba(243, 102, 51, 0.35);
@@ -28,7 +28,7 @@
   --danger: #DC2626;
   --info: #2563EB;
 
-  --font-sans: "Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
 
   --r-sm: 8px;
@@ -257,7 +257,7 @@ button:focus-visible, a:focus-visible {
 }
 
 .hero-title .gradient-text {
-  background: linear-gradient(135deg, #F36633 0%, #EA580C 100%);
+  background: linear-gradient(135deg, #FA4B00 0%, #FA4B00 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }

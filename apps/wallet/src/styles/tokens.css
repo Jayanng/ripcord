@@ -10,27 +10,39 @@
 
 :root {
   color-scheme: light;
-  
-  /* Luminous Light Theme & Warm Silicon Valley Aesthetic */
-  --bg-base: #FAFAF8;
+
+  /* MetaMask 2026 design tokens (verified from the official
+     MetaMask design-system changelog). Light theme first; dark
+     theme is OLED black, see the [data-theme="dark"] block below.
+     Grotzec Cond Bold is licensed only to MetaMask, so it is
+     declared here with a condensed fallback and is never bundled
+     as a font file in this repo. */
+  --bg-base: #F5F5F5;
   --bg-raised: #FFFFFF;
   --bg-overlay: #FFFFFF;
-  --bg-inset: #F4F5F8;
-  
+  --bg-inset: #F5F5F5;
+
   --line-subtle: #F0F2F6;
   --line: #E2E4E9;
   --line-strong: #CBD0D8;
-  
+
   --text-hi: #0F172A;
   --text: #334155;
   --text-lo: #64748B;
-  
-  /* Vibrant Cloudflare / Bitcoin Orange */
-  --primary: #F36633;
-  --primary-hover: #EA580C;
-  --primary-light: #FFF7ED;
-  --primary-border: #FED7AA;
-  --primary-glow: 0 4px 16px 0 rgba(243, 102, 51, 0.38);
+
+  /* MetaMask orange400, the Bitcoin-narrative primary */
+  --primary: #FA4B00;
+  --primary-hover: #E14E00;
+  --primary-light: #FFF0E6;
+  --primary-border: #FFC0A5;
+  --primary-glow: 0 4px 16px 0 rgba(250, 75, 0, 0.38);
+
+  /* MetaMask 2026 brand steps */
+  --mm-orange-light: #FFC0A5;
+  --mm-orange-dark: #28001A;
+  --mm-purple: #C66EF5;
+  --mm-blue: #73A6FF;
+  --mm-lime: #B9F302;
 
   --confirmed: #059669;
   --pending: #D97706;
@@ -38,7 +50,8 @@
   --info: #2563EB;
   --ripcord: #DC2626;
 
-  --font-sans: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-hero: "Grotzec Cond", "Oswald", "Archivo Narrow", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
 
   --r-sm: 8px;
@@ -51,6 +64,10 @@
   --shadow-lg: 0 14px 40px -4px rgba(15, 23, 42, 0.10), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
 }
 
+/* MetaMask OLED dark theme lives in the [data-theme='dark'] block
+   near the end of this file (Phase 10, #31): background.default
+   #000000, stepped elevated surfaces, hairline borders. */
+
 * { box-sizing: border-box; }
 html { background: var(--bg-base); scroll-behavior: smooth; scrollbar-gutter: stable; }
 body {
@@ -59,9 +76,9 @@ body {
   min-height: 100vh;
   background-color: var(--bg-base);
   background-image:
-    radial-gradient(850px 480px at 50% -70px, rgba(243, 102, 51, 0.12) 0%, rgba(250, 250, 248, 0) 70%),
-    radial-gradient(650px 420px at 95% 15%, rgba(254, 215, 170, 0.22) 0%, rgba(250, 250, 248, 0) 65%),
-    radial-gradient(550px 400px at 5% 45%, rgba(254, 243, 199, 0.20) 0%, rgba(250, 250, 248, 0) 65%);
+    radial-gradient(850px 480px at 50% -70px, rgba(250, 75, 0, 0.12) 0%, rgba(245, 245, 245, 0) 70%),
+    radial-gradient(650px 420px at 95% 15%, rgba(255, 192, 165, 0.22) 0%, rgba(245, 245, 245, 0) 65%),
+    radial-gradient(550px 400px at 5% 45%, rgba(255, 240, 230, 0.20) 0%, rgba(245, 245, 245, 0) 65%);
   background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
@@ -73,6 +90,9 @@ button { font: inherit; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 
+/* Mobile-first phone column: the wallet is a centered 390-480px
+   column at every viewport, including desktop web. The dashboard,
+   topbar and bottom tab bar are all constrained to that column. */
 .app-shell { min-height: 100vh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 .topbar {
@@ -83,7 +103,7 @@ summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; 
   align-items: center;
   justify-content: space-between;
   height: calc(66px + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) 24px 0;
+  padding: env(safe-area-inset-top) max(16px, calc((100% - 480px) / 2)) 0;
   border-bottom: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(20px);
@@ -121,7 +141,7 @@ summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; 
   justify-content: center;
   width: 26px;
   height: 26px;
-  filter: drop-shadow(0 2px 5px rgba(234, 88, 12, 0.35));
+  filter: drop-shadow(0 2px 5px rgba(250, 75, 0, 0.35));
   transition: transform .2s ease;
 }
 
@@ -181,7 +201,7 @@ summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; 
   color: var(--primary);
   font: 750 11px/1 var(--font-mono);
   letter-spacing: .08em;
-  box-shadow: 0 1px 3px rgba(243, 102, 51, 0.08);
+  box-shadow: 0 1px 3px rgba(250, 75, 0, 0.08);
 }
 
 .network-badge span, .network-pill .network-dot {
@@ -189,7 +209,7 @@ summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; 
   height: 7px;
   border-radius: 50%;
   background: var(--primary);
-  box-shadow: 0 0 0 3px rgba(243, 102, 51, 0.25);
+  box-shadow: 0 0 0 3px rgba(250, 75, 0, 0.25);
 }
 
 .topbar-actions {
@@ -221,7 +241,7 @@ summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; 
   transform: translateY(-1px);
 }
 
-.dashboard { width: min(100% - 40px, 1080px); margin: 0 auto; padding: 48px 0; }
+.dashboard { width: min(100% - 32px, 480px); margin: 0 auto; padding: 24px 0 32px; }
 
 .hero { display: grid; gap: 24px; margin-bottom: 32px; }
 .eyebrow {
@@ -237,10 +257,11 @@ h1 {
   max-width: 700px;
   margin: 0;
   color: var(--text-hi);
-  font-weight: 850;
-  font-size: clamp(38px, 8vw, 64px);
+  font-family: var(--font-hero);
+  font-weight: 600;
+  font-size: clamp(48px, 8vw, 60px);
   line-height: 1.05;
-  letter-spacing: -0.04em;
+  letter-spacing: 0;
 }
 
 h2 {
@@ -274,27 +295,27 @@ h3 {
   justify-content: center;
   min-height: 48px;
   padding: 0 28px;
-  border: 1px solid #EA580C;
+  border: 1px solid #FA4B00;
   border-radius: 9999px;
-  background: linear-gradient(180deg, #F97316 0%, #EA580C 100%);
+  background: #FA4B00;
   color: #FFFFFF;
-  font: 750 14px var(--font-sans);
+  font: 600 14px var(--font-sans);
   letter-spacing: .02em;
   cursor: pointer;
-  box-shadow: 0 4px 14px 0 rgba(234, 88, 12, 0.38), inset 0 1px 0 0 rgba(255, 255, 255, 0.28);
+  box-shadow: 0 4px 14px 0 rgba(250, 75, 0, 0.38), inset 0 1px 0 0 rgba(255, 255, 255, 0.28);
   transition: all .2s cubic-bezier(0.16, 1, 0.3, 1);
   text-decoration: none;
 }
 
 .test-pull:hover:not(:disabled) {
   transform: translateY(-2px);
-  background: linear-gradient(180deg, #FB923C 0%, #EA580C 100%);
-  box-shadow: 0 6px 22px 0 rgba(234, 88, 12, 0.48), inset 0 1px 0 0 rgba(255, 255, 255, 0.4);
+  background: #E14E00;
+  box-shadow: 0 6px 22px 0 rgba(250, 75, 0, 0.48), inset 0 1px 0 0 rgba(255, 255, 255, 0.4);
 }
 
 .test-pull:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: 0 2px 8px 0 rgba(234, 88, 12, 0.3);
+  box-shadow: 0 2px 8px 0 rgba(250, 75, 0, 0.3);
 }
 
 .test-pull:disabled {
@@ -326,7 +347,7 @@ h3 {
   border-color: var(--primary);
   color: var(--primary);
   background: var(--primary-light);
-  box-shadow: 0 4px 12px rgba(243, 102, 51, 0.15);
+  box-shadow: 0 4px 12px rgba(250, 75, 0, 0.15);
   transform: translateY(-1px);
 }
 
@@ -380,7 +401,7 @@ h3 {
   border-color: var(--primary);
   color: var(--primary);
   background: var(--primary-light);
-  box-shadow: 0 3px 10px rgba(243, 102, 51, 0.12);
+  box-shadow: 0 3px 10px rgba(250, 75, 0, 0.12);
   transform: translateY(-1px);
 }
 
@@ -549,7 +570,7 @@ h3 {
   display: grid;
   gap: 8px;
   padding: 34px 28px;
-  background: radial-gradient(circle at 100% 0%, rgba(243, 102, 51, 0.05) 0%, transparent 60%), #FFFFFF;
+  background: radial-gradient(circle at 100% 0%, rgba(250, 75, 0, 0.05) 0%, transparent 60%), #FFFFFF;
 }
 
 .balance-primary > span {
@@ -563,8 +584,8 @@ h3 {
 
 .balance-primary strong {
   color: var(--text-hi);
-  font: 850 clamp(32px, 8vw, 52px)/1.05 var(--font-sans);
-  letter-spacing: -.04em;
+  font: 600 clamp(48px, 12vw, 60px)/1.05 var(--font-hero);
+  letter-spacing: 0;
 }
 
 .balance-primary small, .balance-secondary small {
@@ -626,7 +647,7 @@ h3 {
   border-color: var(--primary);
   color: var(--primary);
   background: var(--primary-light);
-  box-shadow: 0 4px 14px rgba(243, 102, 51, 0.16);
+  box-shadow: 0 4px 14px rgba(250, 75, 0, 0.16);
   transform: translateY(-2px);
 }
 
@@ -767,13 +788,17 @@ h3 {
 .empty-state strong { color: var(--text-hi); font-size: 15px; font-weight: 700; }
 .empty-state p { max-width: 320px; margin: 8px 0 0; color: var(--text-lo); font-size: 13px; line-height: 1.5; }
 
-/* Tabbar for Mobile */
+/* Tabbar for Mobile, and for desktop too: mobile-first means the
+   bottom tab bar stays visible at every viewport, centred on the
+   same 480px phone column as the dashboard. */
 .tabbar {
   position: fixed;
   z-index: 30;
-  right: 0;
+  right: auto;
   bottom: 0;
-  left: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 480px);
   display: grid;
   /* 4 tabs since Docs moved to the landing (was 5); equal-width targets */
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -814,20 +839,17 @@ h3 {
 }
 
 @media (min-width: 720px) {
-  .dashboard { padding-top: 60px; }
-  .hero { grid-template-columns: 1fr auto; align-items: end; }
-  .truth-rail { display: grid; grid-template-columns: 240px 1fr auto; }
-  .truth-heading { border-right: 1px solid var(--line-subtle); border-bottom: 0; }
-  .truth-rail dl { grid-template-columns: repeat(4, 1fr); }
-  .truth-rail dl div { border-bottom: 0; }
-  .truth-actions { border-top: 0; border-left: 1px solid var(--line-subtle); }
-  .columns { grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); }
-  .failures { grid-template-columns: 260px 1fr; }
+  /* Mobile-first: the phone column stays single-column at every
+     width. No two-column hero, columns, or truth-rail expansion. */
+  .dashboard { padding-top: 32px; }
 }
 
 @media (min-width: 900px) {
-  .app-shell { padding-bottom: 0; }
-  .tabbar { display: none; }
+  /* Mobile-first: the bottom tab bar stays visible on desktop,
+     and the desktop nav stays hidden. The wallet never widens. */
+  .app-shell { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .tabbar { display: grid; }
+  .desktop-nav { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -856,7 +878,7 @@ h3 {
 .recovery-step > div { display: grid; gap: 4px; padding-top: 5px; }
 .recovery-step strong { color: var(--text-hi); font-size: 13px; font-weight: 700; }
 .recovery-step small { color: var(--text-lo); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
-.recovery-step.active .recovery-marker { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 0 4px rgba(243, 102, 51, 0.18); }
+.recovery-step.active .recovery-marker { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 0 4px rgba(250, 75, 0, 0.18); }
 .recovery-step.active strong { color: var(--primary); }
 .recovery-step.passed .recovery-marker { border-color: var(--confirmed); background: #ECFDF5; color: var(--confirmed); }
 .recovery-step.failed .recovery-marker { border-color: var(--danger); background: #FEF2F2; color: var(--danger); }
@@ -886,7 +908,7 @@ h3 {
 .flow-screen input:focus, .flow-screen textarea:focus {
   border-color: var(--primary);
   outline: none;
-  box-shadow: 0 0 0 4px rgba(243, 102, 51, 0.16);
+  box-shadow: 0 0 0 4px rgba(250, 75, 0, 0.16);
 }
 
 .flow-screen textarea { resize: vertical; }
@@ -954,7 +976,7 @@ h3 {
   min-height: 28px;
   padding: 0 12px;
   font: 750 11px var(--font-mono);
-  box-shadow: 0 2px 6px 0 rgba(234, 88, 12, 0.28);
+  box-shadow: 0 2px 6px 0 rgba(250, 75, 0, 0.28);
 }
 
 .funding-progress { display: grid; gap: 8px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: #FAFCFE; list-style: none; }
@@ -1075,7 +1097,7 @@ h3 {
   right: 0;
   width: 120px;
   height: 4px;
-  background: linear-gradient(90deg, #F97316, #DC2626);
+  background: linear-gradient(90deg, #FA4B00, #DC2626);
   content: "";
 }
 
@@ -1119,7 +1141,7 @@ h3 {
 .ripcord-facts {
   display: grid;
   margin: 0;
-  border: 1px solid #FED7AA;
+  border: 1px solid #FFC0A5;
   border-radius: var(--r-md);
   background: #FFFFFF;
   box-shadow: var(--shadow-sm);
@@ -1317,7 +1339,8 @@ h3 {
 /* Docs Screen */
 .docs-container { display: grid; gap: 24px; }
 .docs-grid { display: grid; gap: 20px; }
-@media (min-width: 800px) { .docs-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+/* Mobile-first: docs stay in the single phone column too. */
+@media (min-width: 800px) { .docs-grid { grid-template-columns: 1fr; align-items: start; } }
 .docs-card { padding: 28px; border: 1px solid var(--line); border-radius: var(--r-lg); background: #FFFFFF; display: grid; gap: 16px; }
 .docs-card h3 { margin: 0; color: var(--text-hi); font-size: 17px; font-weight: 750; }
 .docs-card p { margin: 0; color: var(--text); font-size: 14px; line-height: 1.65; }
@@ -1327,19 +1350,22 @@ h3 {
 .docs-facts dt { color: var(--text-lo); font-size: 12px; font-weight: 600; }
 .docs-facts dd { margin: 0; color: var(--text-hi); font: 600 12px var(--font-mono); overflow-wrap: anywhere; }
 
-/* Desktop Media Queries */
+/* Mobile-first: no desktop widening. The topbar stays on the
+   480px phone column, the desktop nav stays hidden, the proof
+   sheet stays a centred phone-width sheet, and actions stay
+   stacked in a single column. */
 @media (min-width: 900px) {
   .topbar {
     position: sticky;
     top: 0;
     z-index: 50;
-    padding-right: max(28px, calc((100% - 1080px) / 2));
-    padding-left: max(28px, calc((100% - 1080px) / 2));
+    padding-right: max(16px, calc((100% - 480px) / 2));
+    padding-left: max(16px, calc((100% - 480px) / 2));
   }
-  .desktop-nav { display: flex; }
-  .phase11-grid { grid-template-columns: minmax(0, 1.15fr) minmax(340px, .85fr); align-items: start; }
-  .proof-sheet { width: min(540px, 46vw); height: 100%; max-height: none; border-top: 0; border-left: 1px solid var(--line-strong); border-radius: 0; }
-  .ripcord-actions { grid-template-columns: 1fr 1fr; align-items: start; }
+  .desktop-nav { display: none; }
+  .phase11-grid { grid-template-columns: 1fr; align-items: start; }
+  .proof-sheet { width: min(480px, 100%); height: auto; max-height: 88vh; border-top: 1px solid var(--line-strong); border-left: 0; border-radius: 20px 20px 0 0; }
+  .ripcord-actions { grid-template-columns: 1fr; align-items: start; }
 }
 
 /* Comprehensive Documentation Styles */
@@ -1390,15 +1416,15 @@ h3 {
 .journey-grid { display: grid; gap: 16px; }
 .journey-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 18px; padding: 22px 24px; border: 1px solid var(--line); border-radius: var(--r-md); background: #FFFFFF; box-shadow: var(--shadow-sm); transition: all .18s; }
 .journey-card:hover { border-color: var(--primary-border); box-shadow: var(--shadow-md); transform: translateY(-1px); }
-.journey-step-num { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: linear-gradient(180deg, #F97316 0%, #EA580C 100%); color: #FFFFFF; font: 850 15px var(--font-sans); box-shadow: 0 4px 10px rgba(234, 88, 12, 0.3); }
+.journey-step-num { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #FA4B00; color: #FFFFFF; font: 600 15px var(--font-sans); box-shadow: 0 4px 10px rgba(250, 75, 0, 0.3); }
 .journey-body { display: grid; gap: 8px; }
 .journey-body h4 { margin: 0; font-size: 16px; font-weight: 800; color: var(--text-hi); }
 .journey-body p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--text); }
 
-/* Documentation Layout (PocketAgent Reference Style) */
+/* Documentation Layout, mobile-first phone column */
 .dashboard-docs {
-  width: min(100% - 32px, 1140px);
-  max-width: 1140px;
+  width: min(100% - 32px, 480px);
+  max-width: 480px;
   margin: 0 auto;
   padding: 32px 0 80px;
 }
@@ -1412,8 +1438,8 @@ h3 {
 
 @media (min-width: 960px) {
   .pocket-docs-layout {
-    grid-template-columns: 240px minmax(0, 1fr);
-    gap: 60px;
+    grid-template-columns: 1fr;
+    gap: 32px;
   }
 }
 
@@ -1738,7 +1764,7 @@ h3 {
 
 .absence-eyebrow {
   font: 800 11px var(--font-mono);
-  color: #EA580C;
+  color: #E14E00;
   text-transform: uppercase;
   letter-spacing: .08em;
   margin: 0 0 6px;
@@ -2099,7 +2125,7 @@ h3 {
 
 .funding-progress li.active span,
 .recovery-progress .recovery-step.active .recovery-marker {
-  background: #F97316;
+  background: #FA4B00;
   color: #FFFFFF;
   animation: pulse-ring 1.8s infinite;
 }
@@ -2971,25 +2997,25 @@ details[open] .balance-details-chevron {
 /* ===== Dark theme: same tokens, second palette (Phase 10, #31) ===== */
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg-base: #0B1120;
-  --bg-raised: #111A2E;
-  --bg-overlay: #16213A;
-  --bg-inset: #0E1626;
-  --line-subtle: #1A2438;
-  --line: #24304A;
-  --line-strong: #33415E;
-  --text-hi: #F1F5F9;
-  --text: #CBD5E1;
-  --text-lo: #8494AD;
-  --primary: #FB923C;
-  --primary-hover: #FDBA74;
-  --primary-light: #2A1B10;
-  --primary-border: #7C4A22;
-  --primary-glow: 0 4px 18px 0 rgba(251, 146, 60, 0.30);
-  --confirmed: #34D399;
+  --bg-base: #000000;
+  --bg-raised: #1A1B1E;
+  --bg-overlay: #232426;
+  --bg-inset: #1A1B1E;
+  --line-subtle: #232426;
+  --line: #363A40;
+  --line-strong: #4B5158;
+  --text-hi: #FFFFFF;
+  --text: #E2E4E8;
+  --text-lo: #9CA3AF;
+  --primary: #FA4B00;
+  --primary-hover: #E14E00;
+  --primary-light: #28001A;
+  --primary-border: #FA4B00;
+  --primary-glow: 0 4px 18px 0 rgba(250, 75, 0, 0.30);
+  --confirmed: #B9F302;
   --pending: #FBBF24;
   --danger: #F87171;
-  --info: #60A5FA;
+  --info: #73A6FF;
   --ripcord: #F87171;
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 6px 24px -2px rgba(0, 0, 0, 0.5), 0 2px 6px -1px rgba(0, 0, 0, 0.35);
@@ -3122,7 +3148,7 @@ button.network-badge.paused span { background: #D97706; }
 }
 .pull-cord {
   width: 14px; height: 14px; border-radius: 999px;
-  border: 2px solid var(--primary, #F36633); border-top-color: transparent;
+  border: 2px solid var(--primary, #FA4B00); border-top-color: transparent;
 }
 .pull-indicator.refreshing .pull-cord { animation: cord-spin 900ms linear infinite; }
 @keyframes cord-spin { to { transform: rotate(360deg); } }
@@ -3136,7 +3162,7 @@ html { overscroll-behavior-y: contain; }
 
 /* 4.8 Focus visibility (both themes) + header wrapping on small phones */
 :focus-visible {
-  outline: 2px solid var(--primary, #F36633);
+  outline: 2px solid var(--primary, #FA4B00);
   outline-offset: 2px;
 }
 @media (max-width: 374px) {
