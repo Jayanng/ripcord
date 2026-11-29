@@ -483,7 +483,7 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
           <>
             <div className="mnemonic-reveal-row">
               <span className="address-label">Recovery phrase words</span>
-              <button type="button" className="secondary-action-compact" onClick={() => setPhraseHidden(hidden => !hidden)}>
+              <button type="button" className="link-action" onClick={() => setPhraseHidden(hidden => !hidden)}>
                 {phraseHidden ? 'Reveal words' : 'Hide words'}
               </button>
             </div>
@@ -575,7 +575,7 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
           <>
             <div className="mnemonic-reveal-row">
               <span className="address-label">Recovery phrase words</span>
-              <button type="button" className="secondary-action-compact" onClick={() => setPhraseHidden(hidden => !hidden)}>
+              <button type="button" className="link-action" onClick={() => setPhraseHidden(hidden => !hidden)}>
                 {phraseHidden ? 'Reveal words' : 'Hide words'}
               </button>
             </div>

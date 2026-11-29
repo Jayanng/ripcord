@@ -3760,7 +3760,9 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .create-wallet-screen .mnemonic-actions .secondary-action { flex: 1 1 0; min-width: 0; padding-left: 10px; padding-right: 10px; }
 /* Step 2 grid: bare chips, as in the mockup. The base rule wrapped the
    grid in a grey card (16px padding, 14px margins, border), which cost
-   62px of vertical room the words need on small phones. */
+   62px of vertical room the words need on small phones. Hide / Reveal
+   is a text link, not a 44px pill: it is a toggle, and the pill made
+   the label row 44px tall for no reason. */
 .create-wallet-screen .mnemonic-chip-grid { margin: 0; padding: 0; border: 0; background: transparent; }
 /* The form's own 16px gap already separates the actions from the step
    nav; the extra 20px top margin on the nav pushed the primary button
