@@ -3401,6 +3401,14 @@ html { overscroll-behavior-y: contain; }
    exit panel keeps its red tint, only the padding is fixed. */
 .ripcord-panel { padding: 16px; }
 .proofs-card { padding: 16px; }
+/* Same legacy-padding root cause on section headers and summary rows:
+   24px side padding inside the 400px phone squeezed titles beside their
+   pills ("Surveillance details" wrapped at 360px). Mockup inset is 16px.
+   Titles get flex room to wrap the pill below instead of wrapping words. */
+.section-heading { padding-left: 16px; padding-right: 16px; }
+.vtxo-summary { padding-left: 16px; padding-right: 16px; flex-wrap: wrap; }
+.vtxo-summary > div:first-child { flex: 1 1 160px; min-width: 0; }
+.vtxo-summary-right { flex-shrink: 0; }
 .flow-screen { padding: 0; background: transparent; }
 .flow-heading h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
 .flow-heading p { font-size: 15px; line-height: 1.45; color: #5D6066; }
