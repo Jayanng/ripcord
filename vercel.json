@@ -14,14 +14,6 @@
   ],
   "rewrites": [
     {
-      "source": "/",
-      "destination": "/app.html"
-    },
-    {
-      "source": "/index.html",
-      "destination": "/app.html"
-    },
-    {
       "source": "/health",
       "destination": "https://rpc-regtest.tachibtc.com/health"
     },

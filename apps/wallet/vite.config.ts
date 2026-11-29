@@ -55,8 +55,11 @@ const BUILD_ID =
   `v${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 /**
- * Phase 1 Correction: Ensures build output places the standalone landing page
- * at dist/index.html and preserves the compiled SPA shell at dist/app.html.
+ * Mockup-first entry (2026-11-29): the wallet phone is the root. The
+ * compiled SPA shell stays at dist/index.html, so "/" serves the wallet
+ * directly (Vercel serves a matching static file before rewrites, so a
+ * rewrite alone cannot displace a landing page sitting at index.html).
+ * The standalone landing page stays reachable at /landing/index.html.
  *
  * Runs with order: 'pre' on closeBundle so that dist/app.html is generated
  * BEFORE VitePWA runs generateSW (which requires navigateFallback to exist).
@@ -85,11 +88,11 @@ function ripcordHtmlPlugin(): Plugin {
 
         if (fs.existsSync(indexHtml) && fs.existsSync(landingHtml)) {
           // 1. Preserve the compiled wallet SPA shell as dist/app.html
+          // ("/app" serves it) and leave it at dist/index.html too, so
+          // "/" opens the wallet phone, not the landing page.
           fs.copyFileSync(indexHtml, appHtml);
-          // 2. Place the standalone landing page at dist/index.html
-          fs.copyFileSync(landingHtml, indexHtml);
 
-          // 3. Inject modulepreload/prefetch for app bundle assets into landing and docs
+          // 2. Inject modulepreload/prefetch for app bundle assets into landing and docs
           try {
             const appContent = fs.readFileSync(appHtml, 'utf-8');
             const assetMatches = appContent.match(/<(?:script type="module"|link rel="(?:modulepreload|stylesheet)")[^>]+>/g) || [];
@@ -105,7 +108,7 @@ function ripcordHtmlPlugin(): Plugin {
               }).filter(Boolean).join('\n    ');
 
               const docsHtml = resolve(distDir, 'docs/index.html');
-              for (const targetPath of [indexHtml, docsHtml]) {
+              for (const targetPath of [landingHtml, docsHtml]) {
                 if (fs.existsSync(targetPath)) {
                   let content = fs.readFileSync(targetPath, 'utf-8');
                   content = content.replace('</head>', `    ${prefetchTags}\n</head>`);
@@ -126,15 +129,18 @@ function ripcordHtmlPlugin(): Plugin {
 }
 
 /**
- * Phase 1: Ripcord routing middleware for local dev and preview.
+ * Ripcord routing middleware for local dev and preview. The wallet phone
+ * is the root everywhere; the landing page lives at /landing.
  *
  * In dev:
- * - "/" serves the standalone landing page (/landing/index.html)
+ * - "/" serves the wallet SPA (/index.html)
+ * - "/landing" serves the standalone landing page (/landing/index.html)
  * - "/docs" serves the standalone documentation page (/docs/index.html)
  * - "/app" serves the wallet SPA (/index.html)
  *
  * In preview:
- * - "/" serves the standalone landing page (/index.html)
+ * - "/" serves the wallet SPA (/index.html)
+ * - "/landing" serves the standalone landing page (/landing/index.html)
  * - "/docs" serves the standalone documentation page (/docs/index.html)
  * - "/app" serves the wallet SPA (/app.html)
  */
@@ -155,6 +161,8 @@ function ripcordRoutingPlugin(): Plugin {
         }
 
         if (pathname === '/' || pathname === '/index.html') {
+          req.url = '/index.html' + query;
+        } else if (pathname === '/landing' || pathname === '/landing/') {
           req.url = '/landing/index.html' + query;
         } else if (pathname === '/docs' || pathname === '/docs/') {
           req.url = '/docs/index.html' + query;
