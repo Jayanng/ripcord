@@ -8,20 +8,18 @@ import { satsToBtcString } from '@ripcord/core/units';
 export interface BalanceHeroProps {
   onSend?: () => void;
   onReceive?: () => void;
-  onRipcord?: () => void;
-  onProofs?: () => void;
-  onActivity?: () => void;
   onSentinel?: () => void;
 }
 
 /**
- * Mockup hero: centred total vault balance, 48px Inter amount, five
- * circular actions (Send, Receive, Exit, Proofs, Activity), and a
- * Sentinel chip carrying the real L1 reserve cross-check state.
- * No fiat figure is shown: the wallet has no price feed, so no price
- * is invented.
+ * Mockup hero: centred total vault balance, 48px Inter amount, two
+ * circular actions (Send, Receive) only. Exit, Proofs and Activity
+ * are already in the bottom nav and the home pill tabs, so they are
+ * not repeated here. A Sentinel chip carries the real L1 reserve
+ * cross-check state. No fiat figure is shown: the wallet has no price
+ * feed, so no price is invented.
  */
-export function BalanceHero({ onSend, onReceive, onRipcord, onProofs, onActivity, onSentinel }: BalanceHeroProps = {}) {
+export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps = {}) {
   const balance = useBalance();
   const { bootState, refresh, lastRefreshedAt, vtxoSnapshotLoaded, balanceCrossCheck, l1BalanceSats } = useWallet();
   const [refreshing, setRefreshing] = useState(false);
@@ -102,24 +100,6 @@ export function BalanceHero({ onSend, onReceive, onRipcord, onProofs, onActivity
           <button type="button" className="rc-action" onClick={onReceive}>
             <span className="rc-action-circle"><Icon name="receive" /></span>
             Receive
-          </button>
-        )}
-        {onRipcord && (
-          <button type="button" className="rc-action rc-action-soft" onClick={onRipcord}>
-            <span className="rc-action-circle"><Icon name="ripcord" /></span>
-            Exit
-          </button>
-        )}
-        {onProofs && (
-          <button type="button" className="rc-action" onClick={onProofs}>
-            <span className="rc-action-circle"><Icon name="proofs" /></span>
-            Proofs
-          </button>
-        )}
-        {onActivity && (
-          <button type="button" className="rc-action" onClick={onActivity}>
-            <span className="rc-action-circle"><Icon name="activity" /></span>
-            Activity
           </button>
         )}
       </div>

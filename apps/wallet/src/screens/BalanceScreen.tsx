@@ -13,7 +13,7 @@ import type { ExtraScreen } from './AllScreens';
 type HomeTab = 'vtxos' | 'activity' | 'exit';
 
 /**
- * Mockup home: hero, five actions, pill tabs (VTXOs / Activity /
+ * Mockup home: hero, two actions (Send, Receive), pill tabs (VTXOs / Activity /
  * Exit readiness), self-healing card and a Review all screens card.
  * Vault, VTXO, Sentinel and Conscience no longer stack here; they are
  * their own screens, reached from the tabs and the links below.
@@ -88,9 +88,6 @@ export function BalanceScreen({
       <BalanceHero
         onSend={onSend}
         onReceive={onReceive}
-        onRipcord={onExit}
-        onProofs={onProofs}
-        onActivity={onActivity}
         onSentinel={() => onOpen?.('sentinel')}
       />
 
