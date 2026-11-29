@@ -3708,8 +3708,13 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 }
 /* The slim setup strip stays visible while a step scrolls a little,
    so the user always sees which step they are on. Opaque, so content
-   scrolling under it never shows through. */
-.rc-setup-strip { position: sticky; top: 0; z-index: 5; background: #FFFFFF; padding-top: 4px; }
+   scrolling under it never shows through. Root-cause fix 2026-11-29:
+   the strip had no bottom padding or border, so its step labels sat
+   flush on its bottom edge and scrolling card text touched and
+   appeared to overlap them, sliced mid-line at the boundary. The
+   12px bottom padding and dividing border keep the labels clear of
+   anything scrolling under, with no size or spacing shrunk. */
+.rc-setup-strip { position: sticky; top: 0; z-index: 5; background: #FFFFFF; padding-top: 4px; padding-bottom: 12px; border-bottom: 1px solid #E4E6E8; }
 [data-theme='dark'] .rc-setup-strip { background: #000000; }
 [data-theme='dark'] .setup-intro-footer { background: #000000; }
 /* 2. SetupGate Step 1: the "Step 1 of 4" progress card scrolled away,
