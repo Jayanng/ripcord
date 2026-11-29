@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { generateMnemonic } from 'bip39';
 import { useWallet } from '../context/WalletContext';
+import { scrollPhoneToTop } from '../lib/scroll';
 import { FaucetModal } from '../components/FaucetModal';
 import { readSavedDepositTxid, writeSavedDepositTxid, clearSavedDepositTxid } from '../lib/depositResume';
 import { truncate, L1Txid, explorerTxUrl } from '../components/ui';
@@ -18,6 +19,15 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
   // Step 0 (user-mandated): the network is chosen BEFORE any key material
   // exists and is stamped on the identity + vault at creation.
   const [network, setNetwork] = useState<TachiNetwork | null>(null);
+  // Choosing a network swaps the network picker for the create form.
+  // The phone's scroll area keeps the picker's scrollTop otherwise, so
+  // the form would land mid-page at the advanced fields. Reset to the
+  // top of the form on the next paint.
+  useEffect(() => {
+    if (!network) return;
+    const frame = requestAnimationFrame(() => scrollPhoneToTop());
+    return () => cancelAnimationFrame(frame);
+  }, [network]);
   const [mnemonic, setMnemonic] = useState('');
   const [index, setIndex] = useState(0);
   const [csv, setCsv] = useState(2);
@@ -283,17 +293,39 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
 
   if (!network) return <NetworkSelect onChoose={(n) => { wallet.setNetwork(n); setNetwork(n); }} />;
 
-  // Setup progress, mockup style: four checks, orange 75%-style bar.
-  // Every step is real state, nothing is invented: network chosen (this
-  // screen only renders after it), phrase written (12 words present),
-  // backup confirmed (the 3-word challenge passed), vault created.
+  // Setup progress, mockup style: four checks, orange bar. Every step
+  // is real state, nothing is invented: network chosen (this screen only
+  // renders after it), backup written down, backup confirmed, vault
+  // created. One consistent 4-step system everywhere: the network step
+  // says "Step 1 of 4" and this form says "Step 2/3/4 of 4", never
+  // "Step 1 of 3". Generating a phrase alone proves nothing, so it does
+  // NOT advance the count: "written down" only counts once the backup
+  // is proved, by passing the 3-word challenge, or by entering a phrase
+  // yourself. Before that fix, generating jumped the badge to 2 of 4
+  // while the backup check was still unpassed.
+  const backupConfirmed =
+    challengePassed || (words.length === 12 && challenge.length === 0);
   const setupSteps = [
     { label: 'Network confirmed', sub: 'Tachi Signet, test funds only', done: true },
-    { label: 'Backup phrase written down', sub: '12 words, in order', done: words.length === 12 },
-    { label: 'Backup phrase confirmed', sub: 'You re-entered the challenge words correctly', done: challengePassed },
+    { label: 'Backup phrase written down', sub: '12 words, in order', done: backupConfirmed },
+    {
+      label: 'Backup phrase confirmed',
+      sub: challenge.length === 0 && words.length === 12
+        ? 'You entered the phrase yourself'
+        : 'You re-entered the challenge words correctly',
+      done: backupConfirmed,
+    },
     { label: 'Vault created', sub: 'Identity and 5-of-7 vault derived on device', done: Boolean(wallet.identity) },
   ];
   const setupDone = setupSteps.filter(s => s.done).length;
+  // The heading copy names the step this screen is actually on, in the
+  // same 4-step system: 2 is writing the phrase down, 3 is confirming
+  // the backup, 4 is creating the vault.
+  const createStepCopy = !words.length
+    ? 'Step 2 of 4. Write these 12 words down on paper, in order. They are the only way back in, and Ripcord never stores them.'
+    : !backupConfirmed
+      ? 'Step 3 of 4. Confirm the backup: fill in the missing words to prove you wrote the phrase down.'
+      : 'Step 4 of 4. Backup confirmed. Create the vault to finish setup.';
 
   return <section className="flow-screen create-wallet-screen">
     <div className="rc-card rc-setup-progress">
@@ -312,7 +344,7 @@ export function OnboardingScreen({ onEnterWallet }: { onEnterWallet?: () => void
       <p>
         {wallet.identity
           ? 'Fund your L1 settlement address to mint your first VTXO and register with consensus validators.'
-          : 'Step 1 of 3. Write these 12 words down on paper, in order. They are the only way back in, and Ripcord never stores them.'}
+          : createStepCopy}
       </p>
     </div>
 

@@ -3667,3 +3667,34 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .rc-kv.rc-kv-rows > div { display: grid; gap: 2px; }
 .rc-kv.rc-kv-rows dt { font-size: 12.5px; }
 .rc-kv.rc-kv-rows dd { text-align: left; font-family: var(--font-sans); font-size: 14px; font-weight: 600; }
+
+/* ---- Live-check fixes, 4 issues (2026-11-29, cloud browser) ---- */
+/* 1. Onboarding footer clipped: the disclaimer and the "Start fresh" row
+   sat below the fold, the disclaimer's second line cut in half at the
+   phone's bottom edge. The footer is now sticky to the bottom of the
+   phone's scroll area (opaque, so scrolling content never shows
+   through it) and the intro fills the scroll area, so on a short
+   screen the footer sits at the bottom and on a tall screen it follows
+   the content. Spacing is untouched: the mockup's 20px gaps stay, the
+   screen still scrolls naturally, nothing is squeezed. */
+.setup-intro { min-height: 100%; }
+.setup-intro-footer {
+  display: grid; gap: 8px; width: 100%; margin-top: auto;
+  position: sticky; bottom: 0; z-index: 5;
+  background: #FFFFFF; padding-top: 12px;
+}
+[data-theme='dark'] .setup-intro-footer { background: #000000; }
+/* 2. SetupGate Step 1: the "Step 1 of 4" progress card scrolled away,
+   so after scrolling to the Regtest card the user could no longer see
+   which step they were on. The compact progress card is now sticky to
+   the top of the phone's scroll area (opaque card, so content scrolling
+   under it never shows through). Content is not squeezed: both cards
+   keep 20px gaps and 50px buttons, the step still scrolls naturally. */
+.rc-card.rc-setup-progress-compact { position: sticky; top: 0; z-index: 5; }
+/* The legacy card rule gave every .flow-screen overflow:hidden, which
+   makes the section itself the sticky element's scroll container, so
+   the progress card above could never stick: it scrolled away with
+   the content. Inside the phone the mockup layer already strips the
+   card border and background, so visible overflow is safe here, and
+   the card now sticks to the phone's scroll area instead. */
+.rc-scroll .flow-screen { overflow: visible; }

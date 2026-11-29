@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { OnboardingScreen } from './OnboardingScreen';
 import { RecoveryScreen } from './RecoveryScreen';
 import { wipeAllAppData } from '../lib/selfHeal';
+import { scrollPhoneToTop } from '../lib/scroll';
 import { useWallet } from '../context/WalletContext';
 
 export type SetupTab = 'create' | 'recover';
@@ -41,6 +42,9 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
   const selectTab = (nextTab: SetupTab) => {
     setTab(nextTab);
     if (nextTab === 'create') setStep('intro');
+    // A new step starts at its top: the phone's scroll area keeps the old
+    // scrollTop otherwise, and the next screen lands mid-page.
+    scrollPhoneToTop();
     window.location.hash = `#/${nextTab}`;
   };
 
@@ -81,14 +85,16 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
           <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Proof before promise</strong><small>Every transfer carries HAT and RIP proofs</small></span></div>
           <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Exit checked in advance</strong><small>An Exit Readiness Certificate proves the way out works</small></span></div>
         </div>
-        <button type="button" className="rc-btn-primary" onClick={() => setStep('flow')}>
+        <button type="button" className="rc-btn-primary" onClick={() => { setStep('flow'); scrollPhoneToTop(); }}>
           Create a new vault
         </button>
         <button type="button" className="rc-btn-secondary" onClick={() => selectTab('recover')}>
           Recover from mnemonic
         </button>
-        <p className="setup-intro-note">Runs on Tachi regtest and signet. Not mainnet, not production custody.</p>
-        {startFreshRow}
+        <div className="setup-intro-footer">
+          <p className="setup-intro-note">Runs on Tachi regtest and signet. Not mainnet, not production custody.</p>
+          {startFreshRow}
+        </div>
       </div>
     );
   }
@@ -124,7 +130,7 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
               Recover wallet →
             </button>
           </div>
-          <button type="button" className="link-action setup-back-link" onClick={() => setStep('intro')}>
+          <button type="button" className="link-action setup-back-link" onClick={() => { setStep('intro'); scrollPhoneToTop(); }}>
             ← Back
           </button>
           {startFreshRow}

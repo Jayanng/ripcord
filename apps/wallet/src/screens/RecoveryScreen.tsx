@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useWallet } from '../context/WalletContext';
+import { scrollPhoneToTop } from '../lib/scroll';
 import { RecoveryProgress, type RecoveryStepState } from '../components/RecoveryProgress';
 import { truncate } from '../components/ui';
 import { NetworkSelect } from '../components/NetworkSelect';
@@ -20,6 +21,13 @@ export function RecoveryScreen() {
   const wallet = useWallet();
   // Same step 0 as creation: the network is chosen BEFORE keys are derived.
   const [network, setNetwork] = useState<TachiNetwork | null>(null);
+  // Choosing a network swaps the picker for the recovery form; reset
+  // the phone scroll to the top of the form, as in OnboardingScreen.
+  useEffect(() => {
+    if (!network) return;
+    const frame = requestAnimationFrame(() => scrollPhoneToTop());
+    return () => cancelAnimationFrame(frame);
+  }, [network]);
   const [mnemonic, setMnemonic] = useState('');
   const [index, setIndex] = useState(0);
   const [csv, setCsv] = useState(2);

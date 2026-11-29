@@ -10,6 +10,7 @@ import { ProofsScreen } from './screens/ProofsScreen';
 import { ActivityScreen } from './screens/ActivityScreen';
 import { ExtraScreenView, type ExtraScreen } from './screens/AllScreens';
 import { WalletSkeleton } from './components/Skeleton';
+import { scrollPhoneToTop } from './lib/scroll';
 
 const EXTRA_SCREENS: ExtraScreen[] = ['vtxos', 'vault', 'sentinel', 'conscience', 'search', 'faucet', 'docs', 'screens'];
 
@@ -27,6 +28,10 @@ export function App() {
     }
 
     const handleHash = () => {
+      // Every route change starts at the top of the phone: the scroll
+      // area keeps the previous screen's scrollTop otherwise, and the
+      // next screen lands mid-page.
+      scrollPhoneToTop();
       if (wallet.bootState === 'checking') return;
 
       const hash = window.location.hash.toLowerCase().replace('#/', '').replace('#', '');
