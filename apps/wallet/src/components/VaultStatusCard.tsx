@@ -321,6 +321,12 @@ export function VaultStatusCard() {
       </div>
     )}
     {wallet.identity && showRounds && (
+      <>
+      <div className="flow-heading">
+        <p className="eyebrow">Vault rounds</p>
+        <h2>Choose a round</h2>
+        <p>Each funded deposit is its own round. Pick the round to view or fund.</p>
+      </div>
       <div className="vault-switcher" role="tablist" aria-label="Select vault">
         <p className="vault-switcher-totals">
           {wallet.vaults.length} {wallet.vaults.length === 1 ? 'vault round' : 'vault rounds'}
@@ -360,8 +366,9 @@ export function VaultStatusCard() {
           </button>
         </div>
       </div>
+      </>
     )}
-    <div className="flow-success">
+    {!showRounds && (<div className="flow-success">
       <strong>{vaultReady || flow === 'complete' ? 'Vault ready' : busy ? 'Funding in progress' : 'Identity ready'}</strong>
       <dl>
         <div>
@@ -429,7 +436,7 @@ export function VaultStatusCard() {
           Copy faucet txid
         </L1Txid>
       )}
-    </div>
+    </div>)}
     {faucet && wallet.identity && (
       <FaucetModal
         address={wallet.identity.l1Address}

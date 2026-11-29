@@ -38,7 +38,7 @@ export function ExitScreen() {
           </button>
         ))}
       </div>
-      {view !== 'cert' && (
+      {view === 'refund' && (
         <div className="rc-amber" role="note">
           <strong>Test funds only</strong>
           This exit moves real testnet sats on Tachi. Nothing here touches
@@ -52,9 +52,11 @@ export function ExitScreen() {
       )}
       {view === 'ripcord' && (
         <>
-          <div style={{ marginBottom: '12px' }}>
-            <ExitRing />
-          </div>
+          {ripcordTab === 'exit' && (
+            <div style={{ marginBottom: '12px' }}>
+              <ExitRing />
+            </div>
+          )}
           <div className="rc-pilltabs" role="tablist" aria-label="Unilateral exit sections" style={{ marginBottom: 12 }}>
             {([['exit', 'Exit'], ['details', 'Details']] as const).map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={ripcordTab === id} className={`rc-pilltab ${ripcordTab === id ? 'active' : ''}`} onClick={() => setRipcordTab(id)}>{label}</button>
