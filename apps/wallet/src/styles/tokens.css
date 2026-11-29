@@ -3879,6 +3879,13 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
    the list is long and scrolls; flex:1 0 auto only grows, never
    shrinks, so nothing changes there. The card is used only on the
    VTXOs screen. */
-.rc-scroll > div > .vtxo-management-card { flex: 1 0 auto; display: flex; flex-direction: column; }
-.vtxo-management-card .vtxo-content { flex: 1 0 auto; display: flex; flex-direction: column; }
+/* display:flex on a <details> does not stretch its content: the browser
+   wraps everything after the <summary> in an anonymous box, that box is
+   the flex item, and .vtxo-content inside it never grows, so the empty
+   state stayed at the top with ~150px of blank card below it. display:grid
+   with a 1fr row makes that same anonymous box a grid item that fills the
+   card, .vtxo-content fills it with height:100%, and the empty state
+   centres with margin auto. */
+.rc-scroll > div > .vtxo-management-card { flex: 1 0 auto; display: grid; grid-template-rows: auto 1fr; }
+.vtxo-management-card .vtxo-content { height: 100%; display: flex; flex-direction: column; }
 .vtxo-management-card .vtxo-empty-state { margin-top: auto; margin-bottom: auto; }
