@@ -3628,6 +3628,25 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
    the second network card, not a crammed 32px link. */
 .setup-back-link { display: block; margin: 20px auto 24px; min-height: 44px; font-size: 15px; }
 .setup-gate .setup-subpage { gap: 20px; }
+/* Network step fits one phone screen, no scroll (Johnson 2026-11-30):
+   the screen scrolled 259px at 360x640 on the mockup's 20px gaps.
+   Only spacing is tightened and one duplicated element is hidden;
+   both network cards, both 50px buttons, both bullet lists and the
+   Back link are untouched. The progress strip is hidden here only:
+   it says "Setup progress / Step 1 of 4" with an empty 0% bar, and
+   the eyebrow directly below it already says "Step 1 · Network".
+   The strip stays on every later setup step. Scoped to
+   :has(.netselect-screen), so no other screen changes. */
+.setup-gate:has(.netselect-screen) .rc-setup-strip { display: none; }
+.setup-gate.auth-container:has(.netselect-screen) { padding-top: 0; gap: 10px; }
+.netselect-screen { gap: 10px; }
+.netselect-grid { gap: 10px; }
+.netselect-screen .rc-screen-head { padding: 6px 16px 6px; }
+.netselect-screen .eyebrow { margin: 0 0 4px; }
+.netselect-screen .netselect-card { padding: 10px; gap: 10px; }
+.netselect-screen .netselect-card ul { gap: 6px; font-size: 14px; line-height: 1.4; }
+.netselect-screen .setup-back-link { margin: 8px auto 8px; }
+.rc-scroll:has(.netselect-screen) { padding-bottom: 12px; }
 .rc-pinpad { display: grid; grid-template-columns: repeat(3, 60px); gap: 12px; justify-content: center; margin: 20px 0; }
 .rc-pinkey { width: 60px; height: 60px; border-radius: 50%; border: 1px solid #E4E6E8; background: #F5F5F5; font-size: 20px; font-weight: 600; color: #121314; cursor: pointer; font-family: var(--font-sans); }
 .rc-pindots { display: flex; gap: 10px; justify-content: center; margin: 18px 0 6px; }
@@ -3917,6 +3936,12 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 /* Network: the Back link is the foot of the screen, so it pins to the
    bottom instead of the cards ending 171px above it on tall phones. */
 .netselect-screen > .setup-back-link { margin-top: auto; }
+/* Network one-screen fit (Johnson 2026-11-30): the pin above put up
+   to 343px of empty space between the Regtest card and Back on tall
+   phones, the big gap in his screenshot. The screen now fits without
+   scrolling, so Back follows the second card directly and the screen
+   ends cleanly; the plain white below it is normal for a short form. */
+.setup-gate .netselect-screen > .setup-back-link { margin-top: 8px; }
 /* Unlock: the button row is the last group in the header. It pins to
    the bottom with the helper text and the start-over row under it. */
 .setup-gate.auth-container > .auth-header { flex: 1 0 auto; }
