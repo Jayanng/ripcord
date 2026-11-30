@@ -90,8 +90,8 @@ export function ProofsScreen() {
       </p>
     )}
     <div className="rc-screen-head">
-      <h2 id="proofs-title">Proof before promise</h2>
-      <p>Every balance and transfer is backed by explicit cryptographic proofs. Inspect vault reserves and transaction inclusion proofs below.</p>
+      <h2 id="proofs-title">Proofs</h2>
+      <p>Inspect your vault reserves and transaction inclusion proofs below.</p>
     </div>
 
     <div className="rc-pilltabs" role="tablist" aria-label="Proof sections">

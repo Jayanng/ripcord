@@ -9,12 +9,17 @@ export type SetupTab = 'create' | 'recover';
 
 /**
  * SetupGate, mockup style. The first screen a new user sees is the
- * mockup Onboarding screen: 64px logo, 27px headline, three lime check
- * rows, one orange primary button, one secondary button. No duplicated
- * header, no "SETUP GATE · LOCAL CUSTODY" eyebrow, no monospace labels,
- * no black primary button. The network picker and the create form live
- * behind "Create a new vault"; recovery lives behind "Recover from
- * mnemonic". Nothing about the create / recover logic changed.
+ * mockup Onboarding screen: 64px logo, 27px headline, one orange
+ * primary button, one secondary button. No duplicated header, no
+ * "SETUP GATE · LOCAL CUSTODY" eyebrow, no monospace labels, no black
+ * primary button. The network picker and the create form live behind
+ * "Create a new vault"; recovery lives behind "Recover from mnemonic".
+ * Nothing about the create / recover logic changed.
+ *
+ * No landing-page copy lives here: the intro carries no marketing
+ * paragraph and no "why Ripcord" checks screen. That content lives
+ * only on the landing page at /; the wallet starts straight at the
+ * create flow.
  */
 export function SetupGate({ initialTab, skipIntro, onBackToUnlock, onEnterWallet }: { initialTab?: SetupTab; skipIntro?: boolean; onBackToUnlock?: () => void; onEnterWallet?: () => void }) {
   const wallet = useWallet();
@@ -27,14 +32,10 @@ export function SetupGate({ initialTab, skipIntro, onBackToUnlock, onEnterWallet
   });
   // Mockup onboarding intro first; skip it when an identity already exists
   // (funding flow) so a returning user is never bounced back to marketing.
-  // The intro is two screens (2026-11-29 fit fix): the headline screen,
-  // then the three checks on their own screen. The checks card alone is
-  // 253px, and stacking it on the intro pushed the intro 128px past one
-  // phone height. Nothing was shrunk; the checks just moved.
   // skipIntro (P0 UX 2026-11-30): the locked-wallet Recover route opens
   // SetupGate straight at the recovery flow, never at the intro, because
   // a locked user already has a wallet and needs recovery, not marketing.
-  const [step, setStep] = useState<'intro' | 'why' | 'flow'>(() => (skipIntro || wallet.identity ? 'flow' : 'intro'));
+  const [step, setStep] = useState<'intro' | 'flow'>(() => (skipIntro || wallet.identity ? 'flow' : 'intro'));
 
   useEffect(() => {
     const handleHash = () => {
@@ -83,11 +84,7 @@ export function SetupGate({ initialTab, skipIntro, onBackToUnlock, onEnterWallet
       <div className="setup-gate setup-intro">
         <img className="rc-logo-img" src="/ripcord-mark-light.svg" alt="" width="64" height="64" aria-hidden="true" />
         <h2 className="rc-headline">Your Bitcoin vault.<br />Your exit, always open.</h2>
-        <p className="setup-intro-sub">
-          Ripcord is a self-custodial 5-of-7 Taproot vault on Tachi and TAURUS.
-          Five signers guard normal spending. Nobody can block your unilateral exit.
-        </p>
-        <button type="button" className="rc-btn-primary" onClick={() => { setStep('why'); scrollPhoneToTop(); }}>
+        <button type="button" className="rc-btn-primary" onClick={() => { setStep('flow'); scrollPhoneToTop(); }}>
           Create a new vault
         </button>
         <button type="button" className="rc-btn-secondary" onClick={() => selectTab('recover')}>
@@ -96,31 +93,6 @@ export function SetupGate({ initialTab, skipIntro, onBackToUnlock, onEnterWallet
         <div className="setup-intro-footer">
           <p className="setup-intro-note">Runs on Tachi regtest and signet. Not mainnet, not production custody.</p>
           {startFreshRow}
-        </div>
-      </div>
-    );
-  }
-
-  if (tab === 'create' && step === 'why') {
-    return (
-      <div className="setup-gate setup-intro">
-        <div className="flow-heading">
-          <p className="eyebrow">Why Ripcord</p>
-          <h2>Three things that never change</h2>
-          <p>Your keys, your proofs, and your way out, checked before you need them.</p>
-        </div>
-        <div className="rc-card">
-          <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Keys never stored</strong><small>Your keys are derived when you sign, then gone</small></span></div>
-          <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Proof before promise</strong><small>Every transfer carries HAT and RIP proofs</small></span></div>
-          <div className="rc-checkrow"><span className="rc-check" aria-hidden="true">✓</span><span><strong>Exit checked in advance</strong><small>An Exit Readiness Certificate proves the way out works</small></span></div>
-        </div>
-        <div className="rc-stepnav">
-          <button type="button" className="rc-btn-primary" onClick={() => { setStep('flow'); scrollPhoneToTop(); }}>
-            Continue to choose a network
-          </button>
-          <button type="button" className="link-action setup-back-link" onClick={() => { setStep('intro'); scrollPhoneToTop(); }}>
-            ← Back
-          </button>
         </div>
       </div>
     );
