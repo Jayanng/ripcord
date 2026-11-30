@@ -527,6 +527,34 @@ export function SendForm() {
     );
   };
 
+  // P0 UX 2026-11-30: Send unmounts when the user leaves for Receive
+  // (the "Open Receive" detour set the hash), so the recipient and
+  // amount were lost. The draft survives in sessionStorage and is
+  // restored on mount; the VTXO screen writes the same key to prefill
+  // an amount for "Send selected".
+  const SEND_DRAFT_KEY = 'ripcord:send-draft';
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(SEND_DRAFT_KEY);
+      if (!raw) return;
+      sessionStorage.removeItem(SEND_DRAFT_KEY);
+      const draft = JSON.parse(raw) as { recipient?: string; amount?: string; step?: number };
+      if (typeof draft.recipient === 'string' && draft.recipient) setRecipient(draft.recipient);
+      if (typeof draft.amount === 'string' && draft.amount) setAmount(draft.amount);
+      if (draft.step === 2 && typeof draft.recipient === 'string' && draft.recipient) setSendStep(2);
+    } catch {
+      // A corrupt draft is ignored, never blocks sending.
+    }
+  }, []);
+  const goReceive = () => {
+    try {
+      sessionStorage.setItem(SEND_DRAFT_KEY, JSON.stringify({ recipient, amount, step: sendStep }));
+    } catch {
+      // Storage failing must not block navigation.
+    }
+    window.location.hash = '#/receive';
+  };
+
   // FIX #11: Address validation on blur (does not steal focus)
   const validateRecipientOnBlur = () => {
     const trimmed = recipient.trim();
@@ -926,8 +954,23 @@ export function SendForm() {
           </button>
         </div>
         {saveNote && <p className="flow-note" role="status">{saveNote}</p>}
+        {/* P0 UX 2026-11-30: step 1 used to show no balance at all, so a
+            user with 0 spendable sats typed a recipient and only found out
+            on Review. The balance is named up front, and Continue is
+            disabled at 0, with Receive one tap away. */}
+        <p className="flow-note" role="status">
+          Available to send: <strong>{formatSats(balance.offChainSats)}</strong>
+          {balance.offChainSats === 0n && ' — no spendable sats yet. Fund the wallet first, then come back to send.'}
+        </p>
+        {balance.offChainSats === 0n && (
+          <div className="rc-stepnav">
+            <button type="button" className="rc-btn-secondary" onClick={goReceive}>
+              Open Receive →
+            </button>
+          </div>
+        )}
         <div className="rc-stepnav">
-          <button type="button" className="test-pull" onClick={goToAmount}>
+          <button type="button" className="test-pull" onClick={goToAmount} disabled={balance.offChainSats === 0n}>
             Continue to amount
           </button>
         </div>
@@ -936,7 +979,7 @@ export function SendForm() {
           <p className="flow-note deposit-unregistered-hint" role="status">
             Spending needs your vault registered on L1. In Receive, send any amount to your
             vault address, then tap &quot;Check and register deposit&quot;.{' '}
-            <button type="button" className="secondary-action-compact" onClick={() => { window.location.hash = '#/receive'; }}>
+            <button type="button" className="secondary-action-compact" onClick={goReceive}>
               Open Receive
             </button>
           </p>
@@ -945,7 +988,7 @@ export function SendForm() {
           <p className="flow-note deposit-unregistered-hint" role="status">
             You have sats on-chain that are not registered yet, so they are not spendable.
             Tap &quot;Check and register deposit&quot; in Receive once they confirm on L1.{' '}
-            <button type="button" className="secondary-action-compact" onClick={() => { window.location.hash = '#/receive'; }}>
+            <button type="button" className="secondary-action-compact" onClick={goReceive}>
               Open Receive
             </button>
           </p>

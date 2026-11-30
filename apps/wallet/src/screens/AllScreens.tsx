@@ -133,7 +133,7 @@ function MoreScreen({ onOpen }: { onOpen: (screen: ExtraScreen) => void }) {
         <div className="rc-pilltabs" role="group" aria-label="Display unit">
           <button
             type="button"
-            className={wallet.displayUnit === 'sats' ? 'active' : ''}
+            className={`rc-pilltab ${wallet.displayUnit === 'sats' ? 'active' : ''}`}
             aria-pressed={wallet.displayUnit === 'sats'}
             onClick={() => wallet.setDisplayUnit('sats')}
           >
@@ -141,7 +141,7 @@ function MoreScreen({ onOpen }: { onOpen: (screen: ExtraScreen) => void }) {
           </button>
           <button
             type="button"
-            className={wallet.displayUnit === 'btc' ? 'active' : ''}
+            className={`rc-pilltab ${wallet.displayUnit === 'btc' ? 'active' : ''}`}
             aria-pressed={wallet.displayUnit === 'btc'}
             onClick={() => wallet.setDisplayUnit('btc')}
           >
@@ -227,7 +227,22 @@ export function ExtraScreenView({
   return (
     <div>
       <ScreenHead title={meta.title} sub={meta.sub} onBack={onBack} />
-      {screen === 'vtxos' && <VtxoManagementCard />}
+      {screen === 'vtxos' && (
+        <VtxoManagementCard
+          onSendSelected={amountSats => {
+            // P0 UX: "Send selected" prefills Send with the chosen total
+            // (Send restores this draft on mount); coin selection itself
+            // stays automatic in core. Open Send via the wallet tab.
+            try {
+              sessionStorage.setItem('ripcord:send-draft', JSON.stringify({ amount: amountSats.toString() }));
+            } catch {
+              // Storage failing must not block navigation.
+            }
+            onTab('wallet');
+            window.location.hash = '#/send';
+          }}
+        />
+      )}
       {screen === 'vault' && <VaultStatusCard />}
       {screen === 'sentinel' && <SentinelPanel />}
       {screen === 'conscience' && <ConscienceScreen />}
