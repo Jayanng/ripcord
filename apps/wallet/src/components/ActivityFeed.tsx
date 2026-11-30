@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { networkLabel } from '../lib/network-state';
+import { getActiveNetwork, networkLabel } from '../lib/network-state';
 import { readExitRecord } from '../lib/exitRecord';
 import { loadSpendLog } from '../lib/conscience';
 import { vaultRecordKey } from '../context/WalletContext';
@@ -14,17 +14,21 @@ import { readSavedDepositTxid } from '../lib/depositResume';
 import { Skeleton } from './Skeleton';
 import { explorerBase } from './ui';
 
-type ActivityFilter = 'all' | 'transfers' | 'deposits' | 'blocks';
+type ActivityFilter = 'all' | 'onchain' | 'offchain' | 'exit';
 
-/** Bucket an item for the filter tabs (Phase 8, #15). */
+/** Bucket an item for the filter tabs (Phase 8, #15; mockup buckets
+ * 2026-11-30: All, On-chain, Off-chain, Exit. Blocks are on-chain
+ * events, so they sit under On-chain instead of having their own tab. */
 function bucketOf(item: ActivityItem): Exclude<ActivityFilter, 'all'> {
-  if (!('kind' in item)) return 'transfers'; // payment receipt
-  if (item.kind === 'block:new') return 'blocks';
-  if (item.kind === 'tx:deposit' || item.kind === 'tx:faucet') return 'deposits';
+  if (!('kind' in item)) return 'offchain'; // payment receipt
+  if (item.kind === 'tx:exit') return 'exit';
+  if (item.kind === 'block:new') return 'onchain';
+  if (item.kind === 'tx:deposit' || item.kind === 'tx:faucet') return 'onchain';
   if ((item.kind === 'tx:pending' || item.kind === 'tx:committed') && 'type' in item) {
-    return item.type === 'transfer' ? 'transfers' : 'deposits';
+    return item.type === 'transfer' ? 'offchain' : 'onchain';
   }
-  return 'transfers'; // vtxo:spent, vtxo:credited and vault:breach are money movement
+  if (item.kind === 'vault:breach') return 'onchain';
+  return 'offchain'; // vtxo:spent, vtxo:credited and tx:conscience are off-chain money movement
 }
 
 /** Wall-clock timestamp where the item carries one; receipts carry none. */
@@ -119,7 +123,11 @@ export function ActivityFeed() {
       onChainItems.push({
         kind: 'tx:faucet',
         txHash: savedFaucet,
-        amountSats: 50_000_000n,
+        // P0 UX 2026-11-30: this was hardcoded to 50,000,000 sats, the
+        // regtest claim, on both networks. Signet claims are 0.005 BTC.
+        // The amount now derives from the active network, like the
+        // faucet modal's summary card.
+        amountSats: getActiveNetwork() === 'signet' ? 500_000n : 50_000_000n,
         address: identity.l1Address,
         committed: true,
         createdAt: (activeVault?.createdAt ?? Date.now()) - 1000,
@@ -214,7 +222,7 @@ export function ActivityFeed() {
       </div>
       <div className="activity-toolbar" role="search">
         <div className="activity-filter-tabs" role="tablist" aria-label="Activity filter">
-          {([['all', 'All'], ['transfers', 'Transfers'], ['deposits', 'Deposits'], ['blocks', 'Blocks']] as const).map(([id, label]) => (
+          {([['all', 'All'], ['onchain', 'On-chain'], ['offchain', 'Off-chain'], ['exit', 'Exit']] as const).map(([id, label]) => (
             <button
               key={id}
               type="button"
