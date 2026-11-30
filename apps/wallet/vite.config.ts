@@ -55,13 +55,14 @@ const BUILD_ID =
   `v${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 /**
- * Mockup-first entry (2026-11-29), landing at the root (2026-11-30):
+ * Mockup-first entry (2026-11-29), wide landing at the root (2026-11-30):
  * the compiled SPA shell is preserved as dist/app.html ("/app" serves
- * it), and dist/index.html becomes the mobile-first landing page from
- * public/landing-root.html, so "/" shows the landing with an Open app
- * button that takes the user to /app. Vercel serves a matching static
- * file before rewrites, so no rewrite is needed for "/". The full wide
- * landing page stays reachable at /landing/index.html.
+ * it), and dist/index.html becomes a copy of the existing wide landing
+ * page from public/landing/index.html, so "/" shows exactly the same
+ * wide landing page as "/landing", with its Open wallet buttons taking
+ * the user to /app. Vercel serves a matching static file before
+ * rewrites, so no rewrite is needed for "/". The full wide landing page
+ * stays reachable at /landing/index.html.
  *
  * Runs with order: 'pre' on closeBundle so that dist/app.html is generated
  * BEFORE VitePWA runs generateSW (which requires navigateFallback to exist).
@@ -90,14 +91,12 @@ function ripcordHtmlPlugin(): Plugin {
 
         if (fs.existsSync(indexHtml) && fs.existsSync(landingHtml)) {
           // 1. Preserve the compiled wallet SPA shell as dist/app.html
-          // ("/app" serves it). dist/index.html then becomes the
-          // mobile-first landing page, so "/" shows the landing and
-          // its Open app button takes the user to /app.
+          // ("/app" serves it). dist/index.html then becomes a copy of
+          // the wide landing page, so "/" shows exactly the same page
+          // as "/landing" and its Open wallet buttons take the user
+          // to /app.
           fs.copyFileSync(indexHtml, appHtml);
-          const landingRootSrc = resolve(distDir, 'landing-root.html');
-          if (fs.existsSync(landingRootSrc)) {
-            fs.copyFileSync(landingRootSrc, indexHtml);
-          }
+          fs.copyFileSync(landingHtml, indexHtml);
 
           // 2. Inject modulepreload/prefetch for app bundle assets into landing and docs
           try {
@@ -136,19 +135,19 @@ function ripcordHtmlPlugin(): Plugin {
 }
 
 /**
- * Ripcord routing middleware for local dev and preview. The landing page
- * is the root; the wallet phone lives at /app. The full wide landing
+ * Ripcord routing middleware for local dev and preview. The wide landing
+ * page is the root; the wallet phone lives at /app. The same landing
  * page stays at /landing.
  *
  * In dev:
- * - "/" serves the mobile-first landing page (/landing-root.html)
+ * - "/" serves the wide landing page (/landing/index.html)
  * - "/landing" serves the standalone landing page (/landing/index.html)
  * - "/docs" serves the standalone documentation page (/docs/index.html)
  * - "/app" serves the wallet SPA (/index.html)
  *
  * In preview:
- * - "/" serves the mobile-first landing page (/index.html, overwritten
- *   at build time from landing-root.html)
+ * - "/" serves the wide landing page (/index.html, overwritten
+ *   at build time from landing/index.html)
  * - "/landing" serves the standalone landing page (/landing/index.html)
  * - "/docs" serves the standalone documentation page (/docs/index.html)
  * - "/app" serves the wallet SPA (/app.html)
@@ -170,7 +169,7 @@ function ripcordRoutingPlugin(): Plugin {
         }
 
         if (pathname === '/' || pathname === '/index.html') {
-          req.url = '/landing-root.html' + query;
+          req.url = '/landing/index.html' + query;
         } else if (pathname === '/landing' || pathname === '/landing/') {
           req.url = '/landing/index.html' + query;
         } else if (pathname === '/docs' || pathname === '/docs/') {
