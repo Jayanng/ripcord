@@ -11,7 +11,7 @@ import { ExtraScreenView, SettingsScreen, type ExtraScreen } from './screens/All
 import { WalletSkeleton } from './components/Skeleton';
 import { scrollPhoneToTop } from './lib/scroll';
 
-const EXTRA_SCREENS: ExtraScreen[] = ['vtxos', 'vault', 'sentinel', 'conscience', 'search', 'faucet', 'docs', 'more', 'certificate', 'status', 'custody', 'screens', 'activity'];
+const EXTRA_SCREENS: ExtraScreen[] = ['vtxos', 'vault', 'sentinel', 'conscience', 'search', 'faucet', 'more', 'certificate', 'status', 'activity'];
 
 export function App() {
   const wallet = useWallet();
@@ -34,9 +34,10 @@ export function App() {
       if (wallet.bootState === 'checking') return;
 
       const hash = window.location.hash.toLowerCase().replace('#/', '').replace('#', '');
-      // P0 UX 2026-11-30: Docs used to redirect out of the wallet to
-      // /docs here. Docs are in-app now (DocsScreen), so the hash is
-      // routed to the extra screen like every other one.
+      // Docs, custody and the all-screens hub were removed from the
+      // app 2026-11-30 (Johnson's order); a stale #/docs, #/custody or
+      // #/screens hash falls through to the wallet below. The full
+      // docs still live at /docs, linked from the landing page.
 
       // 2. Only AFTER boot completes: if zero vaults -> gate (preserve #/recover in recovery flow)
       if (!wallet.hasVault) {

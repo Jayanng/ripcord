@@ -6,11 +6,9 @@ import { SentinelPanel } from '../components/SentinelPanel';
 import { ConscienceSettings } from '../components/ConscienceSettings';
 import { SearchDrawer } from '../components/SearchDrawer';
 import { FaucetModal } from '../components/FaucetModal';
-import { DocsScreen } from './DocsScreen';
 import { ActivityScreen } from './ActivityScreen';
 import { ExitCertificateCard } from '../components/ExitCertificateCard';
 import { TruthRail } from '../components/TruthRail';
-import { WhatYouDontManage } from '../components/WhatYouDontManage';
 import { loadConscienceSettings, saveConscienceSettings } from '../lib/conscience';
 import type { AppTab } from '../components/TabBar';
 
@@ -21,29 +19,24 @@ export type ExtraScreen =
   | 'conscience'
   | 'search'
   | 'faucet'
-  | 'docs'
   | 'more'
   | 'certificate'
   | 'status'
-  | 'custody'
-  | 'screens'
   | 'activity';
 
-const TITLES: Record<Exclude<ExtraScreen, 'screens'>, { title: string; sub: string }> = {
+const TITLES: Record<ExtraScreen, { title: string; sub: string }> = {
   vtxos: { title: 'VTXO management', sub: 'Every note your vault backs: spendable, locked and spent.' },
   vault: { title: 'Vault status', sub: 'Your 5-of-7 TAURUS vault: identity, funding and L1 anchors.' },
   sentinel: { title: 'Sentinel health', sub: 'Watch-only vault health: score, findings and alerts.' },
   conscience: { title: 'Spend conscience', sub: 'Your own rules for sends. A flagged send is logged, never blocked silently.' },
   search: { title: 'Search', sub: 'Find a transaction, block, VTXO or address on the Tachi chain.' },
   faucet: { title: 'Faucet', sub: 'Request test funds to your L1 settlement address.' },
-  docs: { title: 'Docs', sub: 'Ripcord documentation.' },
   // The old "More" screen is the Settings screen now: the bottom nav
   // Settings tab and the home "More screens" card open the same content.
   more: { title: 'Settings', sub: 'Self-healing, display, vault tools and every screen.' },
   activity: { title: 'Activity', sub: 'Every movement, searchable and exportable.' },
   certificate: { title: 'Exit Readiness Certificate', sub: 'Four checks proving the unilateral exit works.' },
   status: { title: 'Live status', sub: 'Daemon, indexer and watchtower, checked live.' },
-  custody: { title: 'Not your problem', sub: 'What Ripcord removes from custody.' },
 };
 
 function ScreenHead({ title, sub, onBack }: { title: string; sub: string; onBack: () => void }) {
@@ -83,23 +76,6 @@ function FaucetScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-const HUB_ITEMS: Array<{ id: ExtraScreen | AppTab; title: string; desc: string }> = [
-  { id: 'wallet', title: 'Wallet home', desc: 'Balance, actions, VTXOs and exit readiness.' },
-  { id: 'vtxos', title: 'VTXO management', desc: 'Spendable, locked and spent notes.' },
-  { id: 'vault', title: 'Vault status', desc: '5-of-7 quorum, funding and L1 anchors.' },
-  { id: 'sentinel', title: 'Sentinel health', desc: 'Vault health score and findings.' },
-  { id: 'conscience', title: 'Spend conscience', desc: 'Your rules for sends.' },
-  { id: 'search', title: 'Search', desc: 'Find any tx, block, VTXO or address.' },
-  { id: 'faucet', title: 'Faucet', desc: 'Request test funds.' },
-  { id: 'exit', title: 'Exit', desc: 'Refund or unilateral exit to L1.' },
-  { id: 'proofs', title: 'Proofs', desc: 'HAT and RIP evidence for every payment.' },
-  { id: 'activity', title: 'Activity', desc: 'Every movement, searchable and exportable.' },
-  { id: 'settings', title: 'Settings', desc: 'Self-healing, display, vault tools and more.' },
-  { id: 'status', title: 'Live status', desc: 'Daemon, indexer and watchtower, checked live.' },
-  { id: 'custody', title: 'Not your problem', desc: 'What Ripcord removes from custody.' },
-  { id: 'docs', title: 'Docs', desc: 'Ripcord documentation.' },
-];
-
 /**
  * Settings screen (2026-11-30): the old More screen, grouped with
  * section heads and one-line descriptions in the mockup hub style.
@@ -127,15 +103,12 @@ export function SettingsScreen({ onOpen }: { onOpen: (screen: ExtraScreen) => vo
       head: 'Your rules',
       rows: [
         { id: 'conscience', title: 'Spend conscience', desc: 'Your rules for sends.' },
-        { id: 'custody', title: 'Not your problem', desc: 'What Ripcord removes from custody.' },
       ],
     },
     {
       head: 'Tools',
       rows: [
         { id: 'faucet', title: 'Faucet', desc: 'Request test funds.' },
-        { id: 'docs', title: 'Docs', desc: 'Ripcord documentation.' },
-        { id: 'screens', title: 'Review all screens', desc: 'Every Ripcord screen in one place.' },
       ],
     },
   ];
@@ -221,33 +194,6 @@ export function ExtraScreenView({
   onOpen: (screen: ExtraScreen) => void;
   onTab: (tab: AppTab) => void;
 }) {
-  if (screen === 'screens') {
-    return (
-      <div>
-        <ScreenHead title="All screens" sub="Every Ripcord screen in one place. Tap one to open it." onBack={onBack} />
-        <div className="rc-hub-grid">
-          {HUB_ITEMS.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              className="rc-hub-item"
-              onClick={() => {
-                if (item.id === 'wallet' || item.id === 'exit' || item.id === 'proofs' || item.id === 'settings') {
-                  onTab(item.id);
-                } else {
-                  onOpen(item.id as ExtraScreen);
-                }
-              }}
-            >
-              <strong>{item.title}</strong>
-              <span>{item.desc}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   // Activity carries its own screen head, so it renders directly,
   // without the generic ScreenHead above it.
   if (screen === 'activity') {
@@ -289,8 +235,6 @@ export function ExtraScreenView({
       {screen === 'more' && <SettingsScreen onOpen={onOpen} />}
       {screen === 'certificate' && <ExitCertificateCard />}
       {screen === 'status' && <TruthRail />}
-      {screen === 'custody' && <WhatYouDontManage />}
-      {screen === 'docs' && <DocsScreen />}
     </div>
   );
 }
