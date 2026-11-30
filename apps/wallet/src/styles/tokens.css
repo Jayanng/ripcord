@@ -797,8 +797,8 @@ h3 {
   transform: translateX(-50%);
   width: min(100%, 480px);
   display: grid;
-  /* 3 tabs since Wallet left the nav (was 4); equal-width targets */
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 4 tabs since Docs moved to the landing (was 5); equal-width targets */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.94);
