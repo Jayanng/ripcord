@@ -3282,7 +3282,7 @@ html { overscroll-behavior-y: contain; }
 .rc-account { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; min-width: 0; }
 .rc-avatar-img {
   width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
-  display: block;
+  display: block; background: #FFFFFF;
 }
 .rc-account-name { display: block; font-size: 14.5px; font-weight: 600; color: #121314; line-height: 1.25; }
 .rc-account-addr { display: block; font-family: var(--font-mono); font-size: 11.5px; color: #848C96; line-height: 1.3; }
@@ -3528,11 +3528,38 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .auth-header { text-align: left; }
 .auth-header h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
 .auth-subtext { font-size: 15px; line-height: 1.45; color: #5D6066; }
+/* ---- Unlock screen (2026-11-30 redesign): left-aligned like the rest
+   of the app, one clear hierarchy, the locked wallet named above the
+   field, a live word count, one full-width strong orange primary, and
+   the two recovery actions as calm separated rows. The old centred
+   layout, the blank unlabelled box, and the pale centred pill are gone.
+   No inline sizes here: the button is 50px via the .test-pull override. */
+.unlock-screen h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; margin: 0; color: #121314; }
+.unlock-screen .auth-subtext { text-align: left; margin: 0; }
+.unlock-vault { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: 13.5px; color: #5D6066; }
+.unlock-vault-name { font-weight: 600; color: #121314; }
+.unlock-vault-addr { font-family: var(--font-mono); font-size: 12.5px; }
+.unlock-field { display: grid; gap: 8px; }
+.unlock-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.unlock-field-head label { font-size: 13.5px; font-weight: 600; color: #121314; }
+.unlock-count { font-size: 12.5px; color: #5D6066; white-space: nowrap; }
+.unlock-count.done { color: #177245; font-weight: 600; }
+.unlock-textarea { width: 100%; min-height: 88px; resize: none; border: 1px solid #E4E6E8; border-radius: 20px; padding: 14px 16px; background: #FFFFFF; font-family: var(--font-mono); font-size: 14px; line-height: 1.6; color: #121314; outline: none; }
+.unlock-textarea:focus { border-color: #FA4B00; box-shadow: 0 0 0 3px rgba(250, 75, 0, 0.12); }
+.unlock-textarea:disabled { background: #F5F5F5; color: #5D6066; }
+.unlock-hint { margin: 0; font-size: 13px; line-height: 1.45; color: #5D6066; }
+.unlock-screen .test-pull { width: 100%; }
+.unlock-screen .inline-error { margin: 0; }
+.unlock-note { margin: 0; font-size: 13.5px; line-height: 1.45; color: #5D6066; }
+.unlock-links { display: grid; border-top: 1px solid #E4E6E8; }
+.unlock-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 12px 0; border-bottom: 1px solid #E4E6E8; font-size: 13.5px; color: #5D6066; }
+.unlock-row .link-action { white-space: nowrap; }
+.unlock-startover { color: #5D6066; }
 .subnav { display: flex; gap: 8px; padding: 4px; background: #F5F5F5; border-radius: 999px; margin: 0; width: 100%; }
 .subnav-btn { flex: 1 1 0; min-width: 0; border: 0; border-radius: 999px; padding: 10px 6px; background: transparent; font-size: 13.5px; font-weight: 600; color: #5D6066; font-family: var(--font-sans); cursor: pointer; white-space: nowrap; }
 /* Mockup tabs: selected is white with a soft shadow, never a black pill. */
 .subnav-btn.active { background: #FFFFFF; color: #121314; box-shadow: 0 1px 4px rgba(18, 19, 20, 0.12); }
-.rc-logo-img { width: 64px; height: 64px; border-radius: 15px; display: block; margin-bottom: 20px; }
+.rc-logo-img { width: 64px; height: 64px; border-radius: 15px; display: block; margin-bottom: 20px; background: #FFFFFF; }
 .rc-headline { font-size: 27px; line-height: 1.22; font-weight: 600; letter-spacing: -0.02em; color: #121314; }
 .mnemonic-chip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mnemonic-chip { border: 1px solid #E4E6E8; border-radius: 12px; padding: 10px 8px; background: #FFFFFF; font-size: 13.5px; }

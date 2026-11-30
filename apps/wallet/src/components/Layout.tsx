@@ -27,11 +27,14 @@ export function Layout({
 }) {
   const wallet = useWallet();
   const showNav = navVisible ?? wallet.hasVault;
+  // Locked: vault records exist but the in-memory keys are gone. The
+  // header must not say "No wallet yet" and must not offer search.
+  const locked = wallet.hasVault && !wallet.identity;
 
   return (
     <div className="rc-stage">
       <div className="rc-phone">
-        <Header active={tab} onChange={onTabChange} navVisible={showNav} onSearch={onSearch} />
+        <Header active={tab} onChange={onTabChange} navVisible={showNav} onSearch={onSearch} locked={locked} />
         <main id="main" className="rc-scroll">
           {children}
         </main>

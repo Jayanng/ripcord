@@ -3,18 +3,32 @@ import { networkOf } from '@ripcord/core';
 import { useWallet } from '../context/WalletContext';
 import { identityForVault } from '../context/WalletContext';
 import { wipeAllAppData } from '../lib/selfHeal';
+import { truncate } from '../components/ui';
 
 /**
  * Lock screen shown when stored vault records exist but the in-memory keys
  * are gone (fresh page load / browser restart). Keys are NEVER persisted -
  * by design - so the user re-enters their 12-word recovery phrase to
  * re-derive the identity and reload balances, VTXOs, and proofs.
+ *
+ * Design (2026-11-30): left-aligned like the rest of the app, one clear
+ * hierarchy, the locked wallet named above the field, a live word count,
+ * and one full-width strong orange primary. The old centred layout, the
+ * blank unlabelled box, and the pale centred pill are gone.
  */
 export function UnlockScreen({ onRecover }: { onRecover?: () => void }) {
   const wallet = useWallet();
   const [mnemonic, setMnemonic] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // Which wallet is locked: the stored vault's own user address, not the
+  // header identity (there is none while locked). Never hardcoded.
+  const lockedVault = wallet.activeVault ?? wallet.vaults[0] ?? null;
+  const lockedAddress = lockedVault?.userKeyDescriptor.address ?? '';
+  const lockedNetwork = lockedVault ? networkOf(lockedVault) : 'regtest';
+  const lockedNetLabel = lockedNetwork === 'signet' ? 'Signet' : 'Regtest';
+  const wordCount = mnemonic.trim().split(/\s+/).filter(Boolean).length;
 
   const lostKeys = async () => {
     const confirmed = window.confirm(
@@ -32,6 +46,12 @@ export function UnlockScreen({ onRecover }: { onRecover?: () => void }) {
   };
 
   const unlock = async () => {
+    // Validation on tap: the button stays enabled so the user gets an
+    // answer instead of a dead control, and the error names the fix.
+    if (wordCount < 12) {
+      setError('Enter all 12 words of your recovery phrase first.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -67,42 +87,68 @@ export function UnlockScreen({ onRecover }: { onRecover?: () => void }) {
   };
 
   return (
-    <div className="setup-gate auth-container" role="dialog" aria-label="Unlock wallet">
-      <div className="auth-header">
-        <p className="eyebrow">Locked</p>
-        <h2>Welcome back</h2>
-        <p className="auth-subtext">
-          Your vault records are stored on this device, but your keys are never stored — they were cleared when the page closed.
-          Enter your 12-word recovery phrase to unlock your wallet and reload balances, VTXOs, and proofs.
+    <div className="setup-gate auth-container unlock-screen">
+      <p className="eyebrow">Locked</p>
+      <h2>Welcome back</h2>
+      {lockedVault && lockedAddress && (
+        <p className="unlock-vault">
+          <span className="unlock-vault-name">Main Vault</span>
+          <span aria-hidden="true">·</span>
+          <span className="unlock-vault-addr">{truncate(lockedAddress, 6, 4)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{lockedNetLabel}</span>
+          {wallet.vaults.length > 1 && (
+            <span>· Vault 1 of {wallet.vaults.length}</span>
+          )}
         </p>
+      )}
+      <p className="auth-subtext">
+        Your vault records are stored on this device, but your keys are never stored — they were cleared when the page closed.
+        Enter your 12-word recovery phrase to unlock your wallet and reload balances, VTXOs, and proofs.
+      </p>
+      <div className="unlock-field">
+        <div className="unlock-field-head">
+          <label htmlFor="unlock-phrase">12-word recovery phrase</label>
+          <span className={wordCount >= 12 ? 'unlock-count done' : 'unlock-count'} aria-live="polite">
+            {wordCount} of 12 words
+          </span>
+        </div>
         <textarea
-          className="mono-input"
+          id="unlock-phrase"
+          className="unlock-textarea"
           value={mnemonic}
           onChange={e => setMnemonic(e.target.value)}
-          placeholder="12-word recovery phrase"
+          placeholder="Enter your 12 words, separated by spaces"
           rows={3}
           disabled={busy}
-          style={{ width: '100%', marginTop: '16px', minHeight: 44 }}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
           aria-label="Recovery phrase"
+          aria-describedby="unlock-phrase-hint"
         />
-        {error && <p className="field-error" role="alert">{error}</p>}
-        <div style={{ marginTop: '16px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="test-pull balance-fund-cta"
-            onClick={() => void unlock()}
-            disabled={busy || mnemonic.trim().split(/\s+/).filter(Boolean).length < 12}
-            style={{ minHeight: 44, minWidth: 44 }}
-          >
-            {busy ? 'Unlocking…' : 'Unlock wallet'}
-          </button>
-        </div>
-        <span className="balance-friendly-helper" style={{ display: 'block', marginTop: '10px', fontSize: '12px' }}>
-          Keys are never written anywhere. Unlocking restores them from your phrase.
-        </span>
+        <p className="unlock-hint" id="unlock-phrase-hint">
+          {wordCount >= 12
+            ? 'All 12 words entered — tap Unlock wallet.'
+            : 'Enter all 12 words to unlock.'}
+        </p>
+      </div>
+      {error && <p className="inline-error" role="alert">{error}</p>}
+      <button
+        type="button"
+        className="test-pull unlock-primary"
+        onClick={() => void unlock()}
+        disabled={busy}
+      >
+        {busy ? 'Unlocking…' : 'Unlock wallet'}
+      </button>
+      <p className="unlock-note">
+        Keys are never written anywhere. Unlocking restores them from your phrase.
+      </p>
+      <div className="unlock-links">
         {onRecover && (
-          <div style={{ marginTop: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '12px', opacity: 0.65 }}>Locked out with a different phrase?</span>
+          <div className="unlock-row">
+            <span>Locked out with a different phrase?</span>
             <button
               type="button"
               className="link-action"
@@ -113,14 +159,13 @@ export function UnlockScreen({ onRecover }: { onRecover?: () => void }) {
             </button>
           </div>
         )}
-        <div style={{ marginTop: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-          <span style={{ fontSize: '12px', opacity: 0.65 }}>Phrase gone?</span>
+        <div className="unlock-row">
+          <span>Phrase gone?</span>
           <button
             type="button"
-            className="secondary-action-compact"
+            className="link-action unlock-startover"
             onClick={() => void lostKeys()}
             disabled={busy}
-            style={{ minHeight: 44, minWidth: 44 }}
           >
             Start over on this device
           </button>
