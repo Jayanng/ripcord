@@ -56,6 +56,11 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
   const [challengeInput, setChallengeInput] = useState<string[]>(['', '', '']);
   const challengePassed = challenge.length > 0 && challenge.every((entry, i) =>
     challengeInput[i].trim().toLowerCase() === entry.answer.toLowerCase());
+  // P0 UX 2026-11-30: passing the challenge used to teleport straight to
+  // the vault screen, so the "Backup verified" note and the Create button
+  // on this screen could never be seen. The user now stays here on pass
+  // and taps the primary to continue; only that tap moves to the vault.
+  const [challengeConfirmed, setChallengeConfirmed] = useState(false);
   const [faucet, setFaucet] = useState(false);
   const [flow, setFlow] = useState<FlowState>('ready');
   // One screen per create step (2026-11-29 fit fix): the old form stacked
@@ -328,8 +333,10 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
   const setupDone = wallet.identity ? 4 : backupConfirmed ? 3 : 1;
   // No explicit step: the phrase screen is the first thing a new user
   // sees once a phrase exists. Step 3 (check your words) is reached only
-  // through the Step 2 ready screen, never by skipping ahead.
-  const derivedStep = backupConfirmed ? 'vault' : 'write';
+  // through the Step 2 ready screen, never by skipping ahead. The vault
+  // step waits for the user's tap on the challenge screen, never for the
+  // challenge merely passing (see challengeConfirmed above).
+  const derivedStep = challengeConfirmed ? 'vault' : 'write';
   const view = stepView === 'challenge' && backupConfirmed ? 'vault' : stepView ?? derivedStep;
   const fundingActive = Boolean(busy || pendingFaucetTxid || isDepositBroadcast || flow !== 'ready');
 
@@ -352,6 +359,17 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
       }}
     />
   ) : null;
+
+  // P0 UX 2026-11-30: leaving Create for Recover used to silently
+  // discard the phrase the user just wrote down (the tab switch
+  // unmounts this screen). Confirm first while a phrase exists.
+  const leaveForRecover = () => {
+    if (!onRecover) return;
+    if (mnemonic && !window.confirm(
+      'You wrote down a recovery phrase for this wallet. Leaving now discards it, and a discarded phrase cannot be recovered. Continue to Recover wallet?',
+    )) return;
+    onRecover();
+  };
 
   // ---- Identity exists: funding. Two screens, not one long stack:
   // the ready card with its actions, and the funding progress on its
@@ -516,7 +534,7 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
               </button>
             )}
             {onRecover && (
-              <button type="button" className="link-action" onClick={onRecover}>Recover wallet →</button>
+              <button type="button" className="link-action" onClick={leaveForRecover}>Recover wallet →</button>
             )}
           </div>
         </div>
@@ -547,7 +565,7 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
       {onRecover && (
         <p className="setup-fresh" style={{ textAlign: 'center' }}>
           Already have a phrase?{' '}
-          <button type="button" className="link-action" onClick={onRecover}>Recover wallet →</button>
+          <button type="button" className="link-action" onClick={leaveForRecover}>Recover wallet →</button>
         </p>
       )}
     </section>;
@@ -606,7 +624,16 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
         <h2>Create a wallet</h2>
         <p>Step 3 of 4. Confirm the backup: fill in the missing words to prove you wrote the phrase down.</p>
       </div>
-      <form onSubmit={e => { e.preventDefault(); void create(); }}>
+      <form onSubmit={e => {
+        e.preventDefault();
+        if (!challengePassed) return;
+        if (!challengeConfirmed) {
+          setChallengeConfirmed(true);
+          scrollPhoneToTop();
+          return;
+        }
+        void create();
+      }}>
         {challenge.length > 0 && (
           <div className="backup-challenge" aria-label="Backup verification">
             <p className="address-label">Backup check: confirm you wrote the phrase down</p>
@@ -641,7 +668,9 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
               ? 'Deriving and reading quorum…'
               : challenge.length > 0 && !challengePassed
                 ? 'Verify the backup check above to continue'
-                : 'Create identity and vault'}
+                : challengePassed && !challengeConfirmed
+                  ? 'Backup verified — Continue'
+                  : 'Create identity and vault'}
           </button>
           <button type="button" className="link-action setup-back-link" onClick={() => { setStepView('confirm'); scrollPhoneToTop(); }}>
             ← Back to your words

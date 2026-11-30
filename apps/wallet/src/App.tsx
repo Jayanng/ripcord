@@ -35,10 +35,9 @@ export function App() {
       if (wallet.bootState === 'checking') return;
 
       const hash = window.location.hash.toLowerCase().replace('#/', '').replace('#', '');
-      if (hash === 'docs' || hash.startsWith('docs')) {
-        window.location.href = '/docs';
-        return;
-      }
+      // P0 UX 2026-11-30: Docs used to redirect out of the wallet to
+      // /docs here. Docs are in-app now (DocsScreen), so the hash is
+      // routed to the extra screen like every other one.
 
       // 2. Only AFTER boot completes: if zero vaults -> gate (preserve #/recover in recovery flow)
       if (!wallet.hasVault) {
@@ -129,13 +128,26 @@ export function App() {
   // reloaded / browser restarted). Show the lock screen instead of a
   // zero-balance wallet; unlocking re-derives the identity.
   const locked = wallet.hasVault && !wallet.identity;
+  // P0 UX 2026-11-30: Unlock had no route to recovery, so a locked user
+  // with the wrong phrase had nowhere to go. The Recover link opens the
+  // recovery flow straight past the intro.
+  const [unlockRecover, setUnlockRecover] = useState(false);
 
   return (
     <Layout tab={tab} onTabChange={handleTabChange} navVisible={navVisible && !locked} onSearch={() => openExtra('search')}>
       {isBooting ? (
         <WalletSkeleton />
       ) : locked ? (
-        <UnlockScreen />
+        unlockRecover ? (
+          <SetupGate
+            initialTab="recover"
+            skipIntro
+            onBackToUnlock={() => setUnlockRecover(false)}
+            onEnterWallet={() => { setUnlockRecover(false); handleTabChange('wallet'); }}
+          />
+        ) : (
+          <UnlockScreen onRecover={() => setUnlockRecover(true)} />
+        )
       ) : navVisible ? (
         extra ? (
           <ExtraScreenView screen={extra} onBack={closeExtra} onOpen={openExtra} onTab={handleTabChange} />

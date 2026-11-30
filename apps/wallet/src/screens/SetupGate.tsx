@@ -16,7 +16,7 @@ export type SetupTab = 'create' | 'recover';
  * behind "Create a new vault"; recovery lives behind "Recover from
  * mnemonic". Nothing about the create / recover logic changed.
  */
-export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab; onEnterWallet?: () => void }) {
+export function SetupGate({ initialTab, skipIntro, onBackToUnlock, onEnterWallet }: { initialTab?: SetupTab; skipIntro?: boolean; onBackToUnlock?: () => void; onEnterWallet?: () => void }) {
   const wallet = useWallet();
   const [tab, setTab] = useState<SetupTab>(() => {
     if (initialTab) return initialTab;
@@ -31,7 +31,10 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
   // then the three checks on their own screen. The checks card alone is
   // 253px, and stacking it on the intro pushed the intro 128px past one
   // phone height. Nothing was shrunk; the checks just moved.
-  const [step, setStep] = useState<'intro' | 'why' | 'flow'>(() => (wallet.identity ? 'flow' : 'intro'));
+  // skipIntro (P0 UX 2026-11-30): the locked-wallet Recover route opens
+  // SetupGate straight at the recovery flow, never at the intro, because
+  // a locked user already has a wallet and needs recovery, not marketing.
+  const [step, setStep] = useState<'intro' | 'why' | 'flow'>(() => (skipIntro || wallet.identity ? 'flow' : 'intro'));
 
   useEffect(() => {
     const handleHash = () => {
@@ -143,6 +146,14 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
   }
 
   return <div className="setup-gate auth-container">
+    {onBackToUnlock && (
+      <div style={{ marginBottom: '12px' }}>
+        <button type="button" className="link-action setup-back-link" onClick={onBackToUnlock}>
+          ← Back to unlock
+        </button>
+      </div>
+    )}
+    {!onBackToUnlock && (
     <div className="subnav" role="tablist" aria-label="Setup mode">
       <button
         type="button"
@@ -163,15 +174,18 @@ export function SetupGate({ initialTab, onEnterWallet }: { initialTab?: SetupTab
         Recover wallet
       </button>
     </div>
+    )}
     <div className="setup-pane">
       <div className="setup-subpage">
-        <RecoveryScreen />
+        <RecoveryScreen onBack={onBackToUnlock ?? (() => selectTab('create'))} />
+        {!onBackToUnlock && (
         <div className="setup-switch-banner">
           <span>Need to generate a fresh sovereign identity?</span>
           <button type="button" className="link-action" onClick={() => selectTab('create')}>
             ← Create new wallet
           </button>
         </div>
+        )}
         {startFreshRow}
       </div>
     </div>

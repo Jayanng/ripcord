@@ -17,7 +17,7 @@ const LABELS = [
   'Reconnect the WSS indexer and restore public receipts',
 ];
 
-export function RecoveryScreen() {
+export function RecoveryScreen({ onBack }: { onBack?: () => void }) {
   const wallet = useWallet();
   // Same step 0 as creation: the network is chosen BEFORE keys are derived.
   const [network, setNetwork] = useState<TachiNetwork | null>(null);
@@ -92,7 +92,10 @@ export function RecoveryScreen() {
     } finally { setBusy(false); }
   };
 
-  if (!network) return <NetworkSelect onChoose={(n) => { wallet.setNetwork(n); setNetwork(n); }} />;
+  // P0 UX 2026-11-30: the network screen was a dead end here (no
+  // onBack, so NetworkSelect rendered no Back button). Create passes
+  // one; recovery now does too.
+  if (!network) return <NetworkSelect onChoose={(n) => { wallet.setNetwork(n); setNetwork(n); }} onBack={onBack} />;
 
   const started = busy || states.some(s => s !== 'pending');
 

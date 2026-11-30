@@ -10,7 +10,7 @@ import { wipeAllAppData } from '../lib/selfHeal';
  * by design - so the user re-enters their 12-word recovery phrase to
  * re-derive the identity and reload balances, VTXOs, and proofs.
  */
-export function UnlockScreen() {
+export function UnlockScreen({ onRecover }: { onRecover?: () => void }) {
   const wallet = useWallet();
   const [mnemonic, setMnemonic] = useState('');
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,7 @@ export function UnlockScreen() {
     const confirmed = window.confirm(
       'Start over on this device?\n\n' +
       'This forgets the vault records stored here. Funds in a wallet whose 12-word phrase is truly lost cannot be recovered by anyone.\n\n' +
-      'If you still have your phrase somewhere, cancel and enter it instead - or use "Recover wallet" after resetting.',
+      'If you still have your phrase somewhere, cancel and enter it instead - or use "Recover wallet" below.',
     );
     if (!confirmed) return;
     setBusy(true);
@@ -51,7 +51,11 @@ export function UnlockScreen() {
         }
       }
       if (vaults.length > 0 && !matched) {
-        setError('This phrase does not match the wallet stored on this device. Check each word, or use "Recover wallet" on the previous screen.');
+        // P0 UX 2026-11-30: the old copy pointed at "Recover wallet" on
+        // "the previous screen", but Unlock renders instead of SetupGate,
+        // so there was no previous screen and no Recover link. The link
+        // below is the route the error names.
+        setError('This phrase does not match the wallet stored on this device. Check each word, or use "Recover wallet" below.');
         return;
       }
       wallet.setIdentity(matched ?? deriveIdentity(trimmed, networkOf(wallet.vaults[0]), 0));
@@ -96,6 +100,19 @@ export function UnlockScreen() {
         <span className="balance-friendly-helper" style={{ display: 'block', marginTop: '10px', fontSize: '12px' }}>
           Keys are never written anywhere. Unlocking restores them from your phrase.
         </span>
+        {onRecover && (
+          <div style={{ marginTop: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+            <span style={{ fontSize: '12px', opacity: 0.65 }}>Locked out with a different phrase?</span>
+            <button
+              type="button"
+              className="link-action"
+              onClick={onRecover}
+              disabled={busy}
+            >
+              Recover wallet →
+            </button>
+          </div>
+        )}
         <div style={{ marginTop: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
           <span style={{ fontSize: '12px', opacity: 0.65 }}>Phrase gone?</span>
           <button
