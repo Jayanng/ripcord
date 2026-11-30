@@ -3,7 +3,7 @@ import { networkOf } from '@ripcord/core';
 import { useWallet } from '../context/WalletContext';
 import { identityForVault } from '../context/WalletContext';
 import { wipeAllAppData } from '../lib/selfHeal';
-import { truncate } from '../components/ui';
+import { truncate, Icon } from '../components/ui';
 
 /**
  * Lock screen shown when stored vault records exist but the in-memory keys
@@ -11,10 +11,14 @@ import { truncate } from '../components/ui';
  * by design - so the user re-enters their 12-word recovery phrase to
  * re-derive the identity and reload balances, VTXOs, and proofs.
  *
- * Design (2026-11-30): left-aligned like the rest of the app, one clear
- * hierarchy, the locked wallet named above the field, a live word count,
- * and one full-width strong orange primary. The old centred layout, the
- * blank unlabelled box, and the pale centred pill are gone.
+ * Design (2026-11-30, no-scroll rework): left-aligned like the rest of
+ * the app, one clear hierarchy, the locked wallet named above the field,
+ * a live word count, and one full-width strong orange primary. The whole
+ * screen fits in one viewport with no scrolling, even at 360x640: the
+ * paragraph and the note below the button said the same thing twice, so
+ * they are merged into one short line, the field is two lines tall, the
+ * gaps are 12px, and the recovery rows are compact. The old centred
+ * layout, the blank unlabelled box, and the pale centred pill are gone.
  */
 export function UnlockScreen({ onRecover }: { onRecover?: () => void }) {
   const wallet = useWallet();
@@ -88,7 +92,10 @@ export function UnlockScreen({ onRecover }: { onRecover?: () => void }) {
 
   return (
     <div className="setup-gate auth-container unlock-screen">
-      <p className="eyebrow">Locked</p>
+      <p className="eyebrow unlock-eyebrow">
+        <Icon name="shield" style={{ width: 14, height: 14 }} />
+        Locked
+      </p>
       <h2>Welcome back</h2>
       {lockedVault && lockedAddress && (
         <p className="unlock-vault">
@@ -103,8 +110,7 @@ export function UnlockScreen({ onRecover }: { onRecover?: () => void }) {
         </p>
       )}
       <p className="auth-subtext">
-        Your vault records are stored on this device, but your keys are never stored — they were cleared when the page closed.
-        Enter your 12-word recovery phrase to unlock your wallet and reload balances, VTXOs, and proofs.
+        Keys are never stored. Enter your 12 words to unlock.
       </p>
       <div className="unlock-field">
         <div className="unlock-field-head">
@@ -119,7 +125,7 @@ export function UnlockScreen({ onRecover }: { onRecover?: () => void }) {
           value={mnemonic}
           onChange={e => setMnemonic(e.target.value)}
           placeholder="Enter your 12 words, separated by spaces"
-          rows={3}
+          rows={2}
           disabled={busy}
           spellCheck={false}
           autoCapitalize="off"
@@ -142,9 +148,6 @@ export function UnlockScreen({ onRecover }: { onRecover?: () => void }) {
       >
         {busy ? 'Unlocking…' : 'Unlock wallet'}
       </button>
-      <p className="unlock-note">
-        Keys are never written anywhere. Unlocking restores them from your phrase.
-      </p>
       <div className="unlock-links">
         {onRecover && (
           <div className="unlock-row">
