@@ -20,13 +20,26 @@ export function VtxoManagementCard({ onFund: _onFund }: VtxoManagementCardProps 
   const [filter, setFilter] = useState<VtxoFilter>('spendable');
   const [selectedVtxo, setSelectedVtxo] = useState<VtxoRecordItem | null>(null);
 
+  // Exit honesty 2026-11-30: after an exit settles, the daemon still lists
+  // the vault's notes as unspent, but their backing was swept to L1, so they
+  // are void, not spendable. useBalance already zeroes them; this list read
+  // liveVtxos directly and kept counting them Spendable after Johnson's exit
+  // (tx 926f087a0646323626b8612e26d7fed92db92b6ac714a783ed66179df0122a03).
+  // Void notes stay as public history under their own group, never as
+  // Spendable, and Send is already safe: it reads useBalance, which is 0.
+  const exited = exitReadiness?.status === 'spent';
+  const voidVtxos = useMemo(() => {
+    return exited ? liveVtxos.filter(v => !v.spent) : [];
+  }, [exited, liveVtxos]);
+
   // Spendable: live and not locked
   const spendableVtxos = useMemo(() => {
-    return liveVtxos.filter(v => !v.spent && !v.locked);
-  }, [liveVtxos]);
+    return exited ? [] : liveVtxos.filter(v => !v.spent && !v.locked);
+  }, [exited, liveVtxos]);
 
   // Locked: cooperative escrow
   const lockedItems = useMemo(() => {
+    if (exited) return [];
     // Merge locked from liveVtxos and lockedVtxos without duplicates
     const map = new Map<string, VtxoRecordItem>();
     for (const v of lockedVtxos) map.set(v.id, v);
@@ -34,7 +47,7 @@ export function VtxoManagementCard({ onFund: _onFund }: VtxoManagementCardProps 
       if (v.locked && !v.spent) map.set(v.id, v);
     }
     return Array.from(map.values());
-  }, [liveVtxos, lockedVtxos]);
+  }, [exited, liveVtxos, lockedVtxos]);
 
   // Spent
   const spentItems = useMemo(() => {
@@ -47,8 +60,9 @@ export function VtxoManagementCard({ onFund: _onFund }: VtxoManagementCardProps 
     for (const v of spendableVtxos) map.set(v.id, v);
     for (const v of lockedItems) map.set(v.id, v);
     for (const v of spentItems) map.set(v.id, v);
+    for (const v of voidVtxos) map.set(v.id, v);
     return Array.from(map.values());
-  }, [spendableVtxos, lockedItems, spentItems]);
+  }, [spendableVtxos, lockedItems, spentItems, voidVtxos]);
 
   const totalCount = allVtxos.length;
   const spendableCount = spendableVtxos.length;
@@ -178,6 +192,29 @@ export function VtxoManagementCard({ onFund: _onFund }: VtxoManagementCardProps 
                         ))}
                       </div>
                     )}
+                  </section>
+                )}
+
+                {/* Void after exit Group */}
+                {exited && voidVtxos.length > 0 && (filter === 'all' || filter === 'spendable') && (
+                  <section className="vtxo-group" aria-labelledby="group-void-title">
+                    <div className="vtxo-group-header">
+                      <h3 id="group-void-title">
+                        Void after exit <span className="vtxo-group-count">({voidVtxos.length})</span>
+                      </h3>
+                      <small>Backing swept to your L1 settlement address; not spendable</small>
+                    </div>
+                    <div className="vtxo-list">
+                      {voidVtxos.map(v => (
+                        <VtxoRow
+                          key={v.id}
+                          vtxo={v}
+                          provenance={provenanceMap.get(v.id)!}
+                          onSelect={setSelectedVtxo}
+                          voided
+                        />
+                      ))}
+                    </div>
                   </section>
                 )}
 

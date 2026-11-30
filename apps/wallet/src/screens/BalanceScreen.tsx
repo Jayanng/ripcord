@@ -107,7 +107,15 @@ export function BalanceScreen({
     ? [identity.xOnly.toLowerCase(), identity.userKeyDescriptor.publicKey.toLowerCase()]
     : [];
   const recentItems: ActivityItem[] = [...activity, ...receipts].slice(0, 3);
+  // Exit honesty 2026-11-30: after an exit settles, the daemon still lists
+  // the vault's notes as unspent, but their backing was swept to L1, so they
+  // are void, not spendable. useBalance already zeroes them; the home list
+  // read liveVtxos directly and kept showing "1 live · Spendable" after
+  // Johnson's exit (tx 926f087a0646323626b8612e26d7fed92db92b6ac714a783ed66179df0122a03).
+  // The rows stay as public history, labelled Void, and the live count is 0.
+  const exited = exitReadiness?.status === 'spent';
   const vtxos = liveVtxos.filter(v => !v.spent).slice(0, 3);
+  const liveCount = exited ? 0 : liveVtxos.filter(v => !v.spent).length;
 
   return (
     <div className="balance-home">
@@ -197,8 +205,14 @@ export function BalanceScreen({
         <div className="rc-card" aria-label="VTXOs">
           <div className="rc-card-head">
             <h3>Your VTXOs</h3>
-            <span>{liveVtxos.filter(v => !v.spent).length} live</span>
+            <span>{liveCount} live</span>
           </div>
+          {exited && (
+            <p className="flow-note" role="status">
+              Vault exited to Bitcoin L1. These VTXOs are void: their backing was swept to your
+              L1 settlement address, so they are not spendable. The rows stay as public history.
+            </p>
+          )}
           {vtxos.length === 0 ? (
             <p className="rc-card-sub">No spendable VTXOs yet. Fund your wallet and your first VTXO is minted.</p>
           ) : (
@@ -207,10 +221,12 @@ export function BalanceScreen({
                 <span className="rc-row-icon" aria-hidden="true">₿</span>
                 <div>
                   <strong>{formatSats(v.amountSats)}</strong>
-                  <small>{truncate(v.id, 10, 6)} · {v.locked ? 'Locked' : 'Spendable'}</small>
+                  <small>{truncate(v.id, 10, 6)} · {exited ? 'Void after exit' : v.locked ? 'Locked' : 'Spendable'}</small>
                 </div>
                 <span className="rc-badges">
-                  {v.locked ? (
+                  {exited ? (
+                    <span className="rc-badge-warn">Void</span>
+                  ) : v.locked ? (
                     <span className="rc-badge-warn">Locked</span>
                   ) : (
                     <span className="rc-badge-rip">Spendable</span>

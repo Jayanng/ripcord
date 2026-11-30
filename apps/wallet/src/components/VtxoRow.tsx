@@ -6,18 +6,23 @@ export interface VtxoRowProps {
   vtxo: VtxoRecordItem;
   provenance: VtxoProvenance;
   onSelect: (vtxo: VtxoRecordItem) => void;
+  /** True when the vault has exited: the note's backing was swept to L1, so
+   * it is void, never Spendable, even though the daemon still lists it. */
+  voided?: boolean;
 }
 
-export function VtxoRow({ vtxo, provenance, onSelect }: VtxoRowProps) {
+export function VtxoRow({ vtxo, provenance, onSelect, voided }: VtxoRowProps) {
   const [copied, setCopied] = useState(false);
 
-  const stateLabel = vtxo.spent
+  const stateLabel = voided
+    ? 'Void'
+    : vtxo.spent
     ? 'Spent'
     : vtxo.locked
     ? 'Locked'
     : 'Spendable';
 
-  const stateClass = vtxo.spent
+  const stateClass = voided || vtxo.spent
     ? 'chip-spent'
     : vtxo.locked
     ? 'chip-locked'
@@ -38,7 +43,7 @@ export function VtxoRow({ vtxo, provenance, onSelect }: VtxoRowProps) {
     <div
       role="button"
       tabIndex={0}
-      className={`vtxo-row ${vtxo.spent ? 'spent' : vtxo.locked ? 'locked' : 'spendable'}`}
+      className={`vtxo-row ${voided || vtxo.spent ? 'spent' : vtxo.locked ? 'locked' : 'spendable'}`}
       onClick={() => onSelect(vtxo)}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {

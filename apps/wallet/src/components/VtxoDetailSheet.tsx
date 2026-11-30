@@ -13,7 +13,7 @@ export interface VtxoDetailSheetProps {
 export function VtxoDetailSheet({ vtxo, onClose }: VtxoDetailSheetProps) {
   const panel = useRef<HTMLElement>(null);
   const close = useRef<HTMLButtonElement>(null);
-  const { daemonUrl, vaults, receipts, liveVtxos, spentVtxos, lockedVtxos, identity } = useWallet();
+  const { daemonUrl, vaults, receipts, liveVtxos, spentVtxos, lockedVtxos, identity, exitReadiness } = useWallet();
 
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [enrichedVtxo, setEnrichedVtxo] = useState<VtxoRecordItem | null>(null);
@@ -111,13 +111,19 @@ export function VtxoDetailSheet({ vtxo, onClose }: VtxoDetailSheetProps) {
     userXOnly: identity?.xOnly,
   });
 
-  const stateLabel = current.spent
+  // Exit honesty 2026-11-30: after an exit settles, the daemon still lists
+  // the note as unspent, but its backing was swept to L1, so it is void,
+  // never Spendable. Same signal as the home banner (exitReadiness spent).
+  const voided = exitReadiness?.status === 'spent' && !current.spent && !current.locked;
+  const stateLabel = voided
+    ? 'Void after exit'
+    : current.spent
     ? 'Spent'
     : current.locked
     ? 'Locked (cooperative escrow)'
     : 'Spendable';
 
-  const stateChipClass = current.spent
+  const stateChipClass = voided || current.spent
     ? 'chip-spent'
     : current.locked
     ? 'chip-locked'
@@ -138,7 +144,9 @@ export function VtxoDetailSheet({ vtxo, onClose }: VtxoDetailSheetProps) {
     ? `Block ${current.btcHeight ?? 0}${current.btcTimestamp ? ` · ${new Date((current.btcTimestamp ?? 0) * 1000).toLocaleString()}` : ''}`
     : getActiveNetwork() === 'regtest' ? '0 (unanchored on regtest)' : '0 (unanchored)';
 
-  const lockStatusText = current.locked
+  const lockStatusText = voided
+    ? 'Void after exit: backing swept to your L1 settlement address'
+    : current.locked
     ? `Locked in cooperative escrow${current.vaultAddress ? ` to vault ${truncate(current.vaultAddress, 10, 8)}` : ''}`
     : current.spent
     ? 'Spent on ledger'
