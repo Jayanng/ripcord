@@ -95,27 +95,30 @@ export function RefundPanel() {
   const canBroadcast = phase === 'assessed' && refundReadiness?.status === 'ready' && Boolean(refundReadiness?.dryRun);
   const canClaim = phase === 'broadcast' && claimStatus === 'live';
 
+  const statusLine = phase === 'claimed'
+    ? 'Refunded — the payout has been claimed.'
+    : refundReadiness?.status === 'ready'
+      ? 'Quorum ready — you can broadcast the refund.'
+      : refundTxid
+        ? 'Payout pending — waiting for the claim to mature.'
+        : 'Dry run first — nothing is broadcast yet.';
+
   return (
     <section id="refund" className="ripcord-panel" aria-labelledby="refund-title">
-      <div className="ripcord-kicker">
-        <span className="cord" />
-        <div>
-          <p className="eyebrow">Cooperative refund path</p>
-          <h2 id="refund-title">Fast refund</h2>
-        </div>
-        <span className={`exit-status ${refundReadiness?.status === 'ready' ? 'live' : refundReadiness ? 'maturing' : 'unfunded'}`}>
-          {phase === 'claimed' ? 'REFUNDED' : refundReadiness?.status === 'ready' ? 'QUORUM READY' : refundTxid ? 'PAYOUT PENDING' : 'DRY RUN FIRST'}
-        </span>
-      </div>
+      <header className="exit-head">
+        <p className="eyebrow">Cooperative refund path</p>
+        <h2 id="refund-title">Fast refund</h2>
+        <p className="exit-status-line">{statusLine}</p>
+      </header>
 
       <p className="ripcord-copy">
-        The quorum co-signs a refund of your current balance. No timelock to wait out,
-        but it needs the 5-of-7 validators to answer. The payout then lands in a
-        timelocked claim output that sweeps to your L1 address once mature.
+        The quorum co-signs a refund of your current balance. No timelock to wait
+        out, but 5 of the 7 validators must answer first. The payout lands in a
+        timelocked claim output, then sweeps to your L1 address once it matures.
       </p>
 
       {!refundReadiness && (
-        <p className="flow-note" role="status">Assess the refund first to see the live amount, fee, payout address and claim status.</p>
+        <p className="exit-hint">Assess first to see the live amount, fee, payout address and claim status.</p>
       )}
       {refundReadiness && (
       <dl className="ripcord-facts">

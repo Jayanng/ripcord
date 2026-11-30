@@ -55,10 +55,16 @@ export function RipcordPanel({ view = 'exit' }: { view?: 'exit' | 'details' }) {
         ? Math.min(100, Math.round((readiness.confirmations / vault.csvBlocks) * 100))
         : 0
     : 0;
-  const statusBadge = status === 'live' ? 'LIVE · READY TO PULL' : status === 'maturing' ? 'MATURING · LOCKED' : status.toUpperCase();
+  const statusLine = status === 'live'
+    ? 'Ready to pull — the timelock has matured.'
+    : status === 'maturing'
+      ? 'Still maturing — locked until the timelock ends.'
+      : status === 'spent'
+        ? 'Already spent — this vault has exited.'
+        : 'Not funded yet — fund a vault to use this exit.';
 
   if (view === 'details') return <section id="ripcord" className="ripcord-panel" aria-labelledby="ripcord-title">
-    <div className="ripcord-kicker"><span className="cord" /><div><p className="eyebrow">User-signature exit path</p><h2 id="ripcord-title">Ripcord</h2></div><span className={`exit-status ${status}`}>{statusBadge}</span></div>
+    <header className="exit-head"><p className="eyebrow">User-signature exit path</p><h2 id="ripcord-title">Ripcord</h2><p className="exit-status-line">{statusLine}</p></header>
     <p className="ripcord-copy">{status === 'live' ? 'The funding output is mature. Your signature can move it to Bitcoin L1.' : status === 'maturing' ? `The exit needs ${readiness?.confirmationsRemaining ?? vault?.csvBlocks ?? 0} more confirmations. ${networkLabel()} advances with network activity, not time.` : status === 'spent' ? 'The recorded funding output has already been spent.' : 'Create and fund a vault before testing the unilateral exit path.'}</p>
     <dl className="ripcord-facts">
       <div><dt>Vault</dt><dd>{vault ? truncate(vault.address, 12, 8) : 'No vault loaded'}</dd></div>
@@ -87,7 +93,7 @@ export function RipcordPanel({ view = 'exit' }: { view?: 'exit' | 'details' }) {
   </section>;
 
   return <section id="ripcord" className="ripcord-panel" aria-labelledby="ripcord-title">
-    <div className="ripcord-kicker"><span className="cord" /><div><p className="eyebrow">User-signature exit path</p><h2 id="ripcord-title">Ripcord</h2></div><span className={`exit-status ${status}`}>{statusBadge}</span></div>
+    <header className="exit-head"><p className="eyebrow">User-signature exit path</p><h2 id="ripcord-title">Ripcord</h2><p className="exit-status-line">{statusLine}</p></header>
     <p className="ripcord-copy">{status === 'live' ? 'The funding output is mature. Your signature can move it to Bitcoin L1.' : status === 'maturing' ? `The exit needs ${readiness?.confirmationsRemaining ?? vault?.csvBlocks ?? 0} more confirmations. ${networkLabel()} advances with network activity, not time.` : status === 'spent' ? 'The recorded funding output has already been spent.' : 'Create and fund a vault before testing the unilateral exit path.'}</p>
     {error && <p className="inline-error" role="alert">{error}</p>}
     {broadcastTxid && <p className="flow-note" role="status">The exit is broadcast to Bitcoin L1. Copy the txid below to track it.<br /><L1Txid txid={broadcastTxid} /></p>}

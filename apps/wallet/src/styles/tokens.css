@@ -1077,36 +1077,28 @@ h3 {
 .address-label { display: block; margin-bottom: 6px; color: var(--text-lo); font: 750 11px var(--font-sans); text-transform: uppercase; letter-spacing: .08em; }
 .receive-address { display: block; padding: 14px 18px; overflow-wrap: anywhere; background: #F8FAFC; border: 1px solid var(--line); border-radius: 12px; color: var(--text-hi); font: 12px/1.5 var(--font-mono); margin-bottom: 16px; }
 
-/* Ripcord Panel */
+/* Ripcord Panel: plain white mockup card. No red tint, no gradient bar,
+   no red accents. Red lives only on the hold button. */
 .ripcord-panel {
   position: relative;
-  overflow: hidden;
-  padding: 28px;
-  border: 1.5px solid #FECACA;
-  border-radius: var(--r-lg);
-  background: linear-gradient(160deg, #FFF5F5 0%, #FFFFFF 50%);
-  box-shadow: 0 8px 30px -4px rgba(239, 68, 68, 0.08), 0 2px 6px -1px rgba(239, 68, 68, 0.04);
+  padding: 16px;
+  border: 1px solid #E4E6E8;
+  border-radius: 20px;
+  background: #FFFFFF;
 }
 
-.ripcord-panel::after {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 120px;
-  height: 4px;
-  background: linear-gradient(90deg, #FA4B00, #DC2626);
-  content: "";
-}
+/* Exit card header: one stacked column, eyebrow, heading, then a small
+   muted status line. The old flex-row kicker put a status pill beside the
+   heading and crushed "Fast refund" onto two lines at 360px. */
+.exit-head { display: grid; }
+.exit-head .eyebrow { margin: 0 0 4px; }
+.exit-head h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+.exit-status-line { margin: 6px 0 0; color: var(--text-2); font-size: 13px; line-height: 1.45; }
+/* Plain muted hint line. Replaces the old green tip box that read as a
+   second card inside the card. */
+.exit-hint { margin: 0 0 16px; color: var(--text-2); font-size: 13px; line-height: 1.55; }
 
-/* Kicker: the title column must never be squeezed into a wrapped heading.
-   At 360px the status pill crushed "Fast refund" onto two lines. Flex-wrap
-   lets the pill drop to its own row on narrow phones instead. */
-.ripcord-kicker { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.ripcord-kicker > div { flex: 1 1 160px; min-width: 0; }
-.ripcord-kicker .exit-status { flex-shrink: 0; }
-.cord { width: 6px; height: 44px; border-radius: 3px; background: #DC2626; box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2); }
-
-.exit-status, .connection, .proof-badge {
+.connection, .proof-badge {
   display: inline-flex;
   min-height: 30px;
   align-items: center;
@@ -1119,34 +1111,33 @@ h3 {
   letter-spacing: .06em;
 }
 
-.exit-status.live, .proof-badge.verified {
+.proof-badge.verified {
   border-color: #A7F3D0;
   background: #ECFDF5;
   color: #065F46;
 }
 
-.exit-status.maturing, .connection.connecting, .connection.reconnecting {
+.connection.connecting, .connection.reconnecting {
   border-color: #FDE68A;
   background: #FFFBEB;
   color: #92400E;
 }
 
-.exit-status.unfunded, .exit-status.spent, .connection.closed {
+.connection.closed {
   border-color: var(--line);
   background: #F1F5F9;
   color: var(--text-lo);
 }
 
 .proof-badge span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.ripcord-copy { max-width: 650px; margin: 22px 0; color: var(--text); font-size: 15px; line-height: 1.65; }
+.ripcord-copy { max-width: 650px; margin: 16px 0; color: var(--text); font-size: 15px; line-height: 1.65; }
 
 .ripcord-facts {
   display: grid;
   margin: 0;
-  border: 1px solid #FFC0A5;
+  border: 1px solid #E4E6E8;
   border-radius: var(--r-md);
   background: #FFFFFF;
-  box-shadow: var(--shadow-sm);
 }
 
 .ripcord-facts > div {
@@ -1176,7 +1167,7 @@ h3 {
 .inspector-grid span { color: var(--text-lo); font: 700 10px var(--font-mono); text-transform: uppercase; letter-spacing: .08em; }
 .inspector-grid code { padding: 12px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font: 11px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.ripcord-actions { display: grid; gap: 14px; margin-top: 22px; }
+.ripcord-actions { display: grid; gap: 12px; margin-top: 16px; }
 .hold-wrap { display: grid; gap: 8px; }
 .hold-button {
   position: relative;
@@ -3411,7 +3402,7 @@ html { overscroll-behavior-y: contain; }
 /* Legacy exit and proofs panels kept a 28px desktop padding inside the
    400px phone, squeezing every row into a narrow column (the Fast refund
    title wrapped, facts tables wrapped). Mockup card padding is 16px. The
-   exit panel keeps its red tint, only the padding is fixed. */
+   exit panel is plain white, red only on the hold button. */
 .ripcord-panel { padding: 16px; }
 .proofs-card { padding: 16px; }
 /* Same legacy-padding root cause on section headers and summary rows:
