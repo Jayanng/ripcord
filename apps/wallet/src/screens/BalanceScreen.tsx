@@ -53,7 +53,14 @@ export function BalanceScreen({
     (wallet.activeVault?.registered || wallet.activeVault?.vaultIdHex),
   );
   const l1Sats = wallet.l1BalanceSats ?? 0n;
-  const showL1Banner = Boolean(wallet.identity && wallet.activeVault && !vaultReady && l1Sats > 0n);
+  // P0 UX 2026-11-30: the banner used to vanish the moment the vault was
+  // ready, so remaining L1 sats had no action, only a breakdown segment.
+  // It now stays visible whenever L1 sats remain. A second deposit cannot
+  // reuse the funded vault record (fundVaultLifecycle early-returns for a
+  // registered vault; each deposit is its own vault round), so after the
+  // first funding the button opens the Vault screen, where a new round
+  // is started and funded by the existing flow.
+  const showL1Banner = Boolean(wallet.identity && wallet.activeVault && l1Sats > 0n);
   const [moveBusy, setMoveBusy] = useState(false);
   const [moveFlow, setMoveFlow] = useState('');
   const [moveError, setMoveError] = useState('');
@@ -168,21 +175,41 @@ export function BalanceScreen({
       {showL1Banner && (
         <div className="rc-card l1-banner" role="status" aria-label="Confirmed funds on Bitcoin L1">
           <div className="rc-card-head">
-            <h3>Funds found on Bitcoin L1</h3>
+            <h3>{vaultReady ? 'More funds on Bitcoin L1' : 'Funds found on Bitcoin L1'}</h3>
           </div>
           <p className="rc-card-sub">
             {formatSats(l1Sats)} confirmed at your L1 settlement address. It is not in your vault yet,
             so it is not spendable as VTXOs.
           </p>
+          <p className="rc-card-sub">
+            Ripcord moves {formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} at a time, that is the vault&apos;s
+            standard deposit size, and each deposit is its own vault round. The only cost is the
+            small Bitcoin network fee on the deposit transaction. The rest stays at your L1 address
+            as change and can be moved later, {formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} at a time.
+          </p>
           {moveFlowLabel && <p className="flow-note" role="status">{moveFlowLabel}</p>}
           {moveError && <p className="inline-error" role="alert">{moveError}</p>}
-          <button type="button" className="test-pull" disabled={moveBusy} onClick={() => void moveIntoVault()}>
-            {moveBusy ? 'Moving…' : 'Move into vault'}
-          </button>
-          <p className="form-help">
-            Moves {formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} into the vault; the rest stays at your L1
-            address as change.
-          </p>
+          {vaultReady ? (
+            <>
+              <button type="button" className="test-pull" onClick={() => onOpen?.('vault')}>
+                Move more into the vault →
+              </button>
+              <p className="form-help">
+                Opens the Vault screen, where you start a new deposit round for the
+                next {formatSats(DEFAULT_VAULT_DEPOSIT_SATS)}.
+              </p>
+            </>
+          ) : (
+            <>
+              <button type="button" className="test-pull" disabled={moveBusy} onClick={() => void moveIntoVault()}>
+                {moveBusy ? 'Moving…' : 'Move into vault'}
+              </button>
+              <p className="form-help">
+                Moves {formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} into the vault; the rest stays at your L1
+                address as change.
+              </p>
+            </>
+          )}
         </div>
       )}
 
