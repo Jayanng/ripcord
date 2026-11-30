@@ -74,6 +74,8 @@ interface WalletContextValue {
   storeReadFailed: boolean;
   /** Verified Bitcoin balance at the user's L1 settlement address (null until known). */
   l1BalanceSats: bigint | null;
+  /** Re-run the L1 settlement scan immediately (used by Tap to refresh and tab focus). */
+  refreshL1: () => void;
   /** Display unit for amounts (sats or BTC). Display-only; data stays in sats. */
   displayUnit: DisplayUnit;
   setDisplayUnit: (unit: DisplayUnit) => void;
@@ -263,6 +265,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [storeReadFailed, setStoreReadFailed] = useState(false);
   // Real Bitcoin balance at the user's L1 settlement address (verified live).
   const [l1BalanceSats, setL1BalanceSats] = useState<bigint | null>(null);
+  // Manual trigger for the L1 scan below: bumping it re-runs the scan at once
+  // instead of waiting for the 60s interval (Tap to refresh, tab focus).
+  // Balance bug 2026-11-30: confirmed L1 funds sat invisible because the hero
+  // never showed them and nothing re-scanned on demand.
+  const [l1RefreshTick, setL1RefreshTick] = useState(0);
+  const refreshL1 = useCallback(() => setL1RefreshTick(tick => tick + 1), []);
   const [displayUnit, setDisplayUnitState] = useState<DisplayUnit>(() => getDisplayUnit());
   const setDisplayUnit = useCallback((unit: DisplayUnit) => {
     setDisplayUnitModule(unit);
@@ -404,7 +412,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, [store, activeVault?.vaultIdHex, identity, liveVtxos, network]);
 
-  const refresh = useCallback(() => runPreflight(false), [runPreflight]);
+  // Tap to refresh must also re-scan L1: the preflight alone only refreshes
+  // the VTXO snapshot, so a confirmed L1 deposit would sit invisible until
+  // the next 60s scan (balance bug 2026-11-30).
+  const refresh = useCallback(() => { refreshL1(); return runPreflight(false); }, [runPreflight, refreshL1]);
 
   // Flicker fix: kick exactly ONE boot preflight when the app mounts.
   // Depending on `refresh` re-ran a full 'checking' preflight (whole-UI
@@ -487,11 +498,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     };
     void scan();
     const timer = window.setInterval(() => void scan(), 60_000);
+    // A backgrounded tab throttles timers, so a tab returning to the
+    // foreground re-scans immediately instead of waiting out the interval.
+    const onVisible = () => { if (document.visibilityState === 'visible') void scan(); };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [identity?.l1Address, activeVault?.funding?.txid, activeVault?.funding?.vout, network, networkResolved]);
+  }, [identity?.l1Address, activeVault?.funding?.txid, activeVault?.funding?.vout, network, networkResolved, l1RefreshTick]);
 
   useEffect(() => {
     if (!networkResolved) return;
@@ -768,10 +784,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<WalletContextValue>(() => ({
     baseUrl: BITCOIN_RPC_BASE, daemonUrl: DEFAULT_DAEMON, network, setNetwork, bootState, health, identity, vaults, activeVault, hasVault, receipts,
-    liveVtxos, spentVtxos, lockedVtxos, pendingIncomingSats, balanceCrossCheck, watchtowerStatus, vaultBreachReceipts, sentinelAlert, dismissSentinel, lastRefreshedAt, storeReadFailed, l1BalanceSats, displayUnit, setDisplayUnit, vtxoSnapshotLoaded, networkResolved, claimedOutpointsFor,
+    liveVtxos, spentVtxos, lockedVtxos, pendingIncomingSats, balanceCrossCheck, watchtowerStatus, vaultBreachReceipts, sentinelAlert, dismissSentinel, lastRefreshedAt, storeReadFailed, l1BalanceSats, refreshL1, displayUnit, setDisplayUnit, vtxoSnapshotLoaded, networkResolved, claimedOutpointsFor,
     activity, indexerStatus, exitReadiness, store, txQueue: walletTxQueue, selectVault: setSelectedVaultKey, refresh, setIdentity, setExitReadiness, waitForIndexerReady,
     addVault, updateVault, saveReceipt, recordActivity, setIndexerStatus,
-  }), [activeVault, activity, addVault, balanceCrossCheck, bootState, claimedOutpointsFor, dismissSentinel, exitReadiness, hasVault, health, identity, indexerStatus, lastRefreshedAt, storeReadFailed, l1BalanceSats, displayUnit, setDisplayUnit, vtxoSnapshotLoaded, network, networkResolved,
+  }), [activeVault, activity, addVault, balanceCrossCheck, bootState, claimedOutpointsFor, dismissSentinel, exitReadiness, hasVault, health, identity, indexerStatus, lastRefreshedAt, storeReadFailed, l1BalanceSats, refreshL1, displayUnit, setDisplayUnit, vtxoSnapshotLoaded, network, networkResolved,
       liveVtxos, lockedVtxos, pendingIncomingSats, receipts, refresh, saveReceipt, sentinelAlert, setExitReadiness, spentVtxos,
       store, vaults, vaultBreachReceipts, waitForIndexerReady, watchtowerStatus]);
 

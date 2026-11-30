@@ -37,9 +37,24 @@ export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps 
     void Promise.resolve(refresh()).finally(() => setRefreshing(false));
   };
 
+  // Balance bug 2026-11-30: confirmed funds at the L1 settlement address
+  // were scanned (l1BalanceSats) but never counted here unless the vault had
+  // exited, so a funded wallet showed 0.00000000 BTC and "Nothing here yet"
+  // while 500,000 sats sat confirmed onchain (tx
+  // 5e731196fc1a93a1509048accdcbb960daa530b57f3324b1aecfbd7106addd93).
+  // L1 coins are disjoint from vault funding (that UTXO sits at the vault
+  // address, not the settlement address), so adding them cannot double
+  // count; once the vault has exited the funding outpoint is spent, both
+  // on-chain figures are 0, and the total is the L1 balance either way.
+  const l1Sats = balance.exited ? 0n : (l1BalanceSats ?? 0n);
   const totalSats = balance.exited && l1BalanceSats !== null
     ? l1BalanceSats
-    : balance.offChainSats + balance.onChainSats;
+    : balance.offChainSats + balance.onChainSats + l1Sats;
+  // The L1 scan is slow (a full scantxoutset) and lands after the VTXO
+  // snapshot: until it returns, a zero total is "not checked yet", never
+  // proof of no funds. Only a completed scan returning 0 earns the
+  // "Nothing here yet" line.
+  const l1ScanPending = !balance.exited && l1BalanceSats === null;
   const sentinelLabel = balance.exited
     ? 'Vault exited to L1'
     : balanceCrossCheck
@@ -69,7 +84,9 @@ export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps 
         <span>
           {balance.exited
             ? 'Your exit settled. Funds are at your L1 address.'
-            : `${formatSats(balance.offChainSats)} spendable · ${formatSats(balance.onChainSats)} in vault`}
+            : l1Sats > 0n
+              ? `${formatSats(balance.offChainSats)} spendable · ${formatSats(balance.onChainSats)} in vault · ${formatSats(l1Sats)} on L1`
+              : `${formatSats(balance.offChainSats)} spendable · ${formatSats(balance.onChainSats)} in vault`}
         </span>
       </div>
       <div>
@@ -85,7 +102,10 @@ export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps 
       {snapshotStale && (
         <p className="rc-hero-sub" role="status">Amounts shown are from your last known state and may be out of date.</p>
       )}
-      {totalSats === 0n && !firstLoad && (
+      {totalSats === 0n && !firstLoad && l1ScanPending && (
+        <p className="rc-hero-sub" role="status">Checking Bitcoin L1 for deposits…</p>
+      )}
+      {totalSats === 0n && !firstLoad && !l1ScanPending && (
         <p className="rc-hero-sub">Nothing here yet. Fund your wallet to get started.</p>
       )}
 
