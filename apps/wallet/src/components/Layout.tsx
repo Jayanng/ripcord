@@ -8,7 +8,7 @@ import { useWallet } from '../context/WalletContext';
  * Mockup phone shell: a single centred 400px phone frame on desktop,
  * full width and full height on mobile. No side info panel on /app: the live
  * check showed the landing column next to the phone reads as a split
- * landing page, not a wallet. The landing lives only at /landing.
+ * landing page, not a wallet. The landing lives at / and at /landing.
  * Header, scroll area and bottom nav all live inside the phone, and so
  * do sheets and toasts (scoped by CSS to .rc-phone, never the viewport).
  */
