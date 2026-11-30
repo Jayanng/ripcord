@@ -3935,7 +3935,7 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
    phones the home still scrolls naturally with 20px gaps. */
 .wallet-section .pull-to-refresh { flex: 1 0 auto; display: flex; flex-direction: column; }
 .balance-home { display: flex; flex-direction: column; gap: 20px; flex: 1 0 auto; min-height: 100%; justify-content: space-between; }
-.balance-home > .rc-card { margin-bottom: 0; }
+.balance-home .rc-card { margin-bottom: 0; }
 .balance-home .rc-pilltabs { padding: 0; }
 .balance-home .rc-hero { padding-bottom: 0; }
 .l1-banner .test-pull { width: 100%; margin-top: 12px; }
