@@ -21,7 +21,7 @@ export function Skeleton({ width = '100%', height = 14, radius = 6 }: { width?: 
 export function WalletSkeleton() {
   return (
     <div className="rc-boot" aria-busy="true" aria-label="Loading wallet">
-      <div className="rc-logo" aria-hidden="true">R</div>
+      <img className="rc-logo-img" src="/ripcord-mark.svg" alt="" width="64" height="64" aria-hidden="true" />
       <h2 className="rc-headline">Your Bitcoin vault.</h2>
       <p>Setting up your vault…</p>
       <div className="rc-progress-track" aria-hidden="true">

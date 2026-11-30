@@ -817,7 +817,7 @@ h3 {
   background: transparent;
   color: var(--text-lo);
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 700;
   font-family: var(--font-sans);
   transition: all .15s ease;
 }
@@ -827,13 +827,13 @@ h3 {
   color: var(--primary);
   font-weight: 800;
 }
-/* Compact indicator pill behind the icon only; label stays clean below.
-   Avoids the chunky full-item box that read as a filter chip. The pill
-   is a span around the icon, never padding on the svg itself: padding on
-   the svg under border-box crushed its drawing viewport to ~0 wide, so
-   the active tab's icon painted as a blank peach oval on every screen. */
-.tabbar button .tab-icon-pill { display: grid; place-items: center; border-radius: 10px; padding: 6px 14px; }
-.tabbar button.active .tab-icon-pill { background: var(--primary-light); }
+/* Mockup bottom nav: 23px icons, thicker 2.2 stroke so they read at a
+   glance, and a filled orange pill behind the active icon with a white
+   icon, instead of the pale peach pill that read as no state at all. */
+.tabbar button .tab-icon-pill { display: grid; place-items: center; border-radius: 10px; padding: 7px 15px; }
+.tabbar button .tab-icon-pill .icon { width: 23px; height: 23px; stroke-width: 2.2; }
+.tabbar button.active .tab-icon-pill { background: #FA4B00; }
+.tabbar button.active .tab-icon-pill .icon { color: #FFFFFF; }
 
 @media (min-width: 720px) {
   /* Mobile-first: the phone column stays single-column at every
@@ -1154,8 +1154,10 @@ h3 {
 
 .dry-run { margin-top: 16px; padding: 18px; border-left: 4px solid var(--confirmed); border-radius: var(--r-sm); background: #ECFDF5; }
 .dry-run > strong { color: #065F46; font-size: 14px; }
-.dry-run dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
-.dry-run dl div { min-width: 0; }
+.dry-run dl { display: grid; grid-template-columns: 1fr; gap: 0; margin: 14px 0; }
+.dry-run dl div { min-width: 0; padding: 10px 0; border-bottom: 1px solid #D1FAE5; }
+.dry-run dl div:last-child { border-bottom: 0; padding-bottom: 0; }
+.dry-run dl div:first-child { padding-top: 0; }
 .dry-run dt { color: #047857; font-size: 11px; }
 .dry-run dd { overflow: hidden; margin: 4px 0 0; color: var(--text-hi); font: 700 12px var(--font-mono); text-overflow: ellipsis; }
 .dry-run p { margin: 0; color: #065F46; font-size: 13px; }
@@ -1287,10 +1289,12 @@ h3 {
   opacity: 1;
 }
 
-/* Proof Sheet Modal */
-.sheet-backdrop { position: fixed; z-index: 100; inset: 0; display: flex; align-items: end; justify-content: end; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px); }
-.proof-sheet { width: 100%; max-height: 88vh; overflow-y: auto; border-top: 1px solid var(--line-strong); border-radius: 20px 20px 0 0; background: #FFFFFF; box-shadow: 0 -20px 60px rgba(15, 23, 42, 0.2); }
-.proof-sheet header { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 22px 24px; border-bottom: 1px solid var(--line); background: #FFFFFF; }
+/* Proof Sheet Modal: one source of truth lives in the phone block below
+   (.sheet-backdrop absolute inside .rc-phone, .proof-sheet 100% wide).
+   The legacy fixed backdrop and 480px sheet below used to let every
+   modal escape the 400px phone on desktop, so they are deleted here,
+   not overridden. */
+.proof-sheet header { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 0 16px; border-bottom: 1px solid var(--line); background: #FFFFFF; }
 .proof-sheet header button { display: grid; width: 44px; height: 44px; min-width: 44px; min-height: 44px; place-items: center; border: 1px solid var(--line); border-radius: 9999px; background: #F8FAFC; color: var(--text-hi); cursor: pointer; }
 .proof-chain { padding: 12px 24px 24px; }
 .proof-step { position: relative; display: grid; gap: 5px; padding: 18px 0 18px 30px; border-bottom: 1px solid var(--line-subtle); }
@@ -1357,7 +1361,6 @@ h3 {
   }
   .desktop-nav { display: none; }
   .phase11-grid { grid-template-columns: 1fr; align-items: start; }
-  .proof-sheet { width: min(480px, 100%); height: auto; max-height: 88vh; border-top: 1px solid var(--line-strong); border-left: 0; border-radius: 20px 20px 0 0; }
   .ripcord-actions { grid-template-columns: 1fr; align-items: start; }
 }
 
@@ -2688,7 +2691,8 @@ details[open] .vtxo-chevron {
 }
 .sentinel-alert-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sentinel-alert h3 { margin: 0; color: #b91c1c; font: 750 17px var(--font-sans); letter-spacing: -.01em; }
-.sentinel-alert-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sentinel-alert-actions { display: grid; gap: 10px; }
+.sentinel-alert-actions .test-pull, .sentinel-alert-actions .secondary-action { width: 100%; min-height: 50px; }
 
 
 /* ===== Phase 8: search drawer, activity filters/export, toasts ===== */
@@ -2705,7 +2709,7 @@ details[open] .vtxo-chevron {
   border-radius: 6px; background: var(--bg-raised); color: var(--text-lo);
   font: 600 11px var(--font-mono);
 }
-.search-drawer { width: min(520px, 94vw); }
+.search-drawer { width: 100%; max-width: 100%; }
 .search-result {
   margin: 18px 0 0; padding: 16px; border: 1px solid var(--line);
   border-radius: var(--r-md); background: var(--bg-inset);
@@ -3276,14 +3280,9 @@ html { overscroll-behavior-y: contain; }
   padding: 16px 16px 16px; flex-shrink: 0; background: #FFFFFF;
 }
 .rc-account { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; min-width: 0; }
-.rc-avatar {
-  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
-  background: conic-gradient(from 40deg, #FA4B00, #FFC0A5, #B9F302, #FA4B00);
-  color: #FA4B00; display: grid; place-items: center; font-size: 15px; font-weight: 600;
-}
-.rc-avatar > span {
-  width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF;
-  display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #FA4B00;
+.rc-avatar-img {
+  width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+  display: block;
 }
 .rc-account-name { display: block; font-size: 14.5px; font-weight: 600; color: #121314; line-height: 1.25; }
 .rc-account-addr { display: block; font-family: var(--font-mono); font-size: 11.5px; color: #848C96; line-height: 1.3; }
@@ -3533,7 +3532,7 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .subnav-btn { flex: 1 1 0; min-width: 0; border: 0; border-radius: 999px; padding: 10px 6px; background: transparent; font-size: 13.5px; font-weight: 600; color: #5D6066; font-family: var(--font-sans); cursor: pointer; white-space: nowrap; }
 /* Mockup tabs: selected is white with a soft shadow, never a black pill. */
 .subnav-btn.active { background: #FFFFFF; color: #121314; box-shadow: 0 1px 4px rgba(18, 19, 20, 0.12); }
-.rc-logo { width: 64px; height: 64px; border-radius: 20px; background: #FA4B00; color: #FFFFFF; display: grid; place-items: center; font-size: 30px; font-weight: 600; margin-bottom: 20px; }
+.rc-logo-img { width: 64px; height: 64px; border-radius: 15px; display: block; margin-bottom: 20px; }
 .rc-headline { font-size: 27px; line-height: 1.22; font-weight: 600; letter-spacing: -0.02em; color: #121314; }
 .mnemonic-chip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mnemonic-chip { border: 1px solid #E4E6E8; border-radius: 12px; padding: 10px 8px; background: #FFFFFF; font-size: 13.5px; }
@@ -3677,7 +3676,7 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
    to fit one viewport: a screen that breathes and scrolls a little is
    correct, a screen crammed into one viewport is not. */
 .setup-intro { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 0 32px; gap: 20px; }
-.setup-intro .rc-logo { margin-bottom: 0; }
+.setup-intro .rc-logo-img { margin-bottom: 0; }
 .setup-intro .rc-headline { margin: 0; }
 .setup-intro-sub { color: #5D6066; font-size: 15px; line-height: 1.45; margin: 0; }
 .setup-intro .rc-card { width: 100%; text-align: left; margin-bottom: 0; padding: 16px; }

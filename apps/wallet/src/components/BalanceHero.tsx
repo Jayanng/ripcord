@@ -91,9 +91,7 @@ export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps 
         <span>
           {balance.exited
             ? 'Your exit settled. Funds are at your L1 address.'
-            : l1Sats > 0n
-              ? `${formatSats(balance.offChainSats)} spendable · ${formatSats(balance.onChainSats)} backing in vault · ${formatSats(l1Sats)} on L1`
-              : `${formatSats(balance.offChainSats)} spendable · ${formatSats(balance.onChainSats)} backing in vault`}
+            : `${formatSats(balance.offChainSats)} spendable · ${formatSats(balance.onChainSats)} backing in vault · ${formatSats(l1Sats)} on L1`}
         </span>
       </div>
       {!balance.exited && balance.onChainSats > 0n && balance.offChainSats > 0n && (

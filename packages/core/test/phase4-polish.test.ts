@@ -135,19 +135,21 @@ describe('addressSafety', () => {
 });
 
 describe('units', () => {
-  it('formats BTC with exactly 8 decimals', () => {
-    expect(satsToBtcString(100_000_000n)).toBe('1.00000000');
+  it('formats BTC with trailing zeros trimmed, never rounded', () => {
+    expect(satsToBtcString(100_000_000n)).toBe('1');
     expect(satsToBtcString(1n)).toBe('0.00000001');
-    expect(satsToBtcString(0n)).toBe('0.00000000');
+    expect(satsToBtcString(0n)).toBe('0');
     expect(satsToBtcString(49_999_518n)).toBe('0.49999518');
+    expect(satsToBtcString(500_000n)).toBe('0.005');
+    expect(satsToBtcString(39_998n)).toBe('0.00039998');
   });
 
   it('handles negative values', () => {
-    expect(satsToBtcString(-500_000_000n)).toBe('-5.00000000');
+    expect(satsToBtcString(-500_000_000n)).toBe('-5');
   });
 
   it('formatUnit respects the display unit', () => {
     expect(formatUnit(500n, 'sats')).toBe('500 sats');
-    expect(formatUnit(500n, 'btc')).toBe('0.00000500 BTC');
+    expect(formatUnit(500n, 'btc')).toBe('0.000005 BTC');
   });
 });

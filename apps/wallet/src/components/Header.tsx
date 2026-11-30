@@ -4,13 +4,14 @@ import { truncate } from './ui';
 import { networkLabel, networkShortLabel } from '../lib/network-state';
 
 /**
- * Mockup topbar: account button with conic-gradient avatar (white inner
- * disc, orange R, as in the mockup), short network pill ("Signet", not
- * "Tachi Signet"), search icon. No wordmark, no sats/BTC toggle, no
- * GitHub link. The amber testnet warning bar was removed totally on
- * Johnson's order 2026-11-30: it appears on no screen at all. The
- * Signet pill stays. Before an identity exists the account line reads
- * "No wallet yet" in Inter, never a monospace "No identity yet".
+ * Mockup topbar: account button with the real Ripcord mark (34px, from
+ * /ripcord-mark.svg, never a placeholder letter), short network pill
+ * ("Signet", not "Tachi Signet"), search icon. No wordmark, no sats/BTC
+ * toggle, no GitHub link. The amber testnet warning bar was removed
+ * totally on Johnson's order 2026-11-30: it appears on no screen at
+ * all. The Signet pill stays. Before an identity exists the account
+ * line reads "No wallet yet" in Inter, never a monospace "No identity
+ * yet".
  */
 export function Header({
   active,
@@ -37,7 +38,7 @@ export function Header({
           aria-label="Main Vault account"
           onClick={() => onChange('wallet')}
         >
-          <span className="rc-avatar" aria-hidden="true"><span>R</span></span>
+          <img className="rc-avatar-img" src="/ripcord-mark.svg" alt="" width="34" height="34" aria-hidden="true" />
           <span>
             <span className="rc-account-name">Main Vault</span>
             <span className={address ? 'rc-account-addr' : 'rc-account-addr rc-account-addr-empty'}>

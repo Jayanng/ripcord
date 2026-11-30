@@ -81,7 +81,7 @@ export function SetupGate({ initialTab, skipIntro, onBackToUnlock, onEnterWallet
   if (tab === 'create' && step === 'intro') {
     return (
       <div className="setup-gate setup-intro">
-        <div className="rc-logo" aria-hidden="true">R</div>
+        <img className="rc-logo-img" src="/ripcord-mark.svg" alt="" width="64" height="64" aria-hidden="true" />
         <h2 className="rc-headline">Your Bitcoin vault.<br />Your exit, always open.</h2>
         <p className="setup-intro-sub">
           Ripcord is a self-custodial 5-of-7 Taproot vault on Tachi and TAURUS.
