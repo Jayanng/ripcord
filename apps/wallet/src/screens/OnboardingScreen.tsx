@@ -337,7 +337,13 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
   // step waits for the user's tap on the challenge screen, never for the
   // challenge merely passing (see challengeConfirmed above).
   const derivedStep = challengeConfirmed ? 'vault' : 'write';
-  const view = stepView === 'challenge' && backupConfirmed ? 'vault' : stepView ?? derivedStep;
+  // The vault step waits for the tap on "Backup verified — Continue".
+  // The old derivation below teleported here the moment the third word
+  // was typed (backupConfirmed goes true on pass), so the verified note
+  // and its button were unreachable and the P0 challenge fix never took
+  // effect live. Reproduced 2026-11-30: filling the third correct word
+  // jumped straight to the vault step.
+  const view = stepView === 'challenge' ? (challengeConfirmed ? 'vault' : 'challenge') : stepView ?? derivedStep;
   const fundingActive = Boolean(busy || pendingFaucetTxid || isDepositBroadcast || flow !== 'ready');
 
   const faucetModal = faucet && wallet.identity ? (
@@ -626,7 +632,9 @@ export function OnboardingScreen({ onEnterWallet, onBackToIntro, onRecover }: { 
       </div>
       <form onSubmit={e => {
         e.preventDefault();
-        if (!challengePassed) return;
+        // An empty challenge counts as confirmed (see backupConfirmed);
+        // the guard only blocks a real challenge that is not yet passed.
+        if (!challengePassed && challenge.length > 0) return;
         if (!challengeConfirmed) {
           setChallengeConfirmed(true);
           scrollPhoneToTop();
