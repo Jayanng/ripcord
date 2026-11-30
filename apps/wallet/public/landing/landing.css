@@ -79,11 +79,6 @@
   .brackets i.bl{bottom:-1px;left:-1px;border-bottom:2px solid var(--accent);border-left:2px solid var(--accent);}
   .brackets i.br{bottom:-1px;right:-1px;border-bottom:2px solid var(--accent);border-right:2px solid var(--accent);}
 
-  .demo-tag{
-    display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
-    color:var(--amber);background:rgba(180,83,9,0.08);border:1px solid rgba(180,83,9,0.25);
-    padding:4px 10px;border-radius:999px;
-  }
   /* ---------- Marquee ---------- */
   .marquee{border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:18px 0;margin-top:0;overflow:hidden;background:var(--bg);}
   .marquee-track{display:flex;gap:0;width:max-content;animation:scroll 30s linear infinite;}
