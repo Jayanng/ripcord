@@ -87,13 +87,26 @@ export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps 
       ) : (
         <div className="rc-hero-amount">{satsToBtcString(totalSats)} <span className="rc-unit">BTC</span></div>
       )}
-      <div className="rc-hero-fiat">
-        <span>
-          {balance.exited
-            ? 'Your exit settled. Funds are at your L1 address.'
-            : `${formatSats(balance.offChainSats)} spendable · ${formatSats(balance.onChainSats)} backing in vault · ${formatSats(l1Sats)} on L1`}
-        </span>
-      </div>
+      {balance.exited ? (
+        <div className="rc-hero-fiat">
+          <span>Your exit settled. Funds are at your L1 address.</span>
+        </div>
+      ) : (
+        <dl className="rc-hero-breakdown">
+          <div className="rc-hero-row">
+            <dt>Spendable</dt>
+            <dd>{formatSats(balance.offChainSats)}</dd>
+          </div>
+          <div className="rc-hero-row">
+            <dt>Backing in vault</dt>
+            <dd>{formatSats(balance.onChainSats)}</dd>
+          </div>
+          <div className="rc-hero-row">
+            <dt>On L1</dt>
+            <dd>{formatSats(l1Sats)}</dd>
+          </div>
+        </dl>
+      )}
       {!balance.exited && balance.onChainSats > 0n && balance.offChainSats > 0n && (
         <p className="rc-hero-sub" role="note">
           Spendable notes are backed by the vault funding, so they are counted once, as part of the vault total.

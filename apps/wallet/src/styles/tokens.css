@@ -3306,6 +3306,17 @@ html { overscroll-behavior-y: contain; }
 .rc-hero-label { font-size: 13px; color: #5D6066; margin: 0 0 6px; }
 .rc-hero-amount { font-family: "Inter", var(--font-sans); font-size: 48px; line-height: 1.05; font-weight: 600; letter-spacing: -0.035em; color: #121314; overflow-wrap: anywhere; }
 .rc-hero-fiat { margin-top: 8px; font-size: 15px; color: #5D6066; display: flex; align-items: center; justify-content: center; gap: 8px; }
+/* Hero breakdown (2026-11-30): three stacked rows, label left, value
+   right-aligned in a column, so the breakdown can never wrap mid-phrase
+   the way the old centred middot sentence did ("on L1" orphaned on its
+   own line at 360px). All three segments always visible, values never
+   wrap (white-space: nowrap). Full width, so the rows align with the
+   cards below at the same 16px inset. */
+.rc-hero-breakdown { margin: 8px 0 0; display: grid; text-align: left; }
+.rc-hero-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #EDEEF0; font-size: 14px; }
+.rc-hero-row:last-child { border-bottom: 0; }
+.rc-hero-row dt { margin: 0; color: #5D6066; }
+.rc-hero-row dd { margin: 0; font-weight: 600; color: #121314; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rc-limepill { background: #B9F302; color: #243300; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; }
 .rc-sentinel-chip {
   display: inline-flex; align-items: center; gap: 8px; margin-top: 14px;
