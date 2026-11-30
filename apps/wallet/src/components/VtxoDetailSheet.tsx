@@ -254,6 +254,16 @@ export function VtxoDetailSheet({ vtxo, onClose }: VtxoDetailSheetProps) {
             detail={voided ? 'The backing was swept to your L1 settlement address when the vault exited; this note cannot be spent.' : current.locked ? 'Requires cooperative quorum multisig or unilateral exit to reclaim' : 'Freely transferable off-chain with BIP-340 Schnorr signature'}
           />
 
+          {/* Expiry: P0 UX 2026-11-30. The mockup shows "expires 28d", but
+              no expiry date exists anywhere in the live data (no field on
+              the VTXO, the daemon, or core), so no number is invented here.
+              A note ends when it is spent, or when its backing is swept. */}
+          <VtxoDetailStep
+            label="Expiry"
+            value="No expiry date"
+            detail="VTXOs carry no expiry date in the live data. A note ends when it is spent, or when its backing is swept to L1 by an exit."
+          />
+
           {/* Lock Script */}
           <div className="vtxo-detail-item">
             <div className="vtxo-detail-header">

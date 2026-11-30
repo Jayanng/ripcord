@@ -10,15 +10,33 @@ export type VtxoFilter = 'all' | 'spendable' | 'locked' | 'spent';
 
 export interface VtxoManagementCardProps {
   onFund?: () => void;
+  /** "Send selected": the total of the chosen spendable notes, prefilled
+   * into Send. Coin selection itself stays automatic in core; the amount
+   * is what the selection carries over. */
+  onSendSelected?: (amountSats: bigint) => void;
 }
 
-export function VtxoManagementCard({ onFund: _onFund }: VtxoManagementCardProps = {}) {
+export function VtxoManagementCard({ onFund: _onFund, onSendSelected }: VtxoManagementCardProps = {}) {
   const {liveVtxos, spentVtxos, lockedVtxos, vaults, receipts, identity, exitReadiness } = useWallet();
   // L1 reconciliation: unbacked credits must be labelled, never hidden and
   // never counted as spendable (audit fix 2026-10-02).
   const { unbackedSats } = useBalance();
   const [filter, setFilter] = useState<VtxoFilter>('spendable');
   const [selectedVtxo, setSelectedVtxo] = useState<VtxoRecordItem | null>(null);
+  // P0 UX 2026-11-30: search and multi-select, as in the mockup. Expiry
+  // is deliberately NOT shown: no expiry date exists anywhere in the live
+  // data (no field on the VTXO, the daemon, or core), so the mockup's
+  // "expires 28d" would be invented. The note below says so plainly.
+  const [search, setSearch] = useState('');
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const toggleSelect = (vtxo: VtxoRecordItem) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(vtxo.id)) next.delete(vtxo.id);
+      else next.add(vtxo.id);
+      return next;
+    });
+  };
 
   // Exit honesty 2026-11-30: after an exit settles, the daemon still lists
   // the vault's notes as unspent, but their backing was swept to L1, so they
@@ -72,6 +90,15 @@ export function VtxoManagementCard({ onFund: _onFund }: VtxoManagementCardProps 
   // during registration (one per epoch), so including spent history in the
   // title made a single funding read as "Your VTXOs (2)".
   const liveCount = spendableCount + lockedCount;
+
+  // Search filters every group by id or amount; selection totals only
+  // spendable notes, since locked, spent and void notes cannot be sent.
+  const query = search.trim().toLowerCase();
+  const matchesSearch = (v: VtxoRecordItem) =>
+    !query || v.id.toLowerCase().includes(query) || v.amountSats.toString().includes(query);
+  const selectedTotal = spendableVtxos
+    .filter(v => selectedIds.has(v.id))
+    .reduce((sum, v) => sum + v.amountSats, 0n);
 
   // Pre-calculate provenance mapping for all VTXOs
   const provenanceMap = useMemo(() => {
@@ -127,6 +154,30 @@ export function VtxoManagementCard({ onFund: _onFund }: VtxoManagementCardProps 
             </div>
           ) : (
             <>
+              <p className="flow-note" role="note">
+                VTXOs carry no expiry date in the live data, so none is shown here. A note ends when it is
+                spent, or when its backing is swept to L1 by an exit.
+              </p>
+              <input
+                type="search"
+                className="activity-search-input"
+                placeholder="Search VTXOs by id or amount"
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+                aria-label="Search VTXOs"
+                style={{ marginBottom: '12px' }}
+              />
+              {selectedTotal > 0n && (
+                <button
+                  type="button"
+                  className="test-pull"
+                  style={{ width: '100%', marginBottom: '12px' }}
+                  onClick={() => onSendSelected?.(selectedTotal)}
+                  disabled={!onSendSelected}
+                >
+                  Send selected · {formatSats(selectedTotal)}
+                </button>
+              )}
               {/* Filter Tabs */}
               <div className="vtxo-filter-tabs" role="tablist" aria-label="Filter VTXOs by state">
                 <button
@@ -182,21 +233,29 @@ export function VtxoManagementCard({ onFund: _onFund }: VtxoManagementCardProps 
                       <p className="vtxo-group-empty">No spendable VTXOs available</p>
                     ) : (
                       <div className="vtxo-list">
-                        {spendableVtxos.map(v => (
+                        {spendableVtxos.filter(matchesSearch).map(v => (
                           <VtxoRow
                             key={v.id}
                             vtxo={v}
                             provenance={provenanceMap.get(v.id)!}
                             onSelect={setSelectedVtxo}
+                            selectable
+                            selected={selectedIds.has(v.id)}
+                            onToggleSelect={toggleSelect}
                           />
                         ))}
+                        {spendableVtxos.filter(matchesSearch).length === 0 && (
+                          <p className="vtxo-group-empty">No spendable VTXOs match this search.</p>
+                        )}
                       </div>
                     )}
                   </section>
                 )}
 
-                {/* Void after exit Group */}
-                {exited && voidVtxos.length > 0 && (filter === 'all' || filter === 'spendable') && (
+                {/* Void after exit Group: never under the Spendable filter.
+                    Void notes are not spendable, listing them there was the
+                    same contradiction as the exit bug (2026-11-30). */}
+                {exited && voidVtxos.length > 0 && filter === 'all' && (
                   <section className="vtxo-group" aria-labelledby="group-void-title">
                     <div className="vtxo-group-header">
                       <h3 id="group-void-title">
@@ -205,7 +264,7 @@ export function VtxoManagementCard({ onFund: _onFund }: VtxoManagementCardProps 
                       <small>Backing swept to your L1 settlement address; not spendable</small>
                     </div>
                     <div className="vtxo-list">
-                      {voidVtxos.map(v => (
+                      {voidVtxos.filter(matchesSearch).map(v => (
                         <VtxoRow
                           key={v.id}
                           vtxo={v}
@@ -231,7 +290,7 @@ export function VtxoManagementCard({ onFund: _onFund }: VtxoManagementCardProps 
                       <p className="vtxo-group-empty">0 locked VTXOs</p>
                     ) : (
                       <div className="vtxo-list">
-                        {lockedItems.map(v => (
+                        {lockedItems.filter(matchesSearch).map(v => (
                           <VtxoRow
                             key={v.id}
                             vtxo={v}
@@ -257,7 +316,7 @@ export function VtxoManagementCard({ onFund: _onFund }: VtxoManagementCardProps 
                       <p className="vtxo-group-empty">No spent VTXOs in history</p>
                     ) : (
                       <div className="vtxo-list">
-                        {spentItems.map(v => (
+                        {spentItems.filter(matchesSearch).map(v => (
                           <VtxoRow
                             key={v.id}
                             vtxo={v}

@@ -9,9 +9,13 @@ export interface VtxoRowProps {
   /** True when the vault has exited: the note's backing was swept to L1, so
    * it is void, never Spendable, even though the daemon still lists it. */
   voided?: boolean;
+  /** Multi-select for "Send selected": only spendable rows are selectable. */
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (vtxo: VtxoRecordItem) => void;
 }
 
-export function VtxoRow({ vtxo, provenance, onSelect, voided }: VtxoRowProps) {
+export function VtxoRow({ vtxo, provenance, onSelect, voided, selectable, selected, onToggleSelect }: VtxoRowProps) {
   const [copied, setCopied] = useState(false);
 
   const stateLabel = voided
@@ -53,6 +57,17 @@ export function VtxoRow({ vtxo, provenance, onSelect, voided }: VtxoRowProps) {
       }}
       aria-label={`VTXO ${truncate(vtxo.id, 8, 6)}, ${formatSats(vtxo.amountSats)}, ${stateLabel}, ${provenance.label}`}
     >
+      {selectable && (
+        <input
+          type="checkbox"
+          checked={Boolean(selected)}
+          onChange={() => onToggleSelect?.(vtxo)}
+          onClick={e => e.stopPropagation()}
+          onKeyDown={e => e.stopPropagation()}
+          aria-label={`Select VTXO ${truncate(vtxo.id, 8, 6)} for sending`}
+          style={{ width: 20, height: 20, accentColor: 'var(--primary, #FA4B00)', flexShrink: 0, cursor: 'pointer' }}
+        />
+      )}
       <span className="rc-row-icon" aria-hidden="true">₿</span>
       <div className="vtxo-row-main">
         {/* Top row: Truncated ID with copy + Amount */}
