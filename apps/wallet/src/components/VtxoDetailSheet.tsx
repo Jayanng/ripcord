@@ -251,7 +251,7 @@ export function VtxoDetailSheet({ vtxo, onClose }: VtxoDetailSheetProps) {
           <VtxoDetailStep
             label="Lock Status"
             value={lockStatusText}
-            detail={current.locked ? 'Requires cooperative quorum multisig or unilateral exit to reclaim' : 'Freely transferable off-chain with BIP-340 Schnorr signature'}
+            detail={voided ? 'The backing was swept to your L1 settlement address when the vault exited; this note cannot be spent.' : current.locked ? 'Requires cooperative quorum multisig or unilateral exit to reclaim' : 'Freely transferable off-chain with BIP-340 Schnorr signature'}
           />
 
           {/* Lock Script */}
