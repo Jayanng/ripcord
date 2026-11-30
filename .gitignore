@@ -47,3 +47,11 @@ rc-fit*
 rc-forward*
 rc-test-phrase.txt
 rc-preview.log
+rc-*.mjs
+rc-*-results.json
+rc-*-shots/
+rc-profile*/
+rc-*.log
+rc-*.png
+rc-l1-verify.mjs
+rc-*.sh

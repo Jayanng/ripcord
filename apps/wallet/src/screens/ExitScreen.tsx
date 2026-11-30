@@ -5,8 +5,8 @@ import { RefundPanel } from '../components/RefundPanel';
 
 /**
  * Mockup Exit screen, one screen per exit path (2026-11-29 fit fix).
- * The old screen stacked the head, amber warning, ring, both exit
- * panels and the certificate into one long scroll. Now it is three
+ * The old screen stacked the head, ring, both exit panels and the
+ * certificate into one long scroll. Now it is three
  * pill-tab screens: Refund, Unilateral exit (ring + dry-run + hold
  * to exit), and Certificate. All exit logic lives in the panels,
  * untouched; only which panel is on screen changed.
@@ -40,9 +40,8 @@ export function ExitScreen() {
       </div>
       {view === 'refund' && (
         <div className="rc-amber" role="note">
-          <strong>Test funds only</strong>
-          This exit moves real testnet sats on Tachi. Nothing here touches
-          mainnet, and the exit is final once it is broadcast.
+          <strong>Final once broadcast</strong>
+          This exit cannot be undone once the transaction is broadcast.
         </div>
       )}
       {view === 'refund' && (
