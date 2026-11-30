@@ -7,329 +7,282 @@
   <meta name="description" content="Sovereign Bitcoin custody on TAURUS. Proof before promise with deterministic Taproot vaults and unilateral L1 exits.">
   <title>Ripcord · Sovereign Bitcoin Custody on TAURUS</title>
   <link rel="icon" href="/ripcord-mark.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/landing/landing.css">
   <link rel="prefetch" href="/app">
   <link rel="prefetch" href="/ripcord-mark.svg">
 </head>
 <body>
-<div class="page">
-      <!-- Header -->
-      <header class="site-header">
-        <div class="container header-in">
-          <a class="brand" href="#top" aria-label="Ripcord home">
-            <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0B1526"/><path d="M10 22c5.5 0 12-3.2 12-9.5" stroke="#FA4B00" stroke-width="2.6" stroke-linecap="round"/><circle cx="10" cy="22" r="2.6" fill="#FA4B00"/><path d="M10 10.5V22" stroke="#FA4B00" stroke-width="2.6" stroke-linecap="round"/></svg>
-            RIPCORD
-          </a>
-          <nav class="main-nav" aria-label="Sections">
-            <a href="#features">Features</a>
-            <a href="#how">How it works</a>
-            <a href="#security">Security</a>
-            <a href="#faq">FAQ</a>
-          </nav>
-          <a class="btn btn-primary btn-header" href="/app">Open wallet</a>
+
+  <div class="header-wrap" id="headerWrap">
+    <header class="pill">
+      <a class="brand" href="#top" aria-label="Ripcord home">
+        <img class="brand-mark" src="/ripcord-mark-light.svg" alt="" width="34" height="34" />
+        <span class="brand-name">Ripcord</span>
+      </a>
+      <span class="header-spacer"></span>
+      <nav class="site-nav" aria-label="Sections">
+        <a href="#wallet">Wallet</a>
+        <a href="#what">What it does</a>
+        <a href="#proofs">Example proofs</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="btn btn-accent" href="/app">Open wallet</a>
+    </header>
+  </div>
+
+  <main id="top">
+
+    <!-- Hero -->
+    <div class="hero" id="wallet">
+      <div class="hero-inner">
+        <h1>Sovereign Bitcoin custody on <span class="accent">TAURUS</span>.</h1>
+        <p class="lede">A verification-first custody architecture where every balance and settlement claim names its cryptographic source. Instant off-chain transfers with guaranteed unilateral settlement back to Bitcoin L1.</p>
+        <div class="hero-cta">
+          <a class="btn btn-accent" href="/app">Open wallet</a>
+          <a class="btn btn-ghost" href="#proofs">See a sample proof</a>
         </div>
-      </header>
-
-      <main id="top">
-        <!-- 1. Hero -->
-        <div class="hero">
-          <div class="container hero-grid">
-            <div>
-              <span class="eyebadge"><span class="dot"></span> Tachi Regtest + Signet · Deterministic Taproot Vaults</span>
-              <h1>Sovereign Bitcoin custody on <span class="accent">TAURUS</span></h1>
-              <p class="hero-sub">A verification-first custody architecture where every balance and settlement claim names its cryptographic source. Instant off-chain transfers with guaranteed unilateral settlement back to Bitcoin L1.</p>
-              <div class="hero-ctas">
-                <a class="btn btn-primary" href="/app">Open wallet
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                </a>
-                <a class="btn btn-ghost" href="/docs">Read the Docs</a>
-              </div>
-              <p class="micro-trust">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12805C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-                No account. No email. Keys never touch disk.
-              </p>
-            </div>
-
-            <div>
-              <div class="hero-visual">
-                <div class="chip chip-hat">
-                  <span class="chip-ic" style="background:var(--green-tint)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12805C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
-                  <span>HAT verified<small>Receipt chain checks out</small></span>
-                </div>
-                <div class="chip chip-sentinel">
-                  <span class="chip-ic" style="background:var(--orange-tint)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FA4B00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 8L9 4l-3 8H2"/></svg></span>
-                  <span>Sentinel 92 / 100<small>Healthy · watch-only</small></span>
-                </div>
-                <div class="chip chip-exit">
-                  <span class="chip-ic" style="background:var(--orange-tint)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FA4B00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 11.5 2 2 4-4.5"/></svg></span>
-                  <span>Exit ready · 4/4 checks<small>Certificate verified</small></span>
-                </div>
-
-                <div class="phone" role="img" aria-label="Ripcord wallet home screen showing Main Vault, total vault balance 0.005 BTC demo data, spendable, backing and on L1 rows, Send and Receive buttons, one VTXO row, and bottom navigation">
-                  <div class="phone-screen">
-                    <div class="phone-notch"></div>
-                    <div class="wallet">
-                      <div class="wallet-top">
-                        <span class="wv">
-                          <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0B1526"/><path d="M10 22c5.5 0 12-3.2 12-9.5" stroke="#FA4B00" stroke-width="2.6" stroke-linecap="round"/><circle cx="10" cy="22" r="2.6" fill="#FA4B00"/><path d="M10 10.5V22" stroke="#FA4B00" stroke-width="2.6" stroke-linecap="round"/></svg>
-                          Main Vault
-                        </span>
-                        <span class="pill-net">SIGNET</span>
-                      </div>
-                      <p class="bal-label">Total vault balance <span class="demo-chip">Demo data</span></p>
-                      <p class="bal-big">0.005 <span>BTC</span></p>
-                      <div class="bal-rows">
-                        <div class="bal-row"><span class="k">Spendable</span><span class="v">9,998 sats</span></div>
-                        <div class="bal-row"><span class="k">Backing in vault</span><span class="v">10,000 sats</span></div>
-                        <div class="bal-row"><span class="k">On L1</span><span class="v">490,000 sats</span></div>
-                      </div>
-                      <div class="wallet-actions">
-                        <span class="wa-btn wa-send"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Send</span>
-                        <span class="wa-btn wa-recv"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>Receive</span>
-                      </div>
-                      <div class="vtxo-card">
-                        <span class="vtxo-ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#FA4B00" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span>
-                        <span><span class="t1">VTXO · 9,998 sats</span><br /><span class="t2">Off-chain note · spendable now</span></span>
-                        <span class="vtxo-ok">HAT ✓</span>
-                      </div>
-                    </div>
-                    <div class="phone-nav" aria-hidden="true">
-                      <div class="on"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>Wallet</div>
-                      <div><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Exit</div>
-                      <div><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 11.5 2 2 4-4.5"/></svg>Proofs</div>
-                      <div><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <p class="phone-caption">Wallet home · Demo data, no real funds</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- 2. Protocol facts bar -->
-        <div class="container facts-wrap">
-          <p class="facts-label">Protocol facts, not promises</p>
-          <div class="facts">
-            <div class="fact"><div class="fv">5-of-7 Quorum</div><div class="fk">Validator consensus</div></div>
-            <div class="fact"><div class="fv">BIP-341 / BIP-68</div><div class="fk">Unilateral exit leaf</div></div>
-            <div class="fact"><div class="fv">HAT &amp; RIP</div><div class="fk">Verifiable receipts</div></div>
-            <div class="fact"><div class="fv">4-check certificate</div><div class="fk">Exit readiness</div></div>
-          </div>
-        </div>
-
-        <!-- 3. How it works -->
-        <section class="section" id="how">
-          <div class="container">
-            <p class="kicker">How it works</p>
-            <h2>Three steps, no ceremony</h2>
-            <p class="sec-sub">Fund a deterministic Taproot vault, spend off-chain with proof, and keep a unilateral way back to Bitcoin L1 at all times.</p>
-            <div class="steps">
-              <article class="step">
-                <span class="num">01</span>
-                <h3>Fund the vault</h3>
-                <p>Deposit Bitcoin to your vault's deterministic Taproot address. The deposit anchors on L1 and backs everything you hold off-chain.</p>
-              </article>
-              <article class="step">
-                <span class="num">02</span>
-                <h3>Spend off-chain</h3>
-                <p>Send VTXOs instantly off-chain. Every transfer produces HAT and RIP receipts you can verify yourself, no trust required.</p>
-              </article>
-              <article class="step">
-                <span class="num">03</span>
-                <h3>Exit to L1 any time</h3>
-                <p>Sweep your balance back to your own Bitcoin L1 address through the BIP68 CSV exit leaf, with zero third-party permission.</p>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <!-- 4. Features bento -->
-        <section class="section section-tight" id="features">
-          <div class="container">
-            <p class="kicker">Non-negotiable architecture</p>
-            <h2>Proof before promise</h2>
-            <p class="sec-sub">Built from first principles for sovereign Bitcoin custody without trusted intermediaries or channel operational friction.</p>
-            <div class="bento">
-              <article class="feat feat-lg">
-                <div class="feat-head">
-                  <span class="feat-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FA4B00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 9.5-9.5"/><path d="M15.5 7.5 19 11"/><path d="M18 4.5 21.5 8"/></svg></span>
-                  <span class="feat-num">01</span>
-                </div>
-                <h3>Keys are never stored</h3>
-                <p>Nothing key-shaped is ever written to disk, localStorage, or IndexedDB. Your keys exist only while you're using the wallet. Close the tab and they are gone. Reopening simply asks for your phrase again, and a wiped browser is not a lost wallet: your phrase rebuilds everything from the chain.</p>
-                <span class="badge">Zero Key Persistence</span>
-              </article>
-
-              <article class="feat feat-sm">
-                <div class="feat-head">
-                  <span class="feat-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FA4B00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4.5"/></svg></span>
-                  <span class="feat-num">02</span>
-                </div>
-                <h3>Cryptographic receipts you can verify</h3>
-                <p>Every off-chain transfer produces verifiable History Authenticity Tree (HAT) and Rollup Inclusion Proofs (RIP), while deposits are anchored by on-chain L1 confirmations.</p>
-                <div class="chain" aria-label="HAT to RIP receipt chain">
-                  <span class="node"><b>HAT</b><span>Transfer history</span></span>
-                  <span class="arr" aria-hidden="true">→</span>
-                  <span class="node light"><b>RIP</b><span>Rollup inclusion</span></span>
-                  <span class="arr" aria-hidden="true">→</span>
-                  <span class="node"><b>L1</b><span>Anchored deposit</span></span>
-                </div>
-                <span class="badge">Authoritative Invariant</span>
-              </article>
-
-              <article class="feat feat-sm">
-                <div class="feat-head">
-                  <span class="feat-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FA4B00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="M12 8v5"/><path d="m9.5 10.5 2.5-2.5 2.5 2.5"/></svg></span>
-                  <span class="feat-num">03</span>
-                </div>
-                <h3>Sovereign exit back to Bitcoin L1</h3>
-                <p>Deterministic Taproot script trees commit a unilateral exit leaf governed by BIP68 relative timelocks. If validators go dark or attempt censorship, sweep your Bitcoin directly to your L1 address with zero third-party permission.</p>
-                <span class="badge">BIP-341 + BIP-68 CSV</span>
-              </article>
-
-              <article class="feat feat-lg">
-                <div class="feat-head">
-                  <span class="feat-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FA4B00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 8L9 4l-3 8H2"/></svg></span>
-                  <span class="feat-num">04</span>
-                </div>
-                <h3>Proof you can hold, watched by Sentinel</h3>
-                <p>The Exit Readiness Certificate exports four checks with raw public evidence anyone can re-verify, and the watch-only Sentinel score reads vault health in plain English and signs nothing. Your exit is not a promise in a document.</p>
-                <span class="badge">Certificate + Sentinel</span>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <!-- 5. Comparison -->
-        <section class="section section-tight" id="compare">
-          <div class="container">
-            <div class="compare-card">
-              <p class="kicker">Custody without ceremony</p>
-              <h2>Superior UX &amp; Stronger Sovereignty</h2>
-              <p class="sec-sub">TAURUS vaults eliminate the operational bottlenecks and failure modes of traditional second-layer payment systems.</p>
-              <div class="compare-grid">
-                <div class="cmp cmp-good">
-                  <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FA4B00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>TAURUS Vaults on Tachi</h3>
-                  <ul>
-                    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12805C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>No channel management:</b> Single vault backs arbitrary virtual outputs.</span></li>
-                    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12805C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>No inbound liquidity locks:</b> Receive any amount instantly to your Taproot address.</span></li>
-                    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12805C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Zero force-close penalties:</b> No toxic state games or channel dispute risk.</span></li>
-                    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12805C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Unilateral exit guarantee:</b> Timelocked recovery directly back to Bitcoin L1.</span></li>
-                    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12805C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Your own safety rails:</b> Per-send limits, new-recipient warnings, and live fee choice.</span></li>
-                  </ul>
-                </div>
-                <div class="cmp cmp-bad">
-                  <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#667085" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg>Legacy Lightning &amp; Custodial Layers</h3>
-                  <ul>
-                    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D92D20" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Complex channel capacity allocation and frequent rebalancing fees.</span></li>
-                    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D92D20" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Inbound routing bottlenecks requiring pre-paid liquidity leases.</span></li>
-                    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D92D20" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Force-close penalty risks and continuous watchtower monitoring requirements.</span></li>
-                    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D92D20" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Custodial rollups surrender private key control to centralized operators.</span></li>
-                  </ul>
-                </div>
-              </div>
-              <p class="verdict">The difference: <span>guaranteed unilateral settlement back to Bitcoin L1.</span></p>
-            </div>
-          </div>
-        </section>
-
-        <!-- 6. Security -->
-        <section class="section section-tight" id="security">
-          <div class="container security-grid">
-            <div>
-              <p class="kicker" style="text-align:left">Security</p>
-              <h2>Security is the foundation, not a feature</h2>
-              <p class="sec-sub">Ripcord is a self-custodial vault wallet for Tachi and TAURUS. The architecture assumes validators can fail or turn hostile, and it is built so that never costs you your Bitcoin.</p>
-              <div class="testnet-note">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B54708" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                <span><b>Honest status:</b> Live on Tachi regtest and Signet. Test funds only, not mainnet.</span>
-              </div>
-            </div>
-            <div class="check-card">
-              <div class="check-row">
-                <span class="check-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12805C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
-                <div><div class="ct">You hold your keys, we never do</div><div class="cs">Keys are generated and used in your browser only, and never stored anywhere.</div></div>
-              </div>
-              <div class="check-row">
-                <span class="check-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12805C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
-                <div><div class="ct">No custodian holding your funds</div><div class="cs">A 5-of-7 validator quorum co-signs the vault. No single party, including Ripcord, can move your Bitcoin alone.</div></div>
-              </div>
-              <div class="check-row">
-                <span class="check-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12805C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
-                <div><div class="ct">Exit any time, no permission needed</div><div class="cs">The BIP68 CSV exit leaf is committed in your vault's Taproot tree from the moment you fund it.</div></div>
-              </div>
-              <div class="check-row">
-                <span class="check-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12805C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
-                <div><div class="ct">Every claim carries proof anyone can verify</div><div class="cs">Balances and settlements name their cryptographic source: HAT, RIP, and L1 confirmations.</div></div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 7. FAQ -->
-        <section class="section section-tight" id="faq">
-          <div class="container">
-            <p class="kicker">FAQ</p>
-            <h2>Straight answers</h2>
-            <div class="faq-list">
-              <details class="faq">
-                <summary>Is Ripcord on mainnet yet?<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-                <div class="faq-a">No. Ripcord is live on Tachi regtest and Signet only, built for OP_FREEDOM Bounty #1. Everything runs on test funds, and nothing on this page is a mainnet claim.</div>
-              </details>
-              <details class="faq">
-                <summary>What happens if the validators go dark?<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-                <div class="faq-a">Your exit does not depend on them. The unilateral exit leaf is committed in your vault's Taproot script tree, governed by BIP68 relative timelocks, so you can sweep your Bitcoin directly to your L1 address with zero third-party permission.</div>
-              </details>
-              <details class="faq">
-                <summary>What if I lose my recovery phrase?<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-                <div class="faq-a">Then the wallet cannot be rebuilt. Keys are never stored and there is no custodian to reset anything, so your phrase is the only way back in. Write it down and keep it somewhere safe and offline.</div>
-              </details>
-              <details class="faq">
-                <summary>What does it cost to use?<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-                <div class="faq-a">There is no account and no subscription. Ripcord currently runs on regtest and Signet, where the funds are test funds with no real-world value. Settling back to Bitcoin L1 pays the standard Bitcoin network fee, like any on-chain transaction.</div>
-              </details>
-            </div>
-          </div>
-        </section>
-
-        <!-- 8. Final CTA -->
-        <section class="section section-tight">
-          <div class="container">
-            <div class="cta-band">
-              <h2>Ready for sovereign custody?</h2>
-              <p>Experience instant off-chain Bitcoin settlement backed by deterministic Taproot vaults and cryptographic proofs.</p>
-              <div class="cta-btns">
-                <a class="btn btn-primary" href="/app">Open wallet</a>
-                <a class="btn btn-dark-ghost" href="/docs">Explore Documentation</a>
-              </div>
-              <p class="cta-line">Keys never touch disk.</p>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <!-- 9. Footer -->
-      <footer>
-        <div class="container">
-          <div class="foot-in">
-            <a class="brand" href="#top" aria-label="Ripcord home">
-              <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0B1526"/><path d="M10 22c5.5 0 12-3.2 12-9.5" stroke="#FA4B00" stroke-width="2.6" stroke-linecap="round"/><circle cx="10" cy="22" r="2.6" fill="#FA4B00"/><path d="M10 10.5V22" stroke="#FA4B00" stroke-width="2.6" stroke-linecap="round"/></svg>
-              RIPCORD
-            </a>
-            <nav class="foot-links" aria-label="Footer">
-              <a href="#how">Docs</a>
-              <a href="https://github.com/Jayanng/ripcord" target="_blank" rel="noopener">GitHub</a>
-              <a href="/app">Open wallet</a>
-            </nav>
-          </div>
-          <p class="foot-note"><span class="dot"></span> Tachi Regtest + Signet · Built for OP_FREEDOM Bounty #1 · Keys never touch disk</p>
-        </div>
-      </footer>
+        <p class="hero-note">LIVE ON TACHI REGTEST + SIGNET · TEST FUNDS ONLY · NOT MAINNET</p>
+      </div>
     </div>
+
+    <!-- Marquee -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track" id="marqueeTrack">
+        <span>5-of-7 quorum</span><span>BIP-341</span><span>BIP-68</span><span>HAT</span><span>RIP</span><span>Sentinel 92/100</span><span>Keys never touch disk</span><span>OP_FREEDOM Bounty #1</span>
+      </div>
+    </div>
+
+    <!-- What it does -->
+    <section class="block" id="what">
+      <h2>What it does</h2>
+      <p class="sub">Five properties, spelled out. Hover any card.</p>
+      <div class="proof-grid">
+        <a class="proof-card" href="#proofs">
+          <span class="letter">P</span><span class="arrow" aria-hidden="true">&#8599;</span>
+          <h3>Prove the balance</h3>
+          <p>Every balance names its cryptographic source.</p>
+        </a>
+        <a class="proof-card" href="#proofs">
+          <span class="letter">R</span><span class="arrow" aria-hidden="true">&#8599;</span>
+          <h3>Receipts, not promises</h3>
+          <p>Every off-chain transfer produces a verifiable HAT and RIP.</p>
+        </a>
+        <a class="proof-card" href="#faq">
+          <span class="letter">O</span><span class="arrow" aria-hidden="true">&#8599;</span>
+          <h3>Own your keys</h3>
+          <p>Nothing key-shaped is ever written to disk, localStorage or IndexedDB.</p>
+        </a>
+        <a class="proof-card" href="#faq">
+          <span class="letter">O</span><span class="arrow" aria-hidden="true">&#8599;</span>
+          <h3>Out any time</h3>
+          <p>A unilateral exit sweeps your funds back to Bitcoin L1.</p>
+        </a>
+        <a class="proof-card" href="#proofs">
+          <span class="letter">F</span><span class="arrow" aria-hidden="true">&#8599;</span>
+          <h3>Four checks, always</h3>
+          <p>The Exit Readiness Certificate exports four checks with raw public evidence.</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- Numbers -->
+    <section class="block" id="numbers" style="padding-top:0;">
+      <h2>The numbers so far</h2>
+      <p class="sub">Measured from the protocol, not from marketing.</p>
+      <div class="numbers-grid">
+        <div class="number-cell">
+          <div class="fig">5 <em>of</em> 7</div>
+          <p>Validators that must answer for a refund.</p>
+        </div>
+        <div class="number-cell">
+          <div class="fig">4 <em>of</em> 4</div>
+          <p>Exit readiness checks on the certificate.</p>
+        </div>
+        <div class="number-cell">
+          <div class="fig">0</div>
+          <p>Keys ever written to disk.</p>
+        </div>
+        <div class="number-cell">
+          <div class="fig">2 <em>sats</em></div>
+          <p>Total protocol fees, 1 sat to mint and 1 sat to register.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Example proofs -->
+    <section class="block" id="proofs" style="padding-top:0;">
+      <h2>Example proofs</h2>
+      <p class="sub">What the wallet shows after it checks. <span class="demo-tag" style="vertical-align:2px;">Demo data</span></p>
+      <div class="feed">
+        <article class="feed-card brackets">
+          <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+          <div class="feed-letter" aria-hidden="true">H</div>
+          <div class="feed-body">
+            <h3>HAT verified</h3>
+            <p>Residue and history authentic. The transfer history checks out against the History Authenticity Tree.</p>
+          </div>
+          <div class="feed-meta">
+            <span class="badge ok">Verified</span>
+            <span class="ref">hat · demo-0417</span>
+            <span class="time">2 min ago</span>
+          </div>
+        </article>
+        <article class="feed-card brackets">
+          <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+          <div class="feed-letter" aria-hidden="true">R</div>
+          <div class="feed-body">
+            <h3>RIP verified</h3>
+            <p>Inclusion in the rollup confirmed by a Rollup Inclusion Proof anyone can re-check.</p>
+          </div>
+          <div class="feed-meta">
+            <span class="badge ok">Verified</span>
+            <span class="ref">rip · demo-0418</span>
+            <span class="time">2 min ago</span>
+          </div>
+        </article>
+        <article class="feed-card brackets">
+          <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+          <div class="feed-letter" aria-hidden="true">E</div>
+          <div class="feed-body">
+            <h3>Exit certificate</h3>
+            <p>4/4 checks passed. The Exit Readiness Certificate exports each check with raw public evidence.</p>
+          </div>
+          <div class="feed-meta">
+            <span class="badge info">4/4 checks</span>
+            <span class="ref">cert · demo-0092</span>
+            <span class="time">14 min ago</span>
+          </div>
+        </article>
+        <article class="feed-card brackets">
+          <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+          <div class="feed-letter" aria-hidden="true">S</div>
+          <div class="feed-body">
+            <h3>Sentinel 92/100</h3>
+            <p>Vault healthy. The watch-only Sentinel score reads vault health in plain English and signs nothing.</p>
+          </div>
+          <div class="feed-meta">
+            <span class="badge ok">Healthy</span>
+            <span class="ref">sentinel · demo-0092</span>
+            <span class="time">14 min ago</span>
+          </div>
+        </article>
+        <article class="feed-card brackets">
+          <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+          <div class="feed-letter" aria-hidden="true">V</div>
+          <div class="feed-body">
+            <h3>Void after exit</h3>
+            <p>Note void once its backing is spent. The value already sits in the L1 total, the note stays as history.</p>
+          </div>
+          <div class="feed-meta">
+            <span class="badge void">Void</span>
+            <span class="ref">vtxo · demo-0031</span>
+            <span class="time">1 hr ago</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Builders -->
+    <section class="block" id="builders" style="padding-top:0;">
+      <div class="install-card brackets">
+        <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+        <div>
+          <h2>For builders</h2>
+          <p>The same vault as a library. <strong>@ripcord/core 0.2.1</strong> is on npm, and the full source is at <a href="https://github.com/Jayanng/ripcord">github.com/Jayanng/ripcord</a>.</p>
+        </div>
+        <div class="code-block" aria-label="Install command"><span class="prompt">$</span> npm install @ripcord/core</div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="block" id="faq" style="padding-top:0;">
+      <h2>FAQ</h2>
+      <p class="sub">Straight answers, no fine print doing quiet work.</p>
+      <div class="faq-card">
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false">Is it on mainnet yet?<span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-a">No. Ripcord is live on Tachi regtest and Signet, with test funds only. It is not on mainnet.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false">What if the validators go dark?<span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-a">You exit unilaterally. The vault carries a BIP-68 relative timelock exit leaf, so after the timelock you sweep your funds to your own L1 address with no third-party permission.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false">What if I lose my phrase?<span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-a">Keys are never stored anywhere, so the phrase is the wallet. It rebuilds everything from the chain. A lost phrase is a lost vault, and no one can recover it for you.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false">What does it cost?<span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-a">Two sats in protocol fees: 1 sat to mint and 1 sat to register. On top of that you pay small L1 network fees, the same as any Bitcoin transaction.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false">What is the vault backed by?<span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-a">A 5-of-7 deterministic Taproot vault, built on BIP-341 Taproot script trees with a BIP-68 timelocked exit leaf. One funding outpoint backs each note, and spending it voids the note.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div class="footer-brand-block">
+          <a class="footer-brand" href="#top" aria-label="Ripcord home">
+            <img class="brand-mark" src="/ripcord-mark-light.svg" alt="" width="34" height="34" />
+            <span class="brand-name">Ripcord</span>
+          </a>
+          <p class="footer-tagline">Proof before promise.<span>Sovereign Bitcoin custody on TAURUS.</span></p>
+        </div>
+        <ul class="footer-links">
+          <li><a href="/docs">Docs</a></li>
+          <li><a href="https://github.com/Jayanng/ripcord">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="footer-bottom">
+        <span class="footer-status"><span class="dot" aria-hidden="true"></span>Live on Tachi regtest and Signet<span class="sep" aria-hidden="true">·</span>Test funds only, not mainnet</span>
+        <span class="footer-copy">&copy; 2026 Ripcord</span>
+      </div>
+    </div>
+  </footer>
+<script>
+  // Duplicate marquee items for a seamless loop
+  (function () {
+    var track = document.getElementById('marqueeTrack');
+    track.innerHTML += track.innerHTML;
+  })();
+
+  // Header pill shrinks on scroll
+  (function () {
+    var wrap = document.getElementById('headerWrap');
+    function onScroll() {
+      if (window.scrollY > 50) { wrap.classList.add('scrolled'); }
+      else { wrap.classList.remove('scrolled'); }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  })();
+
+  // FAQ accordion, one open at a time
+  (function () {
+    var items = Array.prototype.slice.call(document.querySelectorAll('.faq-item'));
+    items.forEach(function (item) {
+      var btn = item.querySelector('.faq-q');
+      btn.addEventListener('click', function () {
+        var wasOpen = item.classList.contains('open');
+        items.forEach(function (other) {
+          other.classList.remove('open');
+          other.querySelector('.faq-q').setAttribute('aria-expanded', 'false');
+        });
+        if (!wasOpen) {
+          item.classList.add('open');
+          btn.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+  })();
+
+</script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(function(regs) {
