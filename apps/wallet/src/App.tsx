@@ -7,12 +7,11 @@ import { UnlockScreen } from './screens/UnlockScreen';
 import { WalletScreen } from './screens/WalletScreen';
 import { ExitScreen } from './screens/ExitScreen';
 import { ProofsScreen } from './screens/ProofsScreen';
-import { ActivityScreen } from './screens/ActivityScreen';
-import { ExtraScreenView, type ExtraScreen } from './screens/AllScreens';
+import { ExtraScreenView, SettingsScreen, type ExtraScreen } from './screens/AllScreens';
 import { WalletSkeleton } from './components/Skeleton';
 import { scrollPhoneToTop } from './lib/scroll';
 
-const EXTRA_SCREENS: ExtraScreen[] = ['vtxos', 'vault', 'sentinel', 'conscience', 'search', 'faucet', 'docs', 'more', 'certificate', 'status', 'custody', 'screens'];
+const EXTRA_SCREENS: ExtraScreen[] = ['vtxos', 'vault', 'sentinel', 'conscience', 'search', 'faucet', 'docs', 'more', 'certificate', 'status', 'custody', 'screens', 'activity'];
 
 export function App() {
   const wallet = useWallet();
@@ -49,6 +48,7 @@ export function App() {
           hash === 'activity' ||
           hash === 'proofs' ||
           hash === 'exit' ||
+          hash === 'settings' ||
           hash === 'wallet' ||
           hash === 'send' ||
           hash === 'receive' ||
@@ -62,8 +62,11 @@ export function App() {
       }
 
       // 3. Vault exists -> restore intended route or wallet default
-      if (hash === 'activity') {
-        setTab('activity');
+      // Activity is an extra screen now, not a tab: it is reached from
+      // the home pill tab and "See all activity", via the EXTRA_SCREENS
+      // branch below. Settings is the fourth bottom tab.
+      if (hash === 'settings') {
+        setTab('settings');
         setExtra(null);
       } else if (hash === 'proofs') {
         setTab('proofs');
@@ -151,8 +154,8 @@ export function App() {
       ) : navVisible ? (
         extra ? (
           <ExtraScreenView screen={extra} onBack={closeExtra} onOpen={openExtra} onTab={handleTabChange} />
-        ) : tab === 'activity' ? (
-          <ActivityScreen />
+        ) : tab === 'settings' ? (
+          <SettingsScreen onOpen={openExtra} />
         ) : tab === 'proofs' ? (
           <ProofsScreen />
         ) : tab === 'exit' ? (
@@ -161,7 +164,7 @@ export function App() {
           <WalletScreen
             onExit={() => handleTabChange('exit')}
             onProofs={() => handleTabChange('proofs')}
-            onActivity={() => handleTabChange('activity')}
+            onActivity={() => openExtra('activity')}
             onOpen={openExtra}
           />
         )

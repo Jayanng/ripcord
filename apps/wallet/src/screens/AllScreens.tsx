@@ -7,6 +7,7 @@ import { ConscienceSettings } from '../components/ConscienceSettings';
 import { SearchDrawer } from '../components/SearchDrawer';
 import { FaucetModal } from '../components/FaucetModal';
 import { DocsScreen } from './DocsScreen';
+import { ActivityScreen } from './ActivityScreen';
 import { ExitCertificateCard } from '../components/ExitCertificateCard';
 import { TruthRail } from '../components/TruthRail';
 import { WhatYouDontManage } from '../components/WhatYouDontManage';
@@ -25,7 +26,8 @@ export type ExtraScreen =
   | 'certificate'
   | 'status'
   | 'custody'
-  | 'screens';
+  | 'screens'
+  | 'activity';
 
 const TITLES: Record<Exclude<ExtraScreen, 'screens'>, { title: string; sub: string }> = {
   vtxos: { title: 'VTXO management', sub: 'Every note your vault backs: spendable, locked and spent.' },
@@ -35,7 +37,10 @@ const TITLES: Record<Exclude<ExtraScreen, 'screens'>, { title: string; sub: stri
   search: { title: 'Search', sub: 'Find a transaction, block, VTXO or address on the Tachi chain.' },
   faucet: { title: 'Faucet', sub: 'Request test funds to your L1 settlement address.' },
   docs: { title: 'Docs', sub: 'Ripcord documentation.' },
-  more: { title: 'More', sub: 'Self-healing, vault tools, docs and every screen.' },
+  // The old "More" screen is the Settings screen now: the bottom nav
+  // Settings tab and the home "More screens" card open the same content.
+  more: { title: 'Settings', sub: 'Self-healing, display, vault tools and every screen.' },
+  activity: { title: 'Activity', sub: 'Every movement, searchable and exportable.' },
   certificate: { title: 'Exit Readiness Certificate', sub: 'Four checks proving the unilateral exit works.' },
   status: { title: 'Live status', sub: 'Daemon, indexer and watchtower, checked live.' },
   custody: { title: 'Not your problem', sub: 'What Ripcord removes from custody.' },
@@ -89,23 +94,51 @@ const HUB_ITEMS: Array<{ id: ExtraScreen | AppTab; title: string; desc: string }
   { id: 'exit', title: 'Exit', desc: 'Refund or unilateral exit to L1.' },
   { id: 'proofs', title: 'Proofs', desc: 'HAT and RIP evidence for every payment.' },
   { id: 'activity', title: 'Activity', desc: 'Every movement, searchable and exportable.' },
+  { id: 'settings', title: 'Settings', desc: 'Self-healing, display, vault tools and more.' },
   { id: 'status', title: 'Live status', desc: 'Daemon, indexer and watchtower, checked live.' },
   { id: 'custody', title: 'Not your problem', desc: 'What Ripcord removes from custody.' },
   { id: 'docs', title: 'Docs', desc: 'Ripcord documentation.' },
 ];
 
 /**
- * More screen (2026-11-29 fit fix): the three cards that used to stack
- * under the wallet home, on their own screen. Nothing about them
- * changed, they just moved.
+ * Settings screen (2026-11-30): the old More screen, grouped with
+ * section heads and one-line descriptions in the mockup hub style.
+ * Same destinations as before, nothing invented, nothing removed.
+ * Rendered by the bottom nav Settings tab and by the home
+ * "More screens" card (extra screen 'more').
  */
-function MoreScreen({ onOpen }: { onOpen: (screen: ExtraScreen) => void }) {
+export function SettingsScreen({ onOpen }: { onOpen: (screen: ExtraScreen) => void }) {
   const wallet = useWallet();
   const [checking, setChecking] = useState(false);
   const runHealthCheck = () => {
     setChecking(true);
     void Promise.resolve(wallet.refresh()).finally(() => setChecking(false));
   };
+  const groups: Array<{ head: string; rows: Array<{ id: ExtraScreen; title: string; desc: string }> }> = [
+    {
+      head: 'Your vault',
+      rows: [
+        { id: 'vault', title: 'Vault status', desc: '5-of-7 quorum, funding and L1 anchors.' },
+        { id: 'sentinel', title: 'Sentinel health', desc: 'Vault health score and findings.' },
+        { id: 'status', title: 'Live status', desc: 'Daemon, indexer and watchtower, checked live.' },
+      ],
+    },
+    {
+      head: 'Your rules',
+      rows: [
+        { id: 'conscience', title: 'Spend conscience', desc: 'Your rules for sends.' },
+        { id: 'custody', title: 'Not your problem', desc: 'What Ripcord removes from custody.' },
+      ],
+    },
+    {
+      head: 'Tools',
+      rows: [
+        { id: 'faucet', title: 'Faucet', desc: 'Request test funds.' },
+        { id: 'docs', title: 'Docs', desc: 'Ripcord documentation.' },
+        { id: 'screens', title: 'Review all screens', desc: 'Every Ripcord screen in one place.' },
+      ],
+    },
+  ];
   return (
     <div>
       <div className="rc-card flat" aria-label="Self-healing">
@@ -150,32 +183,24 @@ function MoreScreen({ onOpen }: { onOpen: (screen: ExtraScreen) => void }) {
         </div>
       </div>
 
-      <div className="rc-card" aria-label="More screens">
-        <button type="button" className="rc-linkrow" onClick={() => onOpen('vault')}>
-          Vault status <span aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="rc-linkrow" onClick={() => onOpen('sentinel')}>
-          Sentinel health <span aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="rc-linkrow" onClick={() => onOpen('status')}>
-          Live status <span aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="rc-linkrow" onClick={() => onOpen('custody')}>
-          Not your problem <span aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="rc-linkrow" onClick={() => onOpen('conscience')}>
-          Spend conscience <span aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="rc-linkrow" onClick={() => onOpen('faucet')}>
-          Faucet <span aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="rc-linkrow" onClick={() => onOpen('docs')}>
-          Docs <span aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="rc-linkrow" onClick={() => onOpen('screens')}>
-          Review all screens <span aria-hidden="true">→</span>
-        </button>
-      </div>
+      {groups.map(group => (
+        <div key={group.head}>
+          <h3 className="rc-settings-head">{group.head}</h3>
+          <div className="rc-settings-list">
+            {group.rows.map(row => (
+              <button
+                key={row.id}
+                type="button"
+                className="rc-hub-item"
+                onClick={() => onOpen(row.id)}
+              >
+                <strong>{row.title}</strong>
+                <span>{row.desc}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -207,7 +232,7 @@ export function ExtraScreenView({
               type="button"
               className="rc-hub-item"
               onClick={() => {
-                if (item.id === 'wallet' || item.id === 'exit' || item.id === 'proofs' || item.id === 'activity') {
+                if (item.id === 'wallet' || item.id === 'exit' || item.id === 'proofs' || item.id === 'settings') {
                   onTab(item.id);
                 } else {
                   onOpen(item.id as ExtraScreen);
@@ -221,6 +246,12 @@ export function ExtraScreenView({
         </div>
       </div>
     );
+  }
+
+  // Activity carries its own screen head, so it renders directly,
+  // without the generic ScreenHead above it.
+  if (screen === 'activity') {
+    return <ActivityScreen />;
   }
 
   const meta = TITLES[screen];
@@ -255,7 +286,7 @@ export function ExtraScreenView({
         </>
       )}
       {screen === 'faucet' && <FaucetScreen onBack={onBack} />}
-      {screen === 'more' && <MoreScreen onOpen={onOpen} />}
+      {screen === 'more' && <SettingsScreen onOpen={onOpen} />}
       {screen === 'certificate' && <ExitCertificateCard />}
       {screen === 'status' && <TruthRail />}
       {screen === 'custody' && <WhatYouDontManage />}
