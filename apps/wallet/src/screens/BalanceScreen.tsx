@@ -303,17 +303,10 @@ export function BalanceScreen({
         </div>
       )}
 
-      {/* One screen per purpose (2026-11-29 fit fix): the old home
-          stacked the hero, actions, tabs, self-healing, five more-screen
-          links and a Review card into one long scroll. The bottom three
-          cards live on the More screen now, behind one link row. */}
-      <div className="rc-card" aria-label="More screens">
-        <p className="rc-card-sub">Self-healing, vault, Sentinel, faucet, docs</p>
-        <button type="button" className="rc-linkrow" onClick={() => onOpen?.('more')}>
-          More screens <span aria-hidden="true">→</span>
-        </button>
-      </div>
-
+      {/* The old "More screens" card lived here, but its contents now live
+          on the Settings tab, so the card is gone entirely: no duplicate
+          link to Vault, Sentinel, Live status, Spend conscience, Faucet
+          or Docs on home. The last card above ends the home column. */}
       <ProofSheet receipt={selectedReceipt} onClose={() => setSelectedReceipt(null)} />
     </div>
   );
