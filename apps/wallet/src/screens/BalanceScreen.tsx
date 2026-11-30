@@ -110,7 +110,7 @@ export function BalanceScreen({
   const vtxos = liveVtxos.filter(v => !v.spent).slice(0, 3);
 
   return (
-    <div>
+    <div className="balance-home">
       <SentinelAlertBanner onExit={() => onExit?.()} />
 
       {exitReadiness?.status === 'spent' && (() => {
@@ -158,7 +158,7 @@ export function BalanceScreen({
       />
 
       {showL1Banner && (
-        <div className="rc-card" role="status" aria-label="Confirmed funds on Bitcoin L1">
+        <div className="rc-card l1-banner" role="status" aria-label="Confirmed funds on Bitcoin L1">
           <div className="rc-card-head">
             <h3>Funds found on Bitcoin L1</h3>
           </div>
@@ -250,9 +250,9 @@ export function BalanceScreen({
       )}
 
       {tab === 'exit' && (
-        <div aria-label="Exit readiness">
+        <div aria-label="Exit readiness" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <ExitRing />
-          <div className="rc-card" style={{ marginTop: 12 }} aria-label="Exit certificate">
+          <div className="rc-card" aria-label="Exit certificate">
             <button type="button" className="rc-linkrow" onClick={() => onOpen?.('certificate')}>
               Exit Readiness Certificate <span aria-hidden="true">→</span>
             </button>
@@ -265,8 +265,9 @@ export function BalanceScreen({
           links and a Review card into one long scroll. The bottom three
           cards live on the More screen now, behind one link row. */}
       <div className="rc-card" aria-label="More screens">
+        <p className="rc-card-sub">Self-healing, vault, Sentinel, faucet, docs</p>
         <button type="button" className="rc-linkrow" onClick={() => onOpen?.('more')}>
-          More: self-healing, vault, Sentinel, faucet, docs <span aria-hidden="true">→</span>
+          More screens <span aria-hidden="true">→</span>
         </button>
       </div>
 

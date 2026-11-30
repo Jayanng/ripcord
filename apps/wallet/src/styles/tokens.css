@@ -3252,7 +3252,7 @@ html { overscroll-behavior-y: contain; }
    nothing is clipped under it. */
 .rc-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 32px; -webkit-overflow-scrolling: touch; scroll-padding: 12px 0 32px; scrollbar-width: none; -ms-overflow-style: none; }
 .rc-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
-.rc-phone:has(.tabbar) .rc-scroll { padding-bottom: 96px; scroll-padding-bottom: 96px; }
+.rc-phone:has(.tabbar) .rc-scroll { padding-bottom: calc(88px + env(safe-area-inset-bottom)); scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 @media (max-width: 820px) {
   /* Actual mobile screens: the phone is the screen. Full width, full
      height, no border, radius, shadow, or wasted margins. Touch
@@ -3326,7 +3326,7 @@ html { overscroll-behavior-y: contain; }
 .rc-hero-sub { margin-top: 10px; font-size: 12.5px; color: #848C96; }
 
 /* ---- Two circular actions: Send and Receive only ---- */
-.rc-actions { display: flex; justify-content: center; gap: 48px; padding: 16px 4px 8px; }
+.rc-actions { display: flex; justify-content: center; gap: 20px; padding: 16px 4px 8px; }
 .rc-action { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: transparent; padding: 0; cursor: pointer; font-size: 12.5px; font-weight: 600; color: #121314; font-family: var(--font-sans); }
 .rc-action-circle { width: 52px; height: 52px; border-radius: 50%; background: #F5F5F5; color: #121314; display: grid; place-items: center; }
 .rc-action-circle svg { width: 22px; height: 22px; }
@@ -3905,3 +3905,38 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .rc-scroll > div > .vtxo-management-card { flex: 1 0 auto; display: grid; grid-template-rows: auto 1fr; }
 .vtxo-management-card .vtxo-content { height: 100%; display: flex; flex-direction: column; }
 .vtxo-management-card .vtxo-empty-state { margin-top: auto; margin-bottom: auto; }
+
+/* ---- Wallet home clean grid (2026-11-30, Johnson's screenshot) ----
+   Measured live at 360x640 / 390x844 / 430x932 with a funded L1 wallet
+   (500,000 sats, Funds card showing), and pixel-measured on Johnson's
+   own screenshot (720x1612): the Move button was 176px in a 313px card
+   live (56%) and 207px in a 680px card in his shot (30%), left-aligned,
+   with its caption 0px below it; the Updated line sat 6px above the
+   Funds card while other section gaps were 20px; the pill row carried
+   10px top / 12px bottom padding, so pills sat 12px above the next
+   card; Send/Receive had a 48px gap between 52px circles, a loose pair
+   that read as two stray items; the More link wrapped to two lines
+   (68px tall vs 46px for Manage VTXOs) with its text crowded against
+   the arrow; and scrolled to the bottom, 96px scroll padding + 20px
+   card margin left ~116px of white between the last card and the tab
+   bar. The pill widths themselves measured EQUAL everywhere (99/99/99
+   live at 360px, 212/212/212 in his screenshot): the uneven look was
+   the white active pill against the grey inactive ones, not widths.
+   Fix: one 20px column gap for every home section, cards keep 20px
+   radius / 16px padding / 1px border, the Funds button is full width
+   with its caption 10px below it, the action pair uses the same 20px
+   gap as the rest of the layout, and the scroll bottom padding is
+   88px + safe-area (tab bar is 69px, so the last card ends ~20px
+   above it, not ~116px). The stretch chain was broken at
+   PullToRefresh, which shrink-wrapped the home: it now stretches, the
+   home root stretches with it, and justify-content:space-between
+   spreads any free space evenly across the section gaps on tall
+   phones, instead of all of it landing below the last card. On short
+   phones the home still scrolls naturally with 20px gaps. */
+.wallet-section .pull-to-refresh { flex: 1 0 auto; display: flex; flex-direction: column; }
+.balance-home { display: flex; flex-direction: column; gap: 20px; flex: 1 0 auto; min-height: 100%; justify-content: space-between; }
+.balance-home > .rc-card { margin-bottom: 0; }
+.balance-home .rc-pilltabs { padding: 0; }
+.balance-home .rc-hero { padding-bottom: 0; }
+.l1-banner .test-pull { width: 100%; margin-top: 12px; }
+.l1-banner .form-help { margin-top: 10px; }
