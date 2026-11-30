@@ -44,9 +44,14 @@ const MODE_COPY: Record<ReceiveMode, { eyebrow: string; title: string; guidance:
 
 export function ReceiveScreen({ onBack }: { onBack?: () => void } = {}) {
   const wallet = useWallet();
-  const { identity, indexerStatus, activeVault } = wallet;
+  const { identity, activeVault } = wallet;
   const [copyState, setCopyState] = useState('');
   const [mode, setMode] = useState<ReceiveMode>('offchain');
+  // P0 UX 2026-11-30: Receive used to force a rail choice before the
+  // user saw any address, and the three long tab labels overflowed at
+  // 320/360px. Off-chain is the default first screen, one address, one
+  // QR; the other two rails sit behind one link.
+  const [showOtherModes, setShowOtherModes] = useState(false);
   const [amountSats, setAmountSats] = useState('');
   const [memo, setMemo] = useState('');
   const [regBusy, setRegBusy] = useState(false);
@@ -138,7 +143,7 @@ export function ReceiveScreen({ onBack }: { onBack?: () => void } = {}) {
       <label htmlFor="request-memo">Memo</label>
       <input id="request-memo" type="text" maxLength={140} placeholder="What is this payment for?" value={memo} onChange={event => setMemo(event.target.value)} />
       {requestedSats > 0n && <p className="flow-note" role="status">Requests {amountInWords(requestedSats)} ({satsToBtc(requestedSats)} BTC)</p>}
-      <button className="test-pull" onClick={() => void copy(copyTarget, 'Payment request')}>{requestedSats > 0n ? 'Copy payment request' : 'Copy address'}</button>
+      <button className="test-pull" onClick={() => void copy(copyTarget, requestedSats > 0n ? 'Payment request' : 'Address')}>{requestedSats > 0n ? 'Copy payment request' : 'Copy address'}</button>
       {copyState && <p className={copyState.includes('copied') ? 'flow-note' : 'inline-error'} role="status">{copyState}</p>}
     </section>;
   }
@@ -156,23 +161,29 @@ export function ReceiveScreen({ onBack }: { onBack?: () => void } = {}) {
     )}
     <div className="rc-screen-head">
       <h2>{modeCopy.title}</h2>
-      <p>Live updates: <strong>{indexerStatus.state === 'closed' ? 'polling every few seconds' : indexerStatus.state}</strong>. Arrivals refresh automatically either way.</p>
+      <p>New payments appear here automatically.</p>
     </div>
-    <div className="receive-mode-tabs" role="tablist" aria-label="Receive mode">
-      {MODES.map(item => (
-        <button
-          key={item.id}
-          type="button"
-          role="tab"
-          aria-selected={mode === item.id}
-          className={`receive-mode-tab ${mode === item.id ? 'active' : ''}`}
-          title={item.fullLabel}
-          onClick={() => { setMode(item.id); setCopyState(''); }}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
+    {showOtherModes ? (
+      <div className="receive-mode-tabs" role="tablist" aria-label="Receive mode">
+        {MODES.map(item => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={mode === item.id}
+            className={`receive-mode-tab ${mode === item.id ? 'active' : ''}`}
+            title={item.fullLabel}
+            onClick={() => { setMode(item.id); setCopyState(''); }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+    ) : (
+      <button type="button" className="rc-linkrow" onClick={() => setShowOtherModes(true)}>
+        Other ways to receive <span aria-hidden="true">→</span>
+      </button>
+    )}
     <p className="form-help receive-mode-guidance">{modeCopy.guidance}</p>
     {mode === 'vault' && !activeVault && (
       <p className="inline-error" role="alert">No vault loaded yet. Fund from L1 first to create one.</p>
@@ -181,7 +192,7 @@ export function ReceiveScreen({ onBack }: { onBack?: () => void } = {}) {
       <QrCode value={qrValue} />
       <label className="address-label" htmlFor="receive-address">{modeCopy.label}</label>
       <output id="receive-address" className="receive-address">{plainAddress}</output>
-      <button className="test-pull" onClick={() => void copy(copyTarget, 'Payment request')}>{requestedSats > 0n ? 'Copy payment request' : 'Copy address'}</button>
+      <button className="test-pull" onClick={() => void copy(copyTarget, requestedSats > 0n ? 'Payment request' : 'Address')}>{requestedSats > 0n ? 'Copy payment request' : 'Copy address'}</button>
       <button type="button" className="rc-linkrow" onClick={() => setRequestView(true)}>
         Create a payment request{requestedSats > 0n ? ` · ${amountInWords(requestedSats)}` : ''} <span aria-hidden="true">→</span>
       </button>
