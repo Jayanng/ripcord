@@ -30,6 +30,37 @@ const FAUCET_URL = (import.meta.env.VITE_FAUCET_URL as string | undefined) || '/
 export function FaucetModal({ address, onClose, onConfirmed }: Props) {
   const [state, setState] = useState<State>('idle');
   const [message, setMessage] = useState('');
+  // P0 UX 2026-11-30: the modal quoted three different amounts (mockup
+  // 50,000 sats, regtest 0.5 BTC, Activity 50,000,000 sats). One summary
+  // card now states the real claim for the active network: regtest claims
+  // 0.5 BTC, signet claims 0.005 BTC per account per day.
+  const claimLabel = getActiveNetwork() === 'signet' ? '0.005 BTC (500,000 sats)' : '0.5 BTC (50,000,000 sats)';
+  const statusLabel =
+    state === 'requesting' ? 'Requesting…'
+    : state === 'waiting' ? 'Broadcast, waiting for confirmation'
+    : state === 'confirmed' ? 'Confirmed'
+    : state === 'error' ? 'Request failed, claim on the faucet site instead'
+    : 'Not requested yet';
+  // Signet claims happen on the faucet site, so a user can return here
+  // with funds already confirmed. That button used to be promised in
+  // the copy but did not exist; it now resumes from the saved faucet
+  // txid when there is one, and otherwise hands the confirmed L1 funds
+  // to the normal funding flow (home banner / vault auto-funding).
+  const resumeConfirmedFunds = () => {
+    const saved = localStorage.getItem(keyFor(address));
+    if (saved && /^[0-9a-f]{64}$/i.test(saved)) {
+      void (async () => {
+        const explicitInput = await resolvePayoutOutput(saved, address);
+        if (explicitInput) {
+          onConfirmed?.(saved, explicitInput);
+          return;
+        }
+        onConfirmed?.(saved);
+      })();
+      return;
+    }
+    setMessage('No faucet payout is saved on this device yet. If the funds have confirmed at your L1 address, close this panel: they show on the wallet screen, with Move into vault.');
+  };
   const panel = useRef<HTMLElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -234,6 +265,14 @@ export function FaucetModal({ address, onClose, onConfirmed }: Props) {
           </button>
         </header>
         <div className="flow-body">
+          <div className="rc-card" aria-label="Faucet claim summary" style={{ marginBottom: '12px' }}>
+            <dl className="rc-kv rc-kv-rows">
+              <div><dt>Network</dt><dd>{networkLabel()}</dd></div>
+              <div><dt>Claim size</dt><dd>{claimLabel}</dd></div>
+              <div><dt>Goes to</dt><dd style={{ overflowWrap: 'anywhere' }}>{address}</dd></div>
+              <div><dt>Status</dt><dd>{statusLabel}</dd></div>
+            </dl>
+          </div>
           {getActiveNetwork() === 'signet' ? (
             <>
               <p>
@@ -245,9 +284,7 @@ export function FaucetModal({ address, onClose, onConfirmed }: Props) {
                 When the payout confirms, the app shows it on your wallet
                 screen right away, with one tap to move it into your vault
                 (vault deposit, mint, registration). You can close this panel
-                and return later. If the funds have confirmed but setup has
-                not started, tap &quot;I already have confirmed funds&quot;.
-                Blocks land about every 10 minutes.
+                and return later. Blocks land about every 10 minutes.
               </p>
               <code>{address}</code>
               <div className="mnemonic-actions">
@@ -267,11 +304,24 @@ export function FaucetModal({ address, onClose, onConfirmed }: Props) {
                   Open the signet faucet ↗
                 </a>
               </div>
+              <button
+                type="button"
+                className="secondary-action"
+                style={{ marginTop: '12px', width: '100%' }}
+                onClick={resumeConfirmedFunds}
+              >
+                I already have confirmed funds
+              </button>
+              {message && (
+                <p role="status" className="flow-note">
+                  {message}
+                </p>
+              )}
             </>
           ) : (
             <>
           <p>
-            The faucet sends 0.5 regtest BTC to your L1 settlement address. Ripcord immediately chains your vault deposit
+            The faucet sends {claimLabel} to your L1 settlement address. Ripcord immediately chains your vault deposit
             (10,000 sats, or whatever fits your balance after the network fee) without waiting for an intermediate
             confirmation, cutting funding to a single block wait (~10 min worst case, ~5 min average). Both transactions
             confirm together in the same block.
