@@ -132,6 +132,12 @@ export function useBalance() {
         0n,
       ),
       offChainSats: exited ? 0n : receivedSats + reconciled.spendableSats,
+      // P0 UX 2026-11-30: received notes are backed by the SENDER's vault,
+      // not ours, so they are the only off-chain sats that may be added to
+      // the funding UTXO without double-counting. Deposit-minted notes are
+      // already inside onChainSats (the funding backs them) and must not
+      // be added again; the hero total uses this split (see BalanceHero).
+      receivedSats: exited ? 0n : receivedSats,
       unbackedSats: exited ? 0n : reconciled.unbackedSats,
       backingSats,
       vtxoCount: exited ? 0 : unspent.length,

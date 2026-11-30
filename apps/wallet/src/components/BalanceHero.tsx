@@ -42,14 +42,21 @@ export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps 
   // exited, so a funded wallet showed 0.00000000 BTC and "Nothing here yet"
   // while 500,000 sats sat confirmed onchain (tx
   // 5e731196fc1a93a1509048accdcbb960daa530b57f3324b1aecfbd7106addd93).
-  // L1 coins are disjoint from vault funding (that UTXO sits at the vault
-  // address, not the settlement address), so adding them cannot double
-  // count; once the vault has exited the funding outpoint is spent, both
-  // on-chain figures are 0, and the total is the L1 balance either way.
+  // Hero double-count, verified live 2026-11-30 on Regtest (fresh wallet,
+  // faucet 50,000,000 sats, 10,000 moved in): the hero then read
+  // 0.50009717 BTC, 9,999 spendable + 10,000 in vault + 49,989,718 on L1
+  // = 50,009,717 sats, but the true total was 49,999,718 (faucet minus
+  // 282 deposit fee). The excess was exactly the VTXO amount: the notes
+  // are minted FROM the funding UTXO, so adding spendable notes to the
+  // funding counts the same sats twice. The total is therefore the
+  // funding UTXO (the backing) plus received notes (backed by the
+  // sender's vault, not ours) plus unmoved L1. The funding is shown
+  // below as backing, not as a second balance, and the spendable notes
+  // are a view of that backing, not an addition to it.
   const l1Sats = balance.exited ? 0n : (l1BalanceSats ?? 0n);
   const totalSats = balance.exited && l1BalanceSats !== null
     ? l1BalanceSats
-    : balance.offChainSats + balance.onChainSats + l1Sats;
+    : balance.onChainSats + balance.receivedSats + l1Sats;
   // The L1 scan is slow (a full scantxoutset) and lands after the VTXO
   // snapshot: until it returns, a zero total is "not checked yet", never
   // proof of no funds. Only a completed scan returning 0 earns the
@@ -85,10 +92,15 @@ export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps 
           {balance.exited
             ? 'Your exit settled. Funds are at your L1 address.'
             : l1Sats > 0n
-              ? `${formatSats(balance.offChainSats)} spendable · ${formatSats(balance.onChainSats)} in vault · ${formatSats(l1Sats)} on L1`
-              : `${formatSats(balance.offChainSats)} spendable · ${formatSats(balance.onChainSats)} in vault`}
+              ? `${formatSats(balance.offChainSats)} spendable · ${formatSats(balance.onChainSats)} backing in vault · ${formatSats(l1Sats)} on L1`
+              : `${formatSats(balance.offChainSats)} spendable · ${formatSats(balance.onChainSats)} backing in vault`}
         </span>
       </div>
+      {!balance.exited && balance.onChainSats > 0n && balance.offChainSats > 0n && (
+        <p className="rc-hero-sub" role="note">
+          Spendable notes are backed by the vault funding, so they are counted once, as part of the vault total.
+        </p>
+      )}
       <div>
         <button type="button" className="rc-sentinel-chip" onClick={() => onSentinel?.()} aria-label={`Sentinel vault health: ${sentinelLabel}. Open Sentinel health.`}>
           <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
