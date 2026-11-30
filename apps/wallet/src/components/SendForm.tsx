@@ -236,7 +236,6 @@ function SendReviewModal({
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [copied, setCopied] = useState(false);
-  const [acked, setAcked] = useState(false);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -375,21 +374,9 @@ function SendReviewModal({
             {formatSats(amountSats)} lands instantly as a spendable VTXO at the recipient address.
           </div>
 
-          <label className="rc-ack">
-            <input
-              type="checkbox"
-              checked={acked}
-              onChange={e => setAcked(e.target.checked)}
-            />
-            <span>
-              I checked the recipient address and the amount. I understand
-              this send is final once it is committed on Tachi.
-            </span>
-          </label>
-
           <button
             className="test-pull"
-            disabled={isPending || !acked}
+            disabled={isPending}
             onClick={onConfirm}
           >
             {isPending ? 'Sending…' : 'Confirm and send'}

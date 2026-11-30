@@ -12,7 +12,7 @@ import { ExtraScreenView, type ExtraScreen } from './screens/AllScreens';
 import { WalletSkeleton } from './components/Skeleton';
 import { scrollPhoneToTop } from './lib/scroll';
 
-const EXTRA_SCREENS: ExtraScreen[] = ['vtxos', 'vault', 'sentinel', 'conscience', 'search', 'faucet', 'docs', 'more', 'certificate', 'screens'];
+const EXTRA_SCREENS: ExtraScreen[] = ['vtxos', 'vault', 'sentinel', 'conscience', 'search', 'faucet', 'docs', 'more', 'certificate', 'status', 'custody', 'screens'];
 
 export function App() {
   const wallet = useWallet();

@@ -8,6 +8,8 @@ import { SearchDrawer } from '../components/SearchDrawer';
 import { FaucetModal } from '../components/FaucetModal';
 import { DocsScreen } from './DocsScreen';
 import { ExitCertificateCard } from '../components/ExitCertificateCard';
+import { TruthRail } from '../components/TruthRail';
+import { WhatYouDontManage } from '../components/WhatYouDontManage';
 import { loadConscienceSettings, saveConscienceSettings } from '../lib/conscience';
 import type { AppTab } from '../components/TabBar';
 
@@ -21,6 +23,8 @@ export type ExtraScreen =
   | 'docs'
   | 'more'
   | 'certificate'
+  | 'status'
+  | 'custody'
   | 'screens';
 
 const TITLES: Record<Exclude<ExtraScreen, 'screens'>, { title: string; sub: string }> = {
@@ -33,6 +37,8 @@ const TITLES: Record<Exclude<ExtraScreen, 'screens'>, { title: string; sub: stri
   docs: { title: 'Docs', sub: 'Ripcord documentation.' },
   more: { title: 'More', sub: 'Self-healing, vault tools, docs and every screen.' },
   certificate: { title: 'Exit Readiness Certificate', sub: 'Four checks proving the unilateral exit works.' },
+  status: { title: 'Live status', sub: 'Daemon, indexer and watchtower, checked live.' },
+  custody: { title: 'Not your problem', sub: 'What Ripcord removes from custody.' },
 };
 
 function ScreenHead({ title, sub, onBack }: { title: string; sub: string; onBack: () => void }) {
@@ -83,6 +89,8 @@ const HUB_ITEMS: Array<{ id: ExtraScreen | AppTab; title: string; desc: string }
   { id: 'exit', title: 'Exit', desc: 'Refund or unilateral exit to L1.' },
   { id: 'proofs', title: 'Proofs', desc: 'HAT and RIP evidence for every payment.' },
   { id: 'activity', title: 'Activity', desc: 'Every movement, searchable and exportable.' },
+  { id: 'status', title: 'Live status', desc: 'Daemon, indexer and watchtower, checked live.' },
+  { id: 'custody', title: 'Not your problem', desc: 'What Ripcord removes from custody.' },
   { id: 'docs', title: 'Docs', desc: 'Ripcord documentation.' },
 ];
 
@@ -115,12 +123,45 @@ function MoreScreen({ onOpen }: { onOpen: (screen: ExtraScreen) => void }) {
         </button>
       </div>
 
+      <div className="rc-card" aria-label="Display unit">
+        <div className="rc-card-head">
+          <h3>Display unit</h3>
+        </div>
+        <p className="rc-card-sub">
+          Display only. Data and sends stay in sats.
+        </p>
+        <div className="rc-pilltabs" role="group" aria-label="Display unit">
+          <button
+            type="button"
+            className={wallet.displayUnit === 'sats' ? 'active' : ''}
+            aria-pressed={wallet.displayUnit === 'sats'}
+            onClick={() => wallet.setDisplayUnit('sats')}
+          >
+            sats
+          </button>
+          <button
+            type="button"
+            className={wallet.displayUnit === 'btc' ? 'active' : ''}
+            aria-pressed={wallet.displayUnit === 'btc'}
+            onClick={() => wallet.setDisplayUnit('btc')}
+          >
+            BTC
+          </button>
+        </div>
+      </div>
+
       <div className="rc-card" aria-label="More screens">
         <button type="button" className="rc-linkrow" onClick={() => onOpen('vault')}>
           Vault status <span aria-hidden="true">→</span>
         </button>
         <button type="button" className="rc-linkrow" onClick={() => onOpen('sentinel')}>
           Sentinel health <span aria-hidden="true">→</span>
+        </button>
+        <button type="button" className="rc-linkrow" onClick={() => onOpen('status')}>
+          Live status <span aria-hidden="true">→</span>
+        </button>
+        <button type="button" className="rc-linkrow" onClick={() => onOpen('custody')}>
+          Not your problem <span aria-hidden="true">→</span>
         </button>
         <button type="button" className="rc-linkrow" onClick={() => onOpen('conscience')}>
           Spend conscience <span aria-hidden="true">→</span>
@@ -201,6 +242,8 @@ export function ExtraScreenView({
       {screen === 'faucet' && <FaucetScreen onBack={onBack} />}
       {screen === 'more' && <MoreScreen onOpen={onOpen} />}
       {screen === 'certificate' && <ExitCertificateCard />}
+      {screen === 'status' && <TruthRail />}
+      {screen === 'custody' && <WhatYouDontManage />}
       {screen === 'docs' && <DocsScreen />}
     </div>
   );
