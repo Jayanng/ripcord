@@ -10,6 +10,7 @@ import {
   L1Txid,
 } from './ui';
 import { ConfirmationsBadge } from './ConfirmationsBadge';
+import { HIDDEN_AMOUNT, useBalanceHidden } from '../lib/balancePrivacy';
 
 export interface VaultDepositActivity {
   kind: 'tx:deposit';
@@ -83,6 +84,13 @@ export function ActivityRow({
   ownerKeys: readonly string[];
   onProof: (receipt: PaymentReceipt) => void;
 }) {
+  // Eye toggle (BalanceHero): when balances are hidden, every money
+  // amount on home shows as ••••••. Signed rows show the mask with no
+  // sign, so the mask leaks neither the amount nor the direction.
+  const [balanceHidden] = useBalanceHidden();
+  const showAmount = (value: bigint) => (balanceHidden ? HIDDEN_AMOUNT : formatSats(value));
+  const showSignedAmount = (sign: string, value: bigint) =>
+    balanceHidden ? HIDDEN_AMOUNT : `${sign}${formatSats(value)}`;
   if ('epoch' in item && 'txHash' in item) {
     // A payment whose recipient is one of our own keys is a self-transfer
     // (a test move or consolidation), not a payment to someone else.
@@ -92,7 +100,7 @@ export function ActivityRow({
       <article className="activity-row committed">
         <div>
           <div className="activity-title-group">
-            <strong>{formatSats(item.amountSats)}</strong>
+            <strong>{showAmount(item.amountSats)}</strong>
             <span className="activity-tag vtxo">{toSelf ? 'Payment to yourself' : 'VTXO Payment'}</span>
           </div>
           <a
@@ -133,7 +141,7 @@ export function ActivityRow({
       <article className={`activity-row ${item.committed ? 'committed' : 'pending'}`}>
         <div>
           <div className="activity-title-group">
-            <strong>{formatSats(item.amountSats)}</strong>
+            <strong>{showAmount(item.amountSats)}</strong>
             <span className="activity-tag l1">L1 Vault Deposit</span>
           </div>
           <L1Txid txid={item.txHash} />
@@ -156,7 +164,7 @@ export function ActivityRow({
       <article className="activity-row committed">
         <div>
           <div className="activity-title-group">
-            <strong>{formatSats(item.amountSats)}</strong>
+            <strong>{showAmount(item.amountSats)}</strong>
             <span className="activity-tag" style={{ background: 'rgba(217, 119, 6, 0.14)', color: '#B45309' }}>Conscience flagged</span>
           </div>
           <span className="tx-link">{truncate(item.recipient, 14, 10)}</span>
@@ -173,7 +181,7 @@ export function ActivityRow({
       <article className={`activity-row ${item.committed ? 'committed' : 'pending'}`}>
         <div>
           <div className="activity-title-group">
-            <strong>{formatSats(item.amountSats)}</strong>
+            <strong>{showAmount(item.amountSats)}</strong>
             <span className="activity-tag l1">L1 Exit</span>
           </div>
           <L1Txid txid={item.txHash} />
@@ -196,7 +204,7 @@ export function ActivityRow({
       <article className="activity-row committed">
         <div>
           <div className="activity-title-group">
-            <strong>{formatSats(item.amountSats)}</strong>
+            <strong>{showAmount(item.amountSats)}</strong>
             <span className="activity-tag l1">L1 Faucet</span>
           </div>
           <L1Txid txid={item.txHash} />
@@ -257,7 +265,7 @@ export function ActivityRow({
       <article className="activity-row spent" style={{ opacity: 0.85 }}>
         <div>
           <div className="activity-title-group">
-            <strong style={{ color: 'var(--text-lo)' }}>-{formatSats(item.amountSats)}</strong>
+            <strong style={{ color: 'var(--text-lo)' }}>{showSignedAmount('-', item.amountSats)}</strong>
             <span className="activity-tag" style={{ background: '#F1F5F9', color: '#64748B' }}>VTXO used as input</span>
           </div>
           {txHash ? (
@@ -298,7 +306,7 @@ export function ActivityRow({
       <article className="activity-row spent" style={{ opacity: 0.85 }}>
         <div>
           <div className="activity-title-group">
-            <strong style={{ color: 'var(--text-lo)' }}>+{formatSats(item.amountSats)}</strong>
+            <strong style={{ color: 'var(--text-lo)' }}>{showSignedAmount('+', item.amountSats)}</strong>
             <span className="activity-tag" style={{ background: '#F1F5F9', color: '#64748B' }}>VTXO credited</span>
           </div>
           <a
@@ -374,7 +382,7 @@ export function ActivityRow({
     <article className={`activity-row ${txEvent.committed ? 'committed' : 'pending'}`}>
       <div>
         <div className="activity-title-group">
-          <strong>{formatSats(amount)}</strong>
+          <strong>{showAmount(amount)}</strong>
           <span className={`activity-tag ${txEvent.committed ? 'vtxo' : ''}`}>
             {txEvent.committed ? 'Committed' : 'Pending'}
           </span>

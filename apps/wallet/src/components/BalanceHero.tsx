@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useBalance } from '../hooks/useBalance';
 import { useWallet } from '../context/WalletContext';
 import { formatSats, Icon } from './ui';
+import { HIDDEN_AMOUNT, useBalanceHidden } from '../lib/balancePrivacy';
 import { Skeleton } from './Skeleton';
 import { satsToBtcString } from '@ripcord/core/units';
 
@@ -24,6 +25,9 @@ export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps 
   const { bootState, refresh, lastRefreshedAt, vtxoSnapshotLoaded, balanceCrossCheck, l1BalanceSats } = useWallet();
   const [refreshing, setRefreshing] = useState(false);
   const [waitExpired, setWaitExpired] = useState(false);
+  // Eye toggle: hides every money amount on the home screen behind
+  // •••••• until tapped again. The choice persists in localStorage.
+  const [balanceHidden, setBalanceHidden] = useBalanceHidden();
   useEffect(() => {
     if (vtxoSnapshotLoaded && balanceCrossCheck) return;
     const timer = window.setTimeout(() => setWaitExpired(true), 8000);
@@ -80,12 +84,25 @@ export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps 
     <section className="rc-hero" aria-labelledby="balance-title">
       <p className="rc-hero-label" id="balance-title">
         Total vault balance
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+        <button
+          type="button"
+          className="rc-eye-toggle"
+          onClick={() => setBalanceHidden(!balanceHidden)}
+          aria-pressed={balanceHidden}
+          aria-label={balanceHidden ? 'Show balances' : 'Hide balances'}
+          title={balanceHidden ? 'Show balances' : 'Hide balances'}
+        >
+          {balanceHidden ? (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-6.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
+          ) : (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+          )}
+        </button>
       </p>
       {firstLoad ? (
         <Skeleton width="58%" height={48} radius={8} />
       ) : (
-        <div className="rc-hero-amount">{satsToBtcString(totalSats)} <span className="rc-unit">BTC</span></div>
+        <div className="rc-hero-amount">{balanceHidden ? HIDDEN_AMOUNT : satsToBtcString(totalSats)} <span className="rc-unit">BTC</span></div>
       )}
       {balance.exited ? (
         <div className="rc-hero-fiat">
@@ -95,15 +112,15 @@ export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps 
         <dl className="rc-hero-breakdown">
           <div className="rc-hero-row">
             <dt>Spendable</dt>
-            <dd>{formatSats(balance.offChainSats)}</dd>
+            <dd>{balanceHidden ? HIDDEN_AMOUNT : formatSats(balance.offChainSats)}</dd>
           </div>
           <div className="rc-hero-row">
             <dt>Backing in vault</dt>
-            <dd>{formatSats(balance.onChainSats)}</dd>
+            <dd>{balanceHidden ? HIDDEN_AMOUNT : formatSats(balance.onChainSats)}</dd>
           </div>
           <div className="rc-hero-row">
             <dt>On L1</dt>
-            <dd>{formatSats(l1Sats)}</dd>
+            <dd>{balanceHidden ? HIDDEN_AMOUNT : formatSats(l1Sats)}</dd>
           </div>
         </dl>
       )}

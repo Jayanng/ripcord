@@ -3139,6 +3139,8 @@ html { overscroll-behavior-y: contain; }
 /* ---- Hero ---- */
 .rc-hero { text-align: center; padding: 18px 8px 6px; }
 .rc-hero-label { font-size: 13px; color: #5D6066; margin: 0 0 6px; }
+.rc-eye-toggle { border: 0; background: transparent; padding: 2px; margin: 0; cursor: pointer; color: inherit; display: inline-flex; align-items: center; border-radius: 4px; }
+.rc-eye-toggle:focus-visible { outline: 2px solid #FA4B00; outline-offset: 1px; }
 .rc-hero-amount { font-family: "Inter", var(--font-sans); font-size: 48px; line-height: 1.05; font-weight: 600; letter-spacing: -0.035em; color: #121314; overflow-wrap: anywhere; }
 .rc-hero-fiat { margin-top: 8px; font-size: 15px; color: #5D6066; display: flex; align-items: center; justify-content: center; gap: 8px; }
 /* Hero breakdown (2026-11-30): three stacked rows, label left, value
