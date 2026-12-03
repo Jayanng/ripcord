@@ -47,11 +47,11 @@ export function ReceiveScreen({ onBack }: { onBack?: () => void } = {}) {
   const { identity, activeVault } = wallet;
   const [copyState, setCopyState] = useState('');
   const [mode, setMode] = useState<ReceiveMode>('offchain');
-  // P0 UX 2026-11-30: Receive used to force a rail choice before the
-  // user saw any address, and the three long tab labels overflowed at
-  // 320/360px. Off-chain is the default first screen, one address, one
-  // QR; the other two rails sit behind one link.
-  const [showOtherModes, setShowOtherModes] = useState(false);
+  // Johnson 2026-12-03: the three rails (Off-chain / From L1 / Vault
+  // address) are always visible on this screen. The earlier P0 UX
+  // 2026-11-30 change hid them behind an "Other ways to receive" link;
+  // that extra tap is gone, so the rail choice is right here the moment
+  // the user taps Receive.
   const [amountSats, setAmountSats] = useState('');
   const [memo, setMemo] = useState('');
   const [regBusy, setRegBusy] = useState(false);
@@ -163,27 +163,21 @@ export function ReceiveScreen({ onBack }: { onBack?: () => void } = {}) {
       <h2>{modeCopy.title}</h2>
       <p>New payments appear here automatically.</p>
     </div>
-    {showOtherModes ? (
-      <div className="receive-mode-tabs" role="tablist" aria-label="Receive mode">
-        {MODES.map(item => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={mode === item.id}
-            className={`receive-mode-tab ${mode === item.id ? 'active' : ''}`}
-            title={item.fullLabel}
-            onClick={() => { setMode(item.id); setCopyState(''); }}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-    ) : (
-      <button type="button" className="rc-linkrow" onClick={() => setShowOtherModes(true)}>
-        Other ways to receive <span aria-hidden="true">→</span>
-      </button>
-    )}
+    <div className="receive-mode-tabs" role="tablist" aria-label="Receive mode">
+      {MODES.map(item => (
+        <button
+          key={item.id}
+          type="button"
+          role="tab"
+          aria-selected={mode === item.id}
+          className={`receive-mode-tab ${mode === item.id ? 'active' : ''}`}
+          title={item.fullLabel}
+          onClick={() => { setMode(item.id); setCopyState(''); }}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
     <p className="form-help receive-mode-guidance">{modeCopy.guidance}</p>
     {mode === 'vault' && !activeVault && (
       <p className="inline-error" role="alert">No vault loaded yet. Fund from L1 first to create one.</p>
