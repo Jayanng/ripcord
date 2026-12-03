@@ -3,6 +3,7 @@ import { useWallet, vaultRecordKey } from '../context/WalletContext';
 import { SentinelAlertBanner } from '../components/WatchtowerPanel';
 import { L1Txid, formatSats, truncate } from '../components/ui';
 import { BalanceHero } from '../components/BalanceHero';
+import { HIDDEN_AMOUNT, useBalanceHidden } from '../lib/balancePrivacy';
 import { ExitRing } from '../components/ExitRing';
 import { ActivityRow, type ActivityItem } from '../components/ActivityRow';
 import { ProofSheet } from '../components/ProofSheet';
@@ -39,6 +40,9 @@ export function BalanceScreen({
   const { identity, exitReadiness, liveVtxos, activity, receipts } = wallet;
   const [tab, setTab] = useState<HomeTab>('vtxos');
   const [selectedReceipt, setSelectedReceipt] = useState<PaymentReceipt | null>(null);
+  // Eye toggle (BalanceHero): hides every money amount on this screen
+  // behind •••••• until tapped again. Persists in localStorage.
+  const [balanceHidden] = useBalanceHidden();
 
   // Balance bug 2026-11-30: 500,000 sats confirmed on Bitcoin L1 at the
   // settlement address showed as 0.00000000 BTC on this screen, because the
@@ -178,14 +182,14 @@ export function BalanceScreen({
             <h3>{vaultReady ? 'More funds on Bitcoin L1' : 'Funds found on Bitcoin L1'}</h3>
           </div>
           <p className="rc-card-sub">
-            {formatSats(l1Sats)} confirmed at your L1 settlement address. It is not in your vault yet,
+            {balanceHidden ? HIDDEN_AMOUNT : formatSats(l1Sats)} confirmed at your L1 settlement address. It is not in your vault yet,
             so it is not spendable as VTXOs.
           </p>
           <p className="rc-card-sub">
-            Ripcord moves {formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} at a time, that is the vault&apos;s
+            Ripcord moves {balanceHidden ? HIDDEN_AMOUNT : formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} at a time, that is the vault&apos;s
             standard deposit size, and each deposit is its own vault round. The only cost is the
             small Bitcoin network fee on the deposit transaction. The rest stays at your L1 address
-            as change and can be moved later, {formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} at a time.
+            as change and can be moved later, {balanceHidden ? HIDDEN_AMOUNT : formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} at a time.
           </p>
           {moveFlowLabel && <p className="flow-note" role="status">{moveFlowLabel}</p>}
           {moveError && <p className="inline-error" role="alert">{moveError}</p>}
@@ -196,7 +200,7 @@ export function BalanceScreen({
               </button>
               <p className="form-help">
                 Opens the Vault screen, where you start a new deposit round for the
-                next {formatSats(DEFAULT_VAULT_DEPOSIT_SATS)}.
+                next {balanceHidden ? HIDDEN_AMOUNT : formatSats(DEFAULT_VAULT_DEPOSIT_SATS)}.
               </p>
             </>
           ) : (
@@ -205,7 +209,7 @@ export function BalanceScreen({
                 {moveBusy ? 'Moving…' : 'Move into vault'}
               </button>
               <p className="form-help">
-                Moves {formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} into the vault; the rest stays at your L1
+                Moves {balanceHidden ? HIDDEN_AMOUNT : formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} into the vault; the rest stays at your L1
                 address as change.
               </p>
             </>
@@ -247,7 +251,7 @@ export function BalanceScreen({
               <div key={v.id} className="rc-vtxo-row">
                 <span className="rc-row-icon" aria-hidden="true">₿</span>
                 <div>
-                  <strong>{formatSats(v.amountSats)}</strong>
+                  <strong>{balanceHidden ? HIDDEN_AMOUNT : formatSats(v.amountSats)}</strong>
                   <small>{truncate(v.id, 10, 6)} · {exited ? 'Void after exit' : v.locked ? 'Locked' : 'Spendable'}</small>
                 </div>
                 <span className="rc-badges">
