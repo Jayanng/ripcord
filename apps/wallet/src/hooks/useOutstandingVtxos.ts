@@ -5,8 +5,8 @@ import {
   hasKnownOutstanding,
   toCertificateLine,
   type OutstandingVtxosAssessment,
-  type OutstandingVtxosLine,
 } from '@ripcord/core/vtxo-holders';
+import type { OutstandingVtxosLine } from '@ripcord/core/exit-certificate';
 import type { PaymentReceipt } from '@ripcord/core/types';
 
 export interface OutstandingVtxosState {
