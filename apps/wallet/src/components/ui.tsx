@@ -79,7 +79,7 @@ export function Icon({
   className = 'icon',
   style,
 }: {
-  name: 'balance' | 'send' | 'receive' | 'activity' | 'ripcord' | 'shield' | 'close' | 'wallet' | 'exit' | 'proofs' | 'docs' | 'copy' | 'check' | 'settings';
+  name: 'balance' | 'send' | 'receive' | 'fund' | 'activity' | 'ripcord' | 'shield' | 'close' | 'wallet' | 'exit' | 'proofs' | 'docs' | 'copy' | 'check' | 'settings';
   className?: string;
   style?: CSSProperties;
 }) {
@@ -88,6 +88,8 @@ export function Icon({
     balance: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M16 10h5v4h-5a2 2 0 0 1 0-4Z"/></>,
     send: <><path d="M12 19V5M5 12l7-7 7 7"/></>,
     receive: <><path d="M12 5v14M19 12l-7 7-7-7"/></>,
+    // Fund: an arrow down into a tray, the L1 balance moving into the vault.
+    fund: <><path d="M12 3v10M7.5 8.5 12 13l4.5-4.5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></>,
     exit: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></>,
     proofs: <><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></>,
     activity: <><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3.5 2"/></>,

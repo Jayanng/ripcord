@@ -149,6 +149,8 @@ export interface FundVaultLifecycleParams {
    */
   claimedOutpoints?: ReadonlyArray<string>;
   onProgress?: (stage: 'depositing' | 'confirming-deposit' | 'minting' | 'registering') => void;
+  /** Fires on every scan-busy retry (1-based attempt) inside the deposit, so a UI can show a waiting state while the node frees up. */
+  onScanBusy?: (attempt: number) => void;
   onDepositBroadcast?: (deposit: DepositResult) => void;
   onConfirmationPoll?: (confirmations: number) => void;
   onFallback?: (error: unknown, diagnosis: string) => void;
@@ -873,6 +875,7 @@ async function fundVaultLifecycleRun(params: FundVaultLifecycleParams): Promise<
             amountSats: params.amountSats,
             feeRateSatVb: params.feeRateSatVb,
             explicitInput: params.explicitInput,
+            onScanBusy: params.onScanBusy,
           });
         } catch (chainedError) {
           const { describeDaemonFailure } = await import('./net.js');
@@ -898,6 +901,7 @@ async function fundVaultLifecycleRun(params: FundVaultLifecycleParams): Promise<
             rpc: { baseUrl: params.bitcoinRpcBaseUrl },
             amountSats: params.amountSats,
             feeRateSatVb: params.feeRateSatVb,
+            onScanBusy: params.onScanBusy,
           });
         }
       } else {
@@ -907,6 +911,7 @@ async function fundVaultLifecycleRun(params: FundVaultLifecycleParams): Promise<
           rpc: { baseUrl: params.bitcoinRpcBaseUrl },
           amountSats: params.amountSats,
           feeRateSatVb: params.feeRateSatVb,
+          onScanBusy: params.onScanBusy,
         });
       }
 

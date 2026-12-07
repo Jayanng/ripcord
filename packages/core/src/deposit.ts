@@ -337,6 +337,8 @@ export interface DepositFromMnemonicParams {
   feeRateSatVb?: number;
   /** Optional unconfirmed payout UTXO to spend directly (0-conf faucet chaining). */
   explicitInput?: ExplicitSpendableInput;
+  /** Fires on every scan-busy retry (1-based attempt), so a UI can show a waiting state while the node frees up. */
+  onScanBusy?: (attempt: number) => void;
 }
 
 /**
@@ -420,19 +422,27 @@ export async function depositFromMnemonic(params: DepositFromMnemonicParams): Pr
     rpc: rpcClient,
   });
   const userWallet = aggregator.addAccount({ addressType: 'p2wpkh' });
+  // Busy-node honesty 2026-12-07: the wallet sync runs a scantxoutset of its
+  // own, and it sat OUTSIDE the busy retry, so a busy node at sync time
+  // failed the whole move at once with the red error. The sync gets its own
+  // bounded busy retry (same helper, same 120s budget) instead of being
+  // re-run inside the deposit retry, so a busy node waits, it never fails
+  // fast, and a successful sync is never repeated for free.
   if (!params.explicitInput) {
-    await userWallet.sync();
+    await withScanBusyRetry(() => userWallet.sync(), { onBusyRetry: params.onScanBusy });
   }
   const attempt = (amountSats: bigint) =>
-    withScanBusyRetry(() =>
-      depositToVault({
-        vault: params.vault,
-        userWallet,
-        rpc: params.rpc,
-        amountSats,
-        feeRateSatVb: params.feeRateSatVb,
-        explicitInput: params.explicitInput,
-      }),
+    withScanBusyRetry(
+      () =>
+        depositToVault({
+          vault: params.vault,
+          userWallet,
+          rpc: params.rpc,
+          amountSats,
+          feeRateSatVb: params.feeRateSatVb,
+          explicitInput: params.explicitInput,
+        }),
+      { onBusyRetry: params.onScanBusy },
     );
   try {
     return await attempt(params.amountSats);

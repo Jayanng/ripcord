@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useWallet, vaultRecordKey } from '../context/WalletContext';
 import { readSavedDepositTxid, writeSavedDepositTxid, clearSavedDepositTxid } from '../lib/depositResume';
+import { deriveNextVaultRound } from '../lib/vaultRounds';
 import { FaucetModal } from './FaucetModal';
 import { truncate, L1Txid, explorerVaultUrl } from './ui';
 import { getActiveNetwork, bitcoinRpcUrl, networkLabel } from '../lib/network-state';
@@ -101,22 +102,11 @@ export function VaultStatusCard() {
     }
   };
 
-  // Auto-continue the funding pipeline the moment confirmed L1 funds sit at the
-  // settlement address (user request 2026-10-15: "since we manually funded on
-  // l1, step 1 to 3 should be automatically filled immediately funds land and
-  // continue the process automatically"). One-shot ref guard; the pipeline's
-  // persisted deposit-txid + claimed-outpoints adoption keep re-entry
-  // idempotent, so no duplicate mints from auto-resume.
-  const autoFundingStarted = useRef(false);
-  useEffect(() => {
-    if (autoFundingStarted.current) return;
-    if (busy || vaultReady || flow === 'complete' || flow === 'depositing') return;
-    if (!wallet.identity || !wallet.activeVault) return;
-    if ((wallet.l1BalanceSats ?? 0n) <= 0n) return;
-    autoFundingStarted.current = true;
-    void completeFunding();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [busy, flow, vaultReady, wallet.l1BalanceSats, wallet.identity, wallet.activeVault]);
+  // Manual funding only (2026-12-07): the auto-funding effect that started
+  // the pipeline the moment confirmed L1 funds landed is gone. Nothing
+  // moves until the user taps to fund, every time. Resuming an interrupted
+  // funding from a saved deposit txid (the effect below) stays: that is
+  // self-healing, not auto-starting.
 
   // Start another deposit round: derive a fresh vault record for the identity
   // and select it so the existing funding flow funds THIS record. TAURUS vaults
@@ -126,32 +116,12 @@ export function VaultStatusCard() {
     if (!wallet.identity) return;
     setBusy(true); setError('');
     try {
-      const [{ createVault }, { getQuorum }] = await Promise.all([
-        import('@ripcord/core/vault'),
-        import('@ripcord/core/quorum'),
-      ]);
-      const quorum = await getQuorum(wallet.daemonUrl, {
-        allowInsecureHttp: wallet.daemonUrl.startsWith('http://127.0.0.1:') || wallet.daemonUrl.startsWith('http://localhost:'),
-      });
-      const derived = await createVault({
-        network: getActiveNetwork(),
-        nodePubkeys: quorum.nodePubkeys,
-        csvBlocks: wallet.activeVault?.csvBlocks ?? 2,
-        userKeyDescriptor: wallet.identity.userKeyDescriptor,
-        threshold: quorum.threshold,
-      });
-      // Audit fix: the SAME address legitimately carries one record per funding
-      // round (vault_id = H(funding outpoint)). A funded sibling is a previous
-      // round - the new derived record IS the next round. Only a still-PENDING
-      // (unfunded) record at this address means the round was already started.
-      const pending = wallet.vaults.find(v => v.address === derived.address && !v.vaultIdHex);
-      if (pending) {
-        wallet.selectVault(vaultRecordKey(pending));
+      const { record, created } = await deriveNextVaultRound(wallet);
+      wallet.selectVault(vaultRecordKey(record));
+      if (!created) {
         setError('A deposit round at this vault is already waiting for funding. Fund the selected round first, then start the next one.');
         return;
       }
-      await wallet.addVault(derived);
-      wallet.selectVault(vaultRecordKey(derived));
     } catch (e) {
       setError(composeFlowErrorMessage(e));
     } finally {
