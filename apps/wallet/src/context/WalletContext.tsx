@@ -29,6 +29,7 @@ import {
 import { describeDaemonFailure, joinDaemonUrl } from '@ripcord/core/net';
 import { networkConfig, networkOf, type TachiNetwork } from '@ripcord/core';
 import { setActiveNetwork, daemonBaseFor, bitcoinRpcBaseFor } from '../lib/network-state';
+import { resolveExitVault } from '../lib/exitVault';
 
 // Browser calls use the same-origin dev proxy because the public daemon does
 // not opt into CORS. Production should provide an equivalent backend proxy.
@@ -55,6 +56,14 @@ interface WalletContextValue {
   identity: Identity | null;
   vaults: VaultRecord[];
   activeVault: VaultRecord | null;
+  /**
+   * The vault an exit acts on: the active vault when it is funded, else
+   * the most recently funded record (2026-12-07, exit-wrong-vault). The
+   * wallet can park its selection on a fresh unfunded round while another
+   * record holds the backing; the Exit screen must never call that round
+   * "Not funded" while money sits in the funded one.
+   */
+  exitVault: VaultRecord | null;
   /** True when the wallet state has at least one vault record (single source of truth for nav gating). */
   hasVault: boolean;
   receipts: PaymentReceipt[];
@@ -255,6 +264,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       return bScore - aScore || b.createdAt - a.createdAt;
     })[0] ?? null;
   }, [vaults, selectedVaultKey]);
+  // The vault an exit acts on (resolveExitVault): the active vault when it
+  // is funded, else the most recently funded record. The selection can sit
+  // on a fresh unfunded round while another record holds the backing; exit
+  // maturity, the Exit screen and the exited-home banner must all follow
+  // the funded record, never the unfunded selection.
+  const exitVault = useMemo(() => resolveExitVault(vaults, activeVault), [vaults, activeVault]);
 
   // Flicker fix: tracks whether any preflight has completed. The boot
   // skeleton is shown ONLY before the first completed load; later
@@ -433,11 +448,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // on every screen, not only the Exit tab, or a cold start on the wallet
   // screen shows stale pre-exit balances for a spent vault. Dedicated effect
   // (not preflight-embedded): the preflight closure sees the pre-store-load
-  // vault list on its first run and would skip. Watches the active funded
-  // vault and re-checks every 30s.
+  // vault list on its first run and would skip. Watches the exit vault (the
+  // funded record, not the merely selected one) and re-checks every 30s.
   useEffect(() => {
     if (!networkResolved) return;
-    const vault = activeVault;
+    const vault = exitVault;
     if (!vault?.funding) return;
     let cancelled = false;
     const check = async () => {
@@ -455,7 +470,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [activeVault?.address, activeVault?.funding?.txid, activeVault?.funding?.vout, network, networkResolved]);
+  }, [exitVault?.address, exitVault?.funding?.txid, exitVault?.funding?.vout, network, networkResolved]);
 
   // L1 settlement visibility (2026-10-02, user-reported): show the real
   // Bitcoin balance at the settlement address (deposit change + exit
@@ -596,8 +611,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [store]);
 
   // Audit fix: readiness is per funding outpoint (record), not per address -
-  // sibling records at one address mature independently.
-  const exitReadiness = readinessRecord && activeVault && readinessRecord.vaultKey === vaultRecordKey(activeVault) ? readinessRecord.readiness : null;
+  // sibling records at one address mature independently. It is keyed to the
+  // exit vault (the funded record), not the merely selected one, so a
+  // selection parked on an unfunded round can never hide a funded vault's
+  // maturity (2026-12-07, exit-wrong-vault).
+  const exitReadiness = readinessRecord && exitVault && readinessRecord.vaultKey === vaultRecordKey(exitVault) ? readinessRecord.readiness : null;
   const setExitReadiness = useCallback((vaultKey: string, readiness: ExitReadiness | null) => {
     setReadinessRecord(prev => {
       if (!readiness) return null;
@@ -783,11 +801,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [identity, activeVault?.address, network, networkResolved]);
 
   const value = useMemo<WalletContextValue>(() => ({
-    baseUrl: BITCOIN_RPC_BASE, daemonUrl: DEFAULT_DAEMON, network, setNetwork, bootState, health, identity, vaults, activeVault, hasVault, receipts,
+    baseUrl: BITCOIN_RPC_BASE, daemonUrl: DEFAULT_DAEMON, network, setNetwork, bootState, health, identity, vaults, activeVault, exitVault, hasVault, receipts,
     liveVtxos, spentVtxos, lockedVtxos, pendingIncomingSats, balanceCrossCheck, watchtowerStatus, vaultBreachReceipts, sentinelAlert, dismissSentinel, lastRefreshedAt, storeReadFailed, l1BalanceSats, refreshL1, displayUnit, setDisplayUnit, vtxoSnapshotLoaded, networkResolved, claimedOutpointsFor,
     activity, indexerStatus, exitReadiness, store, txQueue: walletTxQueue, selectVault: setSelectedVaultKey, refresh, setIdentity, setExitReadiness, waitForIndexerReady,
     addVault, updateVault, saveReceipt, recordActivity, setIndexerStatus,
-  }), [activeVault, activity, addVault, balanceCrossCheck, bootState, claimedOutpointsFor, dismissSentinel, exitReadiness, hasVault, health, identity, indexerStatus, lastRefreshedAt, storeReadFailed, l1BalanceSats, refreshL1, displayUnit, setDisplayUnit, vtxoSnapshotLoaded, network, networkResolved,
+  }), [activeVault, exitVault, activity, addVault, balanceCrossCheck, bootState, claimedOutpointsFor, dismissSentinel, exitReadiness, hasVault, health, identity, indexerStatus, lastRefreshedAt, storeReadFailed, l1BalanceSats, refreshL1, displayUnit, setDisplayUnit, vtxoSnapshotLoaded, network, networkResolved,
       liveVtxos, lockedVtxos, pendingIncomingSats, receipts, refresh, saveReceipt, sentinelAlert, setExitReadiness, spentVtxos,
       store, vaults, vaultBreachReceipts, waitForIndexerReady, watchtowerStatus]);
 

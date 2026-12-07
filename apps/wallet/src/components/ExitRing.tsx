@@ -1,12 +1,14 @@
 import { useWallet } from '../context/WalletContext';
 
 /**
- * Exit-readiness ring: a compact glance at how mature the active vault's
+ * Exit-readiness ring: a compact glance at how mature the funded vault's
  * unilateral exit timelock is. Tap jumps to the dual-path exit console.
- * Pure presentation of the readiness data the wallet already tracks.
+ * Pure presentation of the readiness data the wallet already tracks. It
+ * follows the exit vault (the funded record), never a merely selected
+ * unfunded round (2026-12-07, exit-wrong-vault).
  */
 export function ExitRing() {
-  const { activeVault: vault, exitReadiness } = useWallet();
+  const { exitVault: vault, exitReadiness } = useWallet();
   const status = exitReadiness?.status ?? (vault?.funding ? 'maturing' : 'unfunded');
   const csvBlocks = vault?.csvBlocks ?? 1;
   const confirmations = exitReadiness?.confirmations ?? 0;
