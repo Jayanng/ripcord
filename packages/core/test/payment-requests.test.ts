@@ -23,6 +23,7 @@ import {
   TACHI_TX_TYPE_PAYMENT_REQUEST_PAY,
 } from '@tachibtc/taurus-vault-core';
 import { RipcordCode, RipcordError } from '../src/errors.js';
+import { TxQueue } from '../src/queue.js';
 import { deriveIdentity, makeSigner } from '../src/keys.js';
 import type { SpendableVtxo } from '../src/coinselect.js';
 
@@ -705,6 +706,25 @@ describe('createPaymentRequest against a mock daemon', () => {
       commitState = 'committed';
       commitLog = '';
     }
+  });
+
+  it('releases the reservation when the inputs-selected callback throws (re-audit)', async () => {
+    const queue = new TxQueue();
+    await expect(
+      createPaymentRequest({
+        senderXOnly: identity.xOnly,
+        amountSats: 400n,
+        expiryHeight: 0n,
+        memo: 'callback throws',
+        baseUrl,
+        userSigner: signer,
+        queue,
+        onInputsSelected: () => {
+          throw new Error('callback boom');
+        },
+      }),
+    ).rejects.toThrow('callback boom');
+    expect(queue.isReserved('11'.repeat(32))).toBe(false);
   });
 
   it('rejects a zero amount and an over-long memo before any daemon call', async () => {

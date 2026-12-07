@@ -604,11 +604,12 @@ export async function createPaymentRequest(
   // (audit fix): the queue serialises queued tasks, but nothing else
   // stops a concurrent selector from picking these same notes mid-flight.
   // Reserved BEFORE the callback, so a callback cannot observe the ids
-  // while they are still unreserved.
+  // while they are still unreserved; the callback runs INSIDE the try,
+  // so a throwing callback cannot leak the reservation.
   const selectedIds = selection.inputs.map(v => v.id);
   params.queue?.reserve(selectedIds);
-  params.onInputsSelected?.(selectedIds);
   try {
+    params.onInputsSelected?.(selectedIds);
     const nonce = await getAccountNonce(
       Buffer.from(params.senderXOnly, 'hex'),
       daemonOptions(params.baseUrl),
@@ -712,11 +713,12 @@ export async function payPaymentRequest(
   const spendable = await loadSpendable(params.payerXOnly, params.baseUrl, params.queue);
   const selection = selectCoins(spendable, record.amountSats, feeSats);
   // Reserve the selected notes for the whole sign-and-broadcast window
-  // (audit fix): see createPaymentRequest. Reserved before the callback.
+  // (audit fix): see createPaymentRequest. Reserved before the callback,
+  // and the callback runs inside the try so it cannot leak the reservation.
   const selectedIds = selection.inputs.map(v => v.id);
   params.queue?.reserve(selectedIds);
-  params.onInputsSelected?.(selectedIds);
   try {
+    params.onInputsSelected?.(selectedIds);
     const nonce = await getAccountNonce(
       Buffer.from(params.payerXOnly, 'hex'),
       daemonOptions(params.baseUrl),
@@ -796,11 +798,12 @@ export async function cancelPaymentRequest(
   const spendable = await loadSpendable(params.senderXOnly, params.baseUrl, params.queue);
   const selection = selectFeeInputs(spendable, feeSats, params.queue);
   // Reserve the selected notes for the whole sign-and-broadcast window
-  // (audit fix): see createPaymentRequest. Reserved before the callback.
+  // (audit fix): see createPaymentRequest. Reserved before the callback,
+  // and the callback runs inside the try so it cannot leak the reservation.
   const selectedIds = selection.inputs.map(v => v.id);
   params.queue?.reserve(selectedIds);
-  params.onInputsSelected?.(selectedIds);
   try {
+    params.onInputsSelected?.(selectedIds);
     const nonce = await getAccountNonce(
       Buffer.from(params.senderXOnly, 'hex'),
       daemonOptions(params.baseUrl),
