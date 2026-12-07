@@ -156,7 +156,7 @@ export function RefundPanel() {
           title="What this refund costs"
           rows={refundCostRows}
           note={refundTooSmall
-            ? 'This vault holds less than the refund and claim fees combined, so there is nothing left to pay out.'
+            ? 'This vault holds no more than the refund and claim fees combined, so there is nothing left to pay out.'
             : 'Fixed fees the wallet charges for this exit. The refund settles now, once the quorum co-signs; the payout is claimable after the delay above, then swept to your L1 address.'}
         />
       )}

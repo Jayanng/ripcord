@@ -75,14 +75,19 @@ export function RipcordPanel({ view = 'exit' }: { view?: 'exit' | 'details' }) {
   // never passes a fee, so the dry run and the broadcast agree with it.
   // Maturity reuses the already-polled readiness: nothing new is fetched.
   // A missing readiness means the check has not answered yet, never a pass.
+  // Audit fix (Sol 6.1): the numeric maturity fields are guarded too, so a
+  // partially populated readiness can never render "undefined blocks".
   const fundingValue = vault?.funding?.valueSats;
   const exitFee = DEFAULT_EXIT_FEE_SATS;
   const exitTooSmall = fundingValue !== undefined && fundingValue <= exitFee;
+  const maturityNumbersKnown = readiness !== null
+    && typeof readiness.confirmations === 'number'
+    && typeof readiness.confirmationsRemaining === 'number';
   const exitMaturityValue = status === 'live'
     ? 'Exit ready'
     : status === 'spent'
       ? 'Already spent'
-      : !readiness
+      : !readiness || !maturityNumbersKnown
         // No readiness yet means the check has not answered, even though the
         // fallback status reads 'maturing': never present a guessed countdown.
         ? 'Checking maturity…'
@@ -124,8 +129,9 @@ export function RipcordPanel({ view = 'exit' }: { view?: 'exit' | 'details' }) {
         </dd>
       </div>
       <div><dt>Route</dt><dd>exit leaf · user CHECKSIG</dd></div>
-      {fundingValue !== undefined && !exitTooSmall && <div><dt>Exit fee</dt><dd>{formatSats(exitFee)} (fixed)</dd></div>}
+      {fundingValue !== undefined && <div><dt>Exit fee</dt><dd>{formatSats(exitFee)} (fixed)</dd></div>}
       {fundingValue !== undefined && !exitTooSmall && <div><dt>You receive</dt><dd>{formatSats(fundingValue - exitFee)}</dd></div>}
+      {fundingValue !== undefined && exitTooSmall && <div><dt>You receive</dt><dd>Nothing left after the fee</dd></div>}
       <div><dt>Reserve</dt><dd>{vault ? <ProofOfReservesBadge vault={vault} /> : 'Unavailable'}</dd></div>
     </dl>
     {readiness?.dryRun && <div className="dry-run"><strong>Exit path verified (dry run)</strong><dl><div><dt>txid</dt><dd>{truncate(readiness.dryRun.txid, 12, 10)}</dd></div><div><dt>Destination</dt><dd title={readiness.dryRun.destination}>{truncate(readiness.dryRun.destination, 14, 10)}</dd></div><div><dt>vsize</dt><dd>{readiness.dryRun.vsize} vB</dd></div><div><dt>nSequence</dt><dd>{readiness.dryRun.sequence}</dd></div></dl><p>Nothing was broadcast. No sats moved.</p></div>}
@@ -137,12 +143,12 @@ export function RipcordPanel({ view = 'exit' }: { view?: 'exit' | 'details' }) {
     <header className="exit-head"><p className="eyebrow">User-signature exit path</p><h2 id="ripcord-title">Ripcord</h2><p className="exit-status-line">{statusLine}</p></header>
     <p className="ripcord-copy">{status === 'live' ? 'The funding output is mature. Your signature can move it to Bitcoin L1.' : status === 'maturing' ? `The exit needs ${readiness?.confirmationsRemaining ?? vault?.csvBlocks ?? 0} more confirmations. ${networkLabel()} advances with network activity, not time.` : status === 'spent' ? 'The recorded funding output has already been spent.' : 'Create and fund a vault before testing the unilateral exit path.'}</p>
     {error && <p className="inline-error" role="alert">{error}</p>}
-    {fundingValue !== undefined && (
+    {fundingValue !== undefined && !broadcastTxid && status !== 'spent' && (
       <ExitCostSummary
         title="What this exit costs"
         rows={exitCostRows}
         note={exitTooSmall
-          ? 'This vault holds less than the exit fee, so there is nothing left to pay out.'
+          ? 'This vault holds no more than the exit fee, so there is nothing left to pay out.'
           : 'Fixed fee the wallet charges for this exit. The exit pays the full funding minus this fee to your L1 address, once the timelock has matured.'}
       />
     )}
