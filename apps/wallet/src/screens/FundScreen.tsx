@@ -4,11 +4,18 @@ import { formatSats, explorerTxUrl, L1Txid, Icon, truncate } from '../components
 import { formatAmount } from '../lib/format';
 import { HIDDEN_AMOUNT, useBalanceHidden } from '../lib/balancePrivacy';
 import { MIN_VAULT_DEPOSIT_SATS } from '@ripcord/core/deposit';
-import { joinDaemonUrl, isScanBusyError } from '@ripcord/core/net';
+import { isScanBusyError } from '@ripcord/core/net';
 import { isDaemonSlowError, composeFlowErrorMessage } from '@ripcord/core/lifecycle';
 import { readSavedDepositTxid, writeSavedDepositTxid, clearSavedDepositTxid } from '../lib/depositResume';
 import { deriveNextVaultRound, isVaultRoundFunded } from '../lib/vaultRounds';
 import type { VaultRecord } from '@ripcord/core/types';
+
+// L1 deposit fee: the rate charged per vbyte, and the live-measured
+// single-UTXO deposit size (the 10,000-sat deposit cost 282 sats at
+// 2 sat/vB). Shared by the pre-confirm estimate and the broadcast call
+// below so the two can never drift apart.
+const DEPOSIT_FEE_RATE_SAT_VB = 2;
+const ESTIMATED_DEPOSIT_VSIZE_VB = 141;
 
 type FundView = 'form' | 'progress' | 'success';
 
@@ -40,37 +47,17 @@ export function FundScreen({ onBack }: { onBack?: () => void } = {}) {
   const [error, setError] = useState('');
   const [errorBusy, setErrorBusy] = useState(false);
 
-  // Live fee estimate, same path as Send: the daemon health's recommended
-  // fee first, then a live tachi_feeEstimate probe. Labelled estimated;
-  // the exact fee is the one the broadcast reports (captured below).
-  const [probedFee, setProbedFee] = useState<bigint | null>(null);
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    fetch(joinDaemonUrl(wallet.daemonUrl, 'tachi_feeEstimate'), { signal: controller.signal })
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => {
-        if (!active || !data) return;
-        const rec =
-          data.recommended_fee_sat ??
-          data.RecommendedFeeSat ??
-          data.min_fee_sat ??
-          data.MinFeeSat;
-        if (typeof rec === 'number' && rec > 0) setProbedFee(BigInt(rec));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [wallet.health?.feeRecommendedSats, wallet.daemonUrl]);
-
-  const liveFeeSats =
-    wallet.health?.feeRecommendedSats && wallet.health.feeRecommendedSats > 0n
-      ? wallet.health.feeRecommendedSats
-      : probedFee && probedFee > 0n
-        ? probedFee
-        : null;
+  // L1 deposit fee estimate. The daemon's tachi_feeEstimate guidance is a
+  // flat per-TachiTx ledger-envelope fee (1 sat on an idle chain, verified
+  // live against the signet daemon 2026-12-07), NOT the Bitcoin L1 fee
+  // this move pays, so it must not feed this screen: it showed
+  // "Network fee 1 sats" for a move that costs ~282 sats. The deposit is
+  // a Bitcoin transaction charged at DEPOSIT_FEE_RATE_SAT_VB, the same rate
+  // passed to fundVaultLifecycle below; the live-measured single-UTXO
+  // deposit is 141 vB, so the estimate is 2 x 141 = 282 sats. Labelled
+  // estimated; the exact fee is the one the broadcast reports (captured
+  // below) and is shown on the success sheet.
+  const liveFeeSats = BigInt(DEPOSIT_FEE_RATE_SAT_VB * ESTIMATED_DEPOSIT_VSIZE_VB);
 
   // Progress state
   const [step, setStep] = useState(0);
@@ -143,7 +130,7 @@ export function FundScreen({ onBack }: { onBack?: () => void } = {}) {
         bitcoinRpcBaseUrl: wallet.baseUrl,
         daemonBaseUrl: wallet.daemonUrl,
         amountSats: amountToMove,
-        feeRateSatVb: 2,
+        feeRateSatVb: DEPOSIT_FEE_RATE_SAT_VB,
         existingDepositTxid: savedDeposit ?? undefined,
         claimedOutpoints: wallet.claimedOutpointsFor(round),
         onProgress: stage => {
@@ -310,7 +297,7 @@ export function FundScreen({ onBack }: { onBack?: () => void } = {}) {
                 </div>
               </div>
               <p className="form-help">
-                The fee is an estimate from the live network; the exact fee is confirmed when the deposit broadcasts.
+                Estimated at 2 sats/vB for a typical single-input deposit; the exact fee is confirmed when the deposit broadcasts.
                 Each move is its own vault round.
               </p>
 
