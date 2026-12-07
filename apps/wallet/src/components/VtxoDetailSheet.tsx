@@ -4,7 +4,7 @@ import { useWallet } from '../context/WalletContext';
 import { Icon, truncate, explorerVtxoUrl, explorerBlockUrl, formatSats } from './ui';
 import { deriveVtxoProvenance, type VtxoRecordItem, type VtxoProvenance } from '../lib/provenance';
 import { joinDaemonUrl } from '@ripcord/core/net';
-import { verifyReceivedVtxo, verificationOutcomeOf, type ReceivedVtxoVerification } from '@ripcord/core/recipient-verification';
+import { verifyReceivedVtxo, verificationOutcomeOf, type ReceivedVtxoVerification, type VerificationCheckResult } from '@ripcord/core/recipient-verification';
 
 export interface VtxoDetailSheetProps {
   vtxo: VtxoRecordItem | null;
@@ -139,11 +139,20 @@ export function VtxoDetailSheet({ vtxo, onClose }: VtxoDetailSheetProps) {
   // backing to an exit; none of them is a received VTXO to verify.
   const showVerify = provenance.type === 'received' && !current.spent && !current.locked && !voided;
   const verification: ReceivedVtxoVerification | undefined = showVerify
-    ? verifications.find(record => record.vtxoId.toLowerCase() === current.id.toLowerCase())
+    ? verifications.find(record => typeof record?.vtxoId === 'string' && record.vtxoId.toLowerCase() === current.id.toLowerCase())
     : undefined;
   // The overall chip derives from the cached checks, never from the stored
   // outcome field, so a malformed record can never render as Verified.
   const verificationDerived = verification ? verificationOutcomeOf(verification) : null;
+  // Malformed stored checks render as nothing, never as a crash: only
+  // well-formed entries (string id, string status) reach the list.
+  const displayChecks = verification && Array.isArray(verification.checks)
+    ? verification.checks.filter(
+      (check): check is VerificationCheckResult =>
+        Boolean(check) && typeof check === 'object'
+        && typeof check.id === 'string' && typeof check.status === 'string',
+    )
+    : [];
   const verificationOverall = verificationDerived === 'verified'
     ? { label: 'Verified', chipClass: 'chip-verified' }
     : verificationDerived === 'failed'
@@ -275,7 +284,7 @@ export function VtxoDetailSheet({ vtxo, onClose }: VtxoDetailSheetProps) {
               {verification ? (
                 <>
                   <ul className="verify-checks">
-                    {verification.checks.map(check => (
+                    {displayChecks.map(check => (
                       <li key={check.id} className={`verify-check verify-check-${check.status}`}>
                         <span className="verify-check-mark" aria-hidden="true">
                           {check.status === 'pass' ? '✓' : check.status === 'fail' ? '✗' : '?'}

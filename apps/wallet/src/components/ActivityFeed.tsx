@@ -177,8 +177,10 @@ export function ActivityFeed() {
       // record's VTXO being live and received, instead of re-inferring the
       // link from amount and epoch, which collides when two receipts share
       // both (audit fix 2).
-      const record = verifications.find(entry => entry.txHash?.toLowerCase() === item.txHash.toLowerCase());
-      if (!record) return undefined;
+      const record = verifications.find(entry => typeof entry?.txHash === 'string' && entry.txHash.toLowerCase() === item.txHash.toLowerCase());
+      // A malformed stored record (missing or non-string vtxoId) must never
+      // break Activity rendering; it simply carries no badge (re-audit fix).
+      if (!record || typeof record.vtxoId !== 'string') return undefined;
       const vtxo = (liveVtxos ?? []).find(v => v.id.toLowerCase() === record.vtxoId.toLowerCase());
       if (!vtxo || vtxo.spent) return undefined;
       const provenance = deriveVtxoProvenance(vtxo, {

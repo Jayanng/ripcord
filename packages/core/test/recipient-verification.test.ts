@@ -158,6 +158,19 @@ describe('verificationOutcomeOf (audit fix 2)', () => {
     expect(verificationOutcomeOf(full)).toBe('verified');
     expect(verificationBadgeFor(full)).toBe('verified');
   });
+  it('never throws on malformed stored checks, and never reads verified from them', () => {
+    const malformed = {
+      vtxoId: VTXO_ID, checkedAt: 0,
+      checks: [null, pass('unspent'), { id: 'receipt', status: 'pass' }],
+      outcome: 'verified',
+    } as unknown as ReceivedVtxoVerification;
+    expect(verificationOutcomeOf(malformed)).toBe('incomplete');
+    expect(verificationBadgeFor(malformed)).toBe('unverified');
+    const notArray = {
+      vtxoId: VTXO_ID, checkedAt: 0, checks: 'nope', outcome: 'verified',
+    } as unknown as ReceivedVtxoVerification;
+    expect(verificationOutcomeOf(notArray)).toBe('incomplete');
+  });
 });
 
 /** Canned daemon behind a local HTTP server: /tachi_vtxo, HAT and RIP. */

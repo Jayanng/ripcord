@@ -7,7 +7,10 @@ export function verificationBadgeByVtxoId(
   records: readonly ReceivedVtxoVerification[],
   vtxoId: string,
 ): VerificationBadge {
-  const record = records.find(item => item.vtxoId.toLowerCase() === vtxoId.toLowerCase());
+  const record = records.find(item =>
+    Boolean(item) && typeof item.vtxoId === 'string'
+    && item.vtxoId.toLowerCase() === vtxoId.toLowerCase(),
+  );
   return verificationBadgeFor(record);
 }
 
@@ -17,6 +20,9 @@ export function verificationBadgeByTxHash(
   records: readonly ReceivedVtxoVerification[],
   txHash: string,
 ): VerificationBadge {
-  const record = records.find(item => item.txHash?.toLowerCase() === txHash.toLowerCase());
+  const record = records.find(item =>
+    Boolean(item) && typeof item.txHash === 'string'
+    && item.txHash.toLowerCase() === txHash.toLowerCase(),
+  );
   return verificationBadgeFor(record);
 }

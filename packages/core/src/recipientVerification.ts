@@ -90,7 +90,12 @@ const EXPECTED_CHECK_IDS: readonly VerificationCheckId[] = ['unspent', 'receipt'
 export function verificationOutcomeOf(
   record: ReceivedVtxoVerification,
 ): VerificationOutcome {
-  const checks = record.checks ?? [];
+  // Malformed stored checks (a null entry, a non-array) must never throw
+  // at the display boundary; they simply cannot support a verified read.
+  const checks = (Array.isArray(record.checks) ? record.checks : []).filter(
+    (check): check is VerificationCheckResult =>
+      Boolean(check) && typeof check === 'object',
+  );
   if (checks.some(check => check.status === 'fail')) return 'failed';
   const ids = new Set(checks.map(check => check.id));
   const hasAll = EXPECTED_CHECK_IDS.every(id => ids.has(id));
