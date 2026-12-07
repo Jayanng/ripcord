@@ -53,6 +53,7 @@ export function App() {
           hash === 'wallet' ||
           hash === 'send' ||
           hash === 'receive' ||
+          hash === 'fund' ||
           hash === 'balance' ||
           hash === ''
         ) {
@@ -76,9 +77,15 @@ export function App() {
         setTab('exit');
         setExtra(null);
       } else if (
+        // Every WalletScreen subview route must be listed here: an
+        // unlisted hash falls into the else below, which rewrites it to
+        // #/wallet and yanks the subview back to home. That is the
+        // 2026-12-07 Fund flicker: 'fund' was missing, so tapping Fund
+        // flashed the Fund screen and snapped back to home.
         hash === 'wallet' ||
         hash === 'send' ||
         hash === 'receive' ||
+        hash === 'fund' ||
         hash === 'balance'
       ) {
         setTab('wallet');
