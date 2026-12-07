@@ -10,7 +10,7 @@ import { DEFAULT_VAULT_DEPOSIT_SATS } from '@ripcord/core/deposit';
 import { ActivityRow, type ActivityItem, type VaultDepositActivity, type FaucetActivity, type VtxoSpentActivity, type VtxoCreditedActivity, type ExitActivity, type ConscienceActivity } from './ActivityRow';
 import { ProofSheet } from './ProofSheet';
 import { deriveVtxoProvenance } from '../lib/provenance';
-import { findLiveVtxoForReceipt, verificationBadgeByTxHash, verificationBadgeByVtxoId, type VerificationBadge } from '../lib/verification';
+import { verificationBadgeByTxHash, verificationBadgeByVtxoId, type VerificationBadge } from '../lib/verification';
 import { activitiesToCsv, activitiesToJson, downloadText, toExportable } from '../lib/activityExport';
 import { readSavedDepositTxid } from '../lib/depositResume';
 import { Skeleton } from './Skeleton';
@@ -172,8 +172,15 @@ export function ActivityFeed() {
       const toSelf = item.fromXOnly === item.toXOnly
         || ownerKeys.some(key => key.toLowerCase() === item.toXOnly.toLowerCase());
       if (toSelf) return undefined;
-      const vtxo = findLiveVtxoForReceipt(item, liveVtxos ?? []);
-      if (!vtxo) return undefined;
+      // The verification record itself carries the receipt/VTXO association
+      // (the tx hash it checked plus the VTXO id it checked). Gate on that
+      // record's VTXO being live and received, instead of re-inferring the
+      // link from amount and epoch, which collides when two receipts share
+      // both (audit fix 2).
+      const record = verifications.find(entry => entry.txHash?.toLowerCase() === item.txHash.toLowerCase());
+      if (!record) return undefined;
+      const vtxo = (liveVtxos ?? []).find(v => v.id.toLowerCase() === record.vtxoId.toLowerCase());
+      if (!vtxo || vtxo.spent) return undefined;
       const provenance = deriveVtxoProvenance(vtxo, {
         vaults, receipts, allVtxos: allVtxosForProvenance, userXOnly: identity?.xOnly,
       });

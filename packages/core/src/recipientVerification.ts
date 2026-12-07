@@ -77,13 +77,37 @@ export function deriveVerificationOutcome(
   return 'incomplete';
 }
 
+const EXPECTED_CHECK_IDS: readonly VerificationCheckId[] = ['unspent', 'receipt', 'hat', 'rip'];
+
+/**
+ * Outcome derived from a stored record's own checks, not from its stored
+ * `outcome` field. A record that claims 'verified' while one of its checks
+ * failed, or while a check is missing, must never render as verified:
+ * persisted data can be malformed or written by another caller, so the
+ * invariant is enforced at the display boundary, not assumed from the
+ * runner that wrote it.
+ */
+export function verificationOutcomeOf(
+  record: ReceivedVtxoVerification,
+): VerificationOutcome {
+  const checks = record.checks ?? [];
+  if (checks.some(check => check.status === 'fail')) return 'failed';
+  const ids = new Set(checks.map(check => check.id));
+  const hasAll = EXPECTED_CHECK_IDS.every(id => ids.has(id));
+  if (hasAll && checks.length > 0 && checks.every(check => check.status === 'pass')) {
+    return 'verified';
+  }
+  return 'incomplete';
+}
+
 /** Badge state for a list row: no record, or an incomplete one, reads Unverified. */
 export function verificationBadgeFor(
   record: ReceivedVtxoVerification | undefined,
 ): 'verified' | 'failed' | 'unverified' {
   if (!record) return 'unverified';
-  if (record.outcome === 'verified') return 'verified';
-  if (record.outcome === 'failed') return 'failed';
+  const outcome = verificationOutcomeOf(record);
+  if (outcome === 'verified') return 'verified';
+  if (outcome === 'failed') return 'failed';
   return 'unverified';
 }
 
@@ -99,13 +123,18 @@ export function findMatchingReceipt(
   userXOnly: string,
 ): PaymentReceipt | undefined {
   const user = userXOnly.toLowerCase();
+  // Without a wallet identity the sender/recipient checks cannot run, so
+  // no receipt may match: matching on amount alone could accept a receipt
+  // for someone else or a self-payment (audit fix 2).
+  if (!user) return undefined;
   const epoch = vtxo.height ?? 0;
   return receipts.find(receipt => {
-    if (user && receipt.toXOnly.toLowerCase() !== user) return false;
-    if (user && receipt.fromXOnly.toLowerCase() === user) return false;
+    if (receipt.toXOnly.toLowerCase() !== user) return false;
+    if (receipt.fromXOnly.toLowerCase() === user) return false;
     if (receipt.amountSats !== vtxo.amountSats) return false;
     // Epoch 0 means the credit is not committed yet; an amount-only match
-    // is the best this device can say, and the detail says so.
+    // is the best this device can say, and the runner records the receipt
+    // check as could-not-check rather than a pass in that case.
     if (epoch > 0 && receipt.epoch !== epoch) return false;
     return true;
   });
@@ -239,21 +268,36 @@ export async function verifyReceivedVtxo(
     });
   }
 
-  // 2. Receipt matches sender, amount and epoch.
+  // 2. Receipt matches sender, amount and epoch. The matched receipt also
+  // supplies the transfer tx hash for the HAT/RIP checks below, so the
+  // candidate is still found on an amount-only match while the epoch is
+  // unconfirmed; but the check itself never passes without the epoch
+  // comparison, and never matches at all without a wallet identity.
   const receipt = findMatchingReceipt(
     { amountSats: params.amountSats, height: params.epoch },
     params.receipts,
     params.userXOnly,
   );
-  if (receipt) {
-    const epochNote = params.epoch > 0
-      ? `epoch ${params.epoch}`
-      : 'epoch unconfirmed, amount only';
+  if (!params.userXOnly) {
+    checks.push({
+      id: 'receipt',
+      label: VERIFICATION_CHECK_LABELS.receipt,
+      status: 'unavailable',
+      detail: 'Wallet identity is not available, so the receipt cannot be matched.',
+    });
+  } else if (params.epoch <= 0) {
+    checks.push({
+      id: 'receipt',
+      label: VERIFICATION_CHECK_LABELS.receipt,
+      status: 'unavailable',
+      detail: 'Transfer epoch unconfirmed; the receipt cannot be matched on epoch yet.',
+    });
+  } else if (receipt) {
     checks.push({
       id: 'receipt',
       label: VERIFICATION_CHECK_LABELS.receipt,
       status: 'pass',
-      detail: `A receipt on this device matches the sender, amount and ${epochNote}.`,
+      detail: `A receipt on this device matches the sender, amount and epoch ${params.epoch}.`,
     });
   } else {
     checks.push({

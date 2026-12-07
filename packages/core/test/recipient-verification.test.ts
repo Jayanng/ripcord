@@ -4,6 +4,7 @@ import {
   deriveVerificationOutcome,
   findMatchingReceipt,
   verificationBadgeFor,
+  verificationOutcomeOf,
   verifyReceivedVtxo,
   type ReceivedVtxoVerification,
   type VerificationCheckResult,
@@ -67,6 +68,14 @@ describe('findMatchingReceipt', () => {
     const found = findMatchingReceipt({ amountSats: AMOUNT, height: 0 }, [makeReceipt()], USER);
     expect(found?.txHash).toBe(TX_HASH);
   });
+
+  it('matches nothing without a wallet identity (audit fix 2)', () => {
+    // With no identity the sender/recipient checks cannot run, so even an
+    // amount-and-epoch match must not be accepted: it could be a receipt
+    // for someone else or a self-payment.
+    const found = findMatchingReceipt({ amountSats: AMOUNT, height: EPOCH }, [makeReceipt()], '');
+    expect(found).toBeUndefined();
+  });
 });
 
 describe('deriveVerificationOutcome', () => {
@@ -105,9 +114,49 @@ describe('verificationBadgeFor', () => {
     expect(verificationBadgeFor(undefined)).toBe('unverified');
     expect(verificationBadgeFor(record('incomplete'))).toBe('unverified');
   });
-  it('reads Verified and Check failed from the outcome', () => {
-    expect(verificationBadgeFor(record('verified'))).toBe('verified');
-    expect(verificationBadgeFor(record('failed'))).toBe('failed');
+  it('reads Verified and Check failed from the checks, never from a bare stored outcome', () => {
+    // A record with no checks behind it reads Unverified even when its
+    // stored outcome claims verified or failed: the checks are the evidence.
+    expect(verificationBadgeFor(record('verified'))).toBe('unverified');
+    expect(verificationBadgeFor(record('failed'))).toBe('unverified');
+  });
+});
+
+describe('verificationOutcomeOf (audit fix 2)', () => {
+  const pass = (id: VerificationCheckResult['id']): VerificationCheckResult => ({
+    id, label: id, status: 'pass', detail: '',
+  });
+  const fail = (id: VerificationCheckResult['id']): VerificationCheckResult => ({
+    id, label: id, status: 'fail', detail: '',
+  });
+  it('never trusts a stored outcome that disagrees with the checks', () => {
+    // A record claiming verified while a check failed must read failed.
+    const lying: ReceivedVtxoVerification = {
+      vtxoId: VTXO_ID, checkedAt: 0,
+      checks: [pass('unspent'), pass('receipt'), fail('hat'), pass('rip')],
+      outcome: 'verified',
+    };
+    expect(verificationOutcomeOf(lying)).toBe('failed');
+    expect(verificationBadgeFor(lying)).toBe('failed');
+  });
+  it('requires all four checks present before anything reads verified', () => {
+    // Three passes and a stored verified outcome is still incomplete.
+    const short: ReceivedVtxoVerification = {
+      vtxoId: VTXO_ID, checkedAt: 0,
+      checks: [pass('unspent'), pass('receipt'), pass('hat')],
+      outcome: 'verified',
+    };
+    expect(verificationOutcomeOf(short)).toBe('incomplete');
+    expect(verificationBadgeFor(short)).toBe('unverified');
+  });
+  it('reads verified when all four checks pass', () => {
+    const full: ReceivedVtxoVerification = {
+      vtxoId: VTXO_ID, checkedAt: 0,
+      checks: [pass('unspent'), pass('receipt'), pass('hat'), pass('rip')],
+      outcome: 'incomplete',
+    };
+    expect(verificationOutcomeOf(full)).toBe('verified');
+    expect(verificationBadgeFor(full)).toBe('verified');
   });
 });
 
@@ -318,6 +367,45 @@ describe('verifyReceivedVtxo', () => {
       expect(statusOf(result, 'hat')).toBe('pass');
       expect(statusOf(result, 'rip')).toBe('fail');
       expect(result.outcome).toBe('failed');
+    });
+  });
+
+  it('marks the receipt check as could-not-check while the epoch is unconfirmed, never a pass (audit fix 2)', async () => {
+    await withDaemon({}, async baseUrl => {
+      const result = await verifyReceivedVtxo({
+        vtxoId: VTXO_ID,
+        amountSats: AMOUNT,
+        epoch: 0,
+        userXOnly: USER,
+        receipts: [makeReceipt({ epoch: 0 })],
+        baseUrl,
+      });
+      // The amount-only candidate still feeds the HAT check, but the
+      // receipt check itself never passes without the epoch comparison,
+      // and the RIP check cannot run, so verified is unreachable here.
+      expect(statusOf(result, 'unspent')).toBe('pass');
+      expect(statusOf(result, 'receipt')).toBe('unavailable');
+      expect(statusOf(result, 'hat')).toBe('pass');
+      expect(statusOf(result, 'rip')).toBe('unavailable');
+      expect(result.outcome).toBe('incomplete');
+    });
+  });
+
+  it('marks receipt, HAT and RIP as could-not-check without a wallet identity (audit fix 2)', async () => {
+    await withDaemon({}, async baseUrl => {
+      const result = await verifyReceivedVtxo({
+        vtxoId: VTXO_ID,
+        amountSats: AMOUNT,
+        epoch: EPOCH,
+        userXOnly: '',
+        receipts: [makeReceipt()],
+        baseUrl,
+      });
+      expect(statusOf(result, 'unspent')).toBe('pass');
+      expect(statusOf(result, 'receipt')).toBe('unavailable');
+      expect(statusOf(result, 'hat')).toBe('unavailable');
+      expect(statusOf(result, 'rip')).toBe('unavailable');
+      expect(result.outcome).toBe('incomplete');
     });
   });
 

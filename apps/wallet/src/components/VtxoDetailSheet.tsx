@@ -4,7 +4,7 @@ import { useWallet } from '../context/WalletContext';
 import { Icon, truncate, explorerVtxoUrl, explorerBlockUrl, formatSats } from './ui';
 import { deriveVtxoProvenance, type VtxoRecordItem, type VtxoProvenance } from '../lib/provenance';
 import { joinDaemonUrl } from '@ripcord/core/net';
-import { verifyReceivedVtxo, type ReceivedVtxoVerification } from '@ripcord/core/recipient-verification';
+import { verifyReceivedVtxo, verificationOutcomeOf, type ReceivedVtxoVerification } from '@ripcord/core/recipient-verification';
 
 export interface VtxoDetailSheetProps {
   vtxo: VtxoRecordItem | null;
@@ -141,9 +141,12 @@ export function VtxoDetailSheet({ vtxo, onClose }: VtxoDetailSheetProps) {
   const verification: ReceivedVtxoVerification | undefined = showVerify
     ? verifications.find(record => record.vtxoId.toLowerCase() === current.id.toLowerCase())
     : undefined;
-  const verificationOverall = verification?.outcome === 'verified'
+  // The overall chip derives from the cached checks, never from the stored
+  // outcome field, so a malformed record can never render as Verified.
+  const verificationDerived = verification ? verificationOutcomeOf(verification) : null;
+  const verificationOverall = verificationDerived === 'verified'
     ? { label: 'Verified', chipClass: 'chip-verified' }
-    : verification?.outcome === 'failed'
+    : verificationDerived === 'failed'
     ? { label: 'Check failed', chipClass: 'chip-failed' }
     : verification
     ? { label: 'Incomplete check', chipClass: 'chip-unverified' }
