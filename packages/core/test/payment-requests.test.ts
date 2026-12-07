@@ -92,6 +92,17 @@ describe('buildPaymentRequestUri / parsePaymentRequestUri', () => {
       /duplicated id or amount/,
     );
   });
+
+  it('accepts an uppercase scheme but rejects an uppercase request path (re-audit)', () => {
+    // Scheme case-insensitive (RFC 3986 3.1), path case-sensitive (6.2.2.1).
+    expect(parsePaymentRequestUri(`RIPCORD:request?id=${REQUEST_ID}&amount=400`)).toEqual({
+      requestId: REQUEST_ID,
+      amountSats: 400n,
+    });
+    expect(() => parsePaymentRequestUri(`ripcord:REQUEST?id=${REQUEST_ID}&amount=400`)).toThrow(
+      /Not a payment request code/,
+    );
+  });
 });
 
 describe('memoUtf8Bytes', () => {

@@ -59,22 +59,34 @@ export class TxQueue {
    * covers selection that happens inside the task: call it right after
    * coin selection and pair it with `release` in a finally, so a
    * concurrent selector can never pick the same notes while this task
-   * signs and broadcasts. Idempotent: reserving an already-reserved id
-   * is a no-op, because the only callers are tasks the queue itself
-   * serialises. In-memory only: a dead process drops its reservations,
-   * exactly like `enqueueReserved`.
+   * signs and broadcasts.
+   *
+   * Reference-counted (re-audit fix): the map value is how many holders
+   * claim the id, not a timestamp (nothing ever read the timestamp).
+   * If two tasks somehow hold the same id, one task's `release` only
+   * drops its own claim and cannot free the other's. Reserve/release
+   * pairs must stay balanced: every reserve needs exactly one release.
+   * In-memory only: a dead process drops its reservations, exactly
+   * like `enqueueReserved`.
    */
   reserve(ids: readonly string[]): void {
-    const now = Date.now();
     for (const id of ids) {
-      this.reserved.set(id, now);
+      this.reserved.set(id, (this.reserved.get(id) ?? 0) + 1);
     }
   }
 
-  /** Release ids reserved by `reserve`. Safe to call for ids not held. */
+  /**
+   * Release one claim per id reserved by `reserve`. Safe to call for
+   * ids not held. An id is freed only when its last holder releases.
+   */
   release(ids: readonly string[]): void {
     for (const id of ids) {
-      this.reserved.delete(id);
+      const count = (this.reserved.get(id) ?? 0) - 1;
+      if (count <= 0) {
+        this.reserved.delete(id);
+      } else {
+        this.reserved.set(id, count);
+      }
     }
   }
 
@@ -97,24 +109,19 @@ export class TxQueue {
     if (uniqueIds.some(id => this.reserved.has(id))) {
       return Promise.reject(new Error('One or more VTXOs are already reserved'));
     }
-    const now = Date.now();
-    for (const id of uniqueIds) {
-      this.reserved.set(id, now);
-    }
+    // One claim each; released exactly once when the task settles, via
+    // the same reference-counted path as reserve/release.
+    this.reserve(uniqueIds);
     return this.enqueue({
       id: task.id,
       execute: async () => {
         try {
           const result = await task.execute();
           // Success: the daemon now marks these spent; drop local reservations.
-          for (const id of uniqueIds) {
-            this.reserved.delete(id);
-          }
+          this.release(uniqueIds);
           return result;
         } catch (err) {
-          for (const id of uniqueIds) {
-            this.reserved.delete(id);
-          }
+          this.release(uniqueIds);
           throw err;
         }
       },

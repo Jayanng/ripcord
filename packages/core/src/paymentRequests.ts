@@ -344,9 +344,12 @@ export function parsePaymentRequestUri(value: string): {
     return { requestId: trimmed.toLowerCase(), amountSats: null };
   }
   const prefix = 'ripcord:request?';
-  // URI schemes are case-insensitive (RFC 3986 section 3.1), so the
-  // scheme match is too; the parameters below are the strict part.
-  if (!trimmed.toLowerCase().startsWith(prefix)) {
+  // The scheme is case-insensitive (RFC 3986 section 3.1) but the path
+  // component is case-sensitive (section 6.2.2.1), so only the scheme
+  // is lowercased: RIPCORD:request? is accepted, ripcord:REQUEST? is
+  // not. The earlier version lowercased the whole prefix.
+  const scheme = trimmed.slice(0, 'ripcord:'.length).toLowerCase();
+  if (scheme !== 'ripcord:' || !trimmed.slice('ripcord:'.length).startsWith('request?')) {
     throw new RipcordError(
       RipcordCode.INVALID_FORMAT,
       'Not a payment request code: expected a ripcord:request link or a 64-character request ID',
@@ -597,12 +600,14 @@ export async function createPaymentRequest(
 
   const spendable = await loadSpendable(params.senderXOnly, params.baseUrl, params.queue);
   const selection = selectFeeInputs(spendable, feeSats, params.queue);
-  params.onInputsSelected?.(selection.inputs.map(v => v.id));
   // Reserve the selected notes for the whole sign-and-broadcast window
   // (audit fix): the queue serialises queued tasks, but nothing else
   // stops a concurrent selector from picking these same notes mid-flight.
+  // Reserved BEFORE the callback, so a callback cannot observe the ids
+  // while they are still unreserved.
   const selectedIds = selection.inputs.map(v => v.id);
   params.queue?.reserve(selectedIds);
+  params.onInputsSelected?.(selectedIds);
   try {
     const nonce = await getAccountNonce(
       Buffer.from(params.senderXOnly, 'hex'),
@@ -706,11 +711,11 @@ export async function payPaymentRequest(
 
   const spendable = await loadSpendable(params.payerXOnly, params.baseUrl, params.queue);
   const selection = selectCoins(spendable, record.amountSats, feeSats);
-  params.onInputsSelected?.(selection.inputs.map(v => v.id));
   // Reserve the selected notes for the whole sign-and-broadcast window
-  // (audit fix): see createPaymentRequest.
+  // (audit fix): see createPaymentRequest. Reserved before the callback.
   const selectedIds = selection.inputs.map(v => v.id);
   params.queue?.reserve(selectedIds);
+  params.onInputsSelected?.(selectedIds);
   try {
     const nonce = await getAccountNonce(
       Buffer.from(params.payerXOnly, 'hex'),
@@ -790,11 +795,11 @@ export async function cancelPaymentRequest(
 
   const spendable = await loadSpendable(params.senderXOnly, params.baseUrl, params.queue);
   const selection = selectFeeInputs(spendable, feeSats, params.queue);
-  params.onInputsSelected?.(selection.inputs.map(v => v.id));
   // Reserve the selected notes for the whole sign-and-broadcast window
-  // (audit fix): see createPaymentRequest.
+  // (audit fix): see createPaymentRequest. Reserved before the callback.
   const selectedIds = selection.inputs.map(v => v.id);
   params.queue?.reserve(selectedIds);
+  params.onInputsSelected?.(selectedIds);
   try {
     const nonce = await getAccountNonce(
       Buffer.from(params.senderXOnly, 'hex'),
