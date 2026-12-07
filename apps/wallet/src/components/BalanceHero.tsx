@@ -164,7 +164,7 @@ export function BalanceHero({ onSend, onReceive, onFund, onSentinel }: BalanceHe
           </button>
         )}
         {onFund && (
-          <button type="button" className="rc-action rc-action-soft" onClick={onFund}>
+          <button type="button" className="rc-action rc-action-lime" onClick={onFund}>
             <span className="rc-action-circle"><Icon name="fund" /></span>
             Fund
           </button>
