@@ -117,11 +117,17 @@ export function FundScreen({ onBack }: { onBack?: () => void } = {}) {
       // the deposit directly; a funded record needs a fresh round, because
       // each deposit is its own vault round (fundVaultLifecycle returns the
       // old deposit for a registered vault instead of broadcasting).
+      //
+      // The fresh round is deliberately NOT selected here. Selecting it
+      // before the deposit runs parked the wallet on an unfunded round
+      // whenever the deposit failed or the user backed out, and the Exit
+      // screen then read that round as "Not funded" while another record
+      // held the backing (2026-12-07, exit-wrong-vault). The selection
+      // moves only on success below, onto the record that was just funded.
       let round: VaultRecord = activeVault;
       if (isVaultRoundFunded(activeVault)) {
         const next = await deriveNextVaultRound(wallet);
         round = next.record;
-        wallet.selectVault(vaultRecordKey(round));
       }
       const savedDeposit = readSavedDepositTxid(round);
       const result = await fundVaultLifecycle({

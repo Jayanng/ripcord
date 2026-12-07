@@ -24,11 +24,14 @@ export function RefundPanel() {
   const [error, setError] = useState('');
   const refundValueRef = useRef<bigint>(0n);
 
-  const vault = wallet.activeVault;
+  // The refund, like the unilateral exit, can only ever act on a funded
+  // vault: it refunds the funding outpoint. Follow the exit vault, never
+  // a merely selected unfunded round (2026-12-07, exit-wrong-vault).
+  const vault = wallet.exitVault;
   // Core enforces identity.userKeyDescriptor.index === vault.userKeyIndex for
   // money operations, so act with the vault-matching identity (re-derived from
   // the in-memory mnemonic when the vault lives at a different key index).
-  const identity = identityForVault(wallet.identity, wallet.activeVault);
+  const identity = identityForVault(wallet.identity, wallet.exitVault);
 
   const describeError = (e: unknown) => composeFlowErrorMessage(e) || describeDaemonFailure(e);
 

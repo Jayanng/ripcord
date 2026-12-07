@@ -12,7 +12,11 @@ import { truncate, L1Txid, explorerTxUrl } from './ui';
 import { proveExitTree } from '@ripcord/core/exit';
 
 export function RipcordPanel({ view = 'exit' }: { view?: 'exit' | 'details' }) {
-  const { activeVault: vault, identity, setExitReadiness, recordActivity, refresh } = useWallet(); const { readiness, refreshMaturity, assess, execute } = useRipcord(); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [broadcastTxid, setBroadcastTxid] = useState(''); const [exitDone, setExitDone] = useState<{ txid: string } | null>(null);
+  // Exit acts on the funded vault (exitVault), never on a merely selected
+  // unfunded round: an unfunded round has no funding outpoint to exit, and
+  // showing "Not funded" for it while another record holds the backing is
+  // wrong (2026-12-07, exit-wrong-vault).
+  const { exitVault: vault, identity, setExitReadiness, recordActivity, refresh } = useWallet(); const { readiness, refreshMaturity, assess, execute } = useRipcord(); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [broadcastTxid, setBroadcastTxid] = useState(''); const [exitDone, setExitDone] = useState<{ txid: string } | null>(null);
   const status = readiness?.status ?? (vault?.funding ? 'maturing' : 'unfunded');
   // Mandate: tree-proof must pass before broadcast (review pass 4).
   const treeOk = Boolean(vault && proveExitTree(vault).verified);
