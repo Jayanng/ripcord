@@ -147,6 +147,10 @@
     "./units": {
       "types": "./dist/units.d.ts",
       "import": "./dist/units.js"
+    },
+    "./vtxo-holders": {
+      "types": "./dist/vtxoHolders.d.ts",
+      "import": "./dist/vtxoHolders.js"
     }
   },
   "scripts": {

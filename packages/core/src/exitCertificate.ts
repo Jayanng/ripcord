@@ -23,6 +23,25 @@ import { describeTapscript } from './vault.js';
 
 export type ExitCheckId = 'timelock' | 'key-binding' | 'script-shape' | 'tree-proof';
 
+/**
+ * Outstanding VTXOs, Fix 1 (2026-12-07). This is a reporting line, NOT a
+ * fifth pass/fail check: the four script checks above are unchanged, and
+ * `passed` still counts four. The line says what an exit does not settle.
+ *
+ * `complete` is always false: the daemon cannot enumerate every holder of
+ * one vault's value (no VTXO->tx link, no vault linkage on VTXO records),
+ * so the counts are what is KNOWN, never a proven total. See
+ * vtxoHolders.ts for the live-probe evidence.
+ */
+export interface OutstandingVtxosLine {
+  readonly lockedCount: number;
+  readonly lockedTotalSats: number;
+  readonly knownSentCount: number;
+  readonly knownSentTotalSats: number;
+  readonly complete: false;
+  readonly note: string;
+}
+
 export interface ExitCertificateCheck {
   readonly id: ExitCheckId;
   /** Plain-English name the user reads first. */
@@ -64,6 +83,8 @@ export interface ExitCertificate {
   readonly csvBlocksNote: string | null;
   /** The sweep that spent the funding outpoint, verified against the node. */
   readonly sweep: ExitSweepEvidence | null;
+  /** Outstanding VTXOs (Fix 1): what an exit does not settle. Null when not checked. */
+  readonly outstandingVtxos: OutstandingVtxosLine | null;
   /**
    * Mandated export fields, mirrored to the TOP LEVEL of the export so a judge
    * or script parsing the JSON at the root finds them (review pass 4). All are
@@ -110,6 +131,8 @@ export interface BuildCertificateOptions {
   readonly treeProof?: ExitTreeProof | null;
   /** Node-read evidence of the transaction that spent the funding outpoint. */
   readonly sweep?: ExitSweepEvidence | null;
+  /** Outstanding-VTXO line (Fix 1): known locked + known sent, never a proven total. */
+  readonly outstandingVtxos?: OutstandingVtxosLine | null;
   /** Explorer base for transaction links. */
   readonly explorerTxBase?: string;
   /** The vault's funding outpoint when known (public chain data). */
@@ -286,6 +309,7 @@ export function buildExitCertificate(
       : (sweep?.explorerUrl || null),
     csvBlocksNote,
     sweep: sweep ?? null,
+    outstandingVtxos: options.outstandingVtxos ?? null,
     evidence: {
       userKeyXOnly: expectedKey,
       exitLeafHex: rawScript && !isAsm ? rawScript : null,
@@ -302,6 +326,14 @@ export function buildExitCertificate(
 
 /** One honest line a user can share or paste into an issue. */
 export function certificateSummaryText(cert: ExitCertificate): string {
+  // Fix 1: the outstanding-VTXO line is appended, never folded into the
+  // pass count. A 4/4 certificate on a vault whose value was sent onward
+  // must not read as "everything is settled".
+  const outstandingNote = !cert.outstandingVtxos
+    ? ''
+    : cert.outstandingVtxos.lockedTotalSats > 0 || cert.outstandingVtxos.knownSentTotalSats > 0
+      ? ` Outstanding VTXOs: ${cert.outstandingVtxos.lockedTotalSats} sats still locked to this vault and ${cert.outstandingVtxos.knownSentTotalSats} sats sent onward as VTXOs. An exit pays the vault owner, not VTXO holders, and the full holder set cannot be listed.`
+      : ' Outstanding VTXOs: none known. That is not proof none exist: the daemon cannot list every holder of this vault\'s value.';
   const total = cert.checks.length;
   if (!cert.exitStillPossible) {
     const sweep = cert.sweep;
@@ -309,17 +341,17 @@ export function certificateSummaryText(cert: ExitCertificate): string {
       const checksNote = cert.passed === total
         ? `Script checks: ${cert.passed}/${total}.`
         : `Warning: this device's stored vault record fails ${total - cert.passed} of ${total} script checks, so do not trust this record; verify the transaction itself.`;
-      return `Exit Certificate: this vault already swept ${sweep.amountSats ?? 'an unknown number of'} sats to your L1 address in ${sweep.exitTxid} (${sweep.confirmations} confirmations). ${checksNote}`;
+      return `Exit Certificate: this vault already swept ${sweep.amountSats ?? 'an unknown number of'} sats to your L1 address in ${sweep.exitTxid} (${sweep.confirmations} confirmations). ${checksNote}${outstandingNote}`;
     }
     if (sweep?.sovereign && sweep.confirmations === 0) {
-      return `Exit Certificate: an exit transaction is waiting for confirmation in the mempool (${sweep.exitTxid}, 0 confirmations). Treat funds as swept only once it confirms. Script checks: ${cert.passed}/${total}.`;
+      return `Exit Certificate: an exit transaction is waiting for confirmation in the mempool (${sweep.exitTxid}, 0 confirmations). Treat funds as swept only once it confirms. Script checks: ${cert.passed}/${total}.${outstandingNote}`;
     }
-    return `Exit Certificate: ${cert.passed}/${total} script checks pass, but this vault's funding has already been spent on Bitcoin L1. There is nothing left to exit.`;
+    return `Exit Certificate: ${cert.passed}/${total} script checks pass, but this vault's funding has already been spent on Bitcoin L1. There is nothing left to exit.${outstandingNote}`;
   }
   if (cert.passed === total) {
-    return `Exit Certificate: ${cert.passed}/${total} checks pass. Your exit is enforced by Bitcoin consensus, not by any node's goodwill.`;
+    return `Exit Certificate: ${cert.passed}/${total} checks pass. Your exit is enforced by Bitcoin consensus, not by any node's goodwill.${outstandingNote}`;
   }
-  return `Exit Certificate: ${cert.passed}/${total} checks pass. Fix the failed checks before relying on this exit path.`;
+  return `Exit Certificate: ${cert.passed}/${total} checks pass. Fix the failed checks before relying on this exit path.${outstandingNote}`;
 }
 
 /** File-friendly export payload. BigInt fields (sweep amounts) serialize as numbers. */
