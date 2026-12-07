@@ -9,18 +9,19 @@ import { satsToBtcString } from '@ripcord/core/units';
 export interface BalanceHeroProps {
   onSend?: () => void;
   onReceive?: () => void;
+  onFund?: () => void;
   onSentinel?: () => void;
 }
 
 /**
- * Mockup hero: centred total vault balance, 48px Inter amount, two
- * circular actions (Send, Receive) only. Exit, Proofs and Activity
+ * Mockup hero: centred total vault balance, 48px Inter amount, three
+ * circular actions (Send, Receive, Fund) only. Exit, Proofs and Activity
  * are already in the bottom nav and the home pill tabs, so they are
  * not repeated here. A Sentinel chip carries the real L1 reserve
  * cross-check state. No fiat figure is shown: the wallet has no price
  * feed, so no price is invented.
  */
-export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps = {}) {
+export function BalanceHero({ onSend, onReceive, onFund, onSentinel }: BalanceHeroProps = {}) {
   const balance = useBalance();
   const { bootState, refresh, lastRefreshedAt, vtxoSnapshotLoaded, balanceCrossCheck, l1BalanceSats } = useWallet();
   const [refreshing, setRefreshing] = useState(false);
@@ -160,6 +161,12 @@ export function BalanceHero({ onSend, onReceive, onSentinel }: BalanceHeroProps 
           <button type="button" className="rc-action" onClick={onReceive}>
             <span className="rc-action-circle"><Icon name="receive" /></span>
             Receive
+          </button>
+        )}
+        {onFund && (
+          <button type="button" className="rc-action rc-action-soft" onClick={onFund}>
+            <span className="rc-action-circle"><Icon name="fund" /></span>
+            Fund
           </button>
         )}
       </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useWallet, vaultRecordKey } from '../context/WalletContext';
+import { useWallet } from '../context/WalletContext';
 import { SentinelAlertBanner } from '../components/WatchtowerPanel';
 import { L1Txid, formatSats, truncate } from '../components/ui';
 import { BalanceHero } from '../components/BalanceHero';
@@ -9,21 +9,25 @@ import { ActivityRow, type ActivityItem } from '../components/ActivityRow';
 import { ProofSheet } from '../components/ProofSheet';
 import type { PaymentReceipt } from '@ripcord/core/types';
 import type { ExtraScreen } from './AllScreens';
-import { DEFAULT_VAULT_DEPOSIT_SATS } from '@ripcord/core/deposit';
-import { clearSavedDepositTxid, writeSavedDepositTxid } from '../lib/depositResume';
-import { composeFlowErrorMessage, isDaemonSlowError } from '@ripcord/core/lifecycle';
 
 type HomeTab = 'vtxos' | 'activity' | 'exit';
 
 /**
- * Mockup home: hero, two actions (Send, Receive), pill tabs (VTXOs / Activity /
- * Exit readiness), self-healing card and a Review all screens card.
+ * Mockup home: hero, three actions (Send, Receive, Fund), pill tabs (VTXOs /
+ * Activity / Exit readiness), self-healing card and a Review all screens card.
  * Vault, VTXO, Sentinel and Conscience no longer stack here; they are
  * their own screens, reached from the tabs and the links below.
+ *
+ * Manual funding (2026-12-07): the old "Funds found on Bitcoin L1" banner
+ * and its inline one-tap move are gone. L1 funds are moved only from the
+ * dedicated Fund screen, where the user types the amount, sees the fee
+ * and confirms. Fund is the single entry point; home shows nothing about
+ * moving funds.
  */
 export function BalanceScreen({
   onSend,
   onReceive,
+  onFund,
   onExit,
   onProofs,
   onActivity,
@@ -31,6 +35,7 @@ export function BalanceScreen({
 }: {
   onSend?: () => void;
   onReceive?: () => void;
+  onFund?: () => void;
   onExit?: () => void;
   onProofs?: () => void;
   onActivity?: () => void;
@@ -43,76 +48,6 @@ export function BalanceScreen({
   // Eye toggle (BalanceHero): hides every money amount on this screen
   // behind •••••• until tapped again. Persists in localStorage.
   const [balanceHidden] = useBalanceHidden();
-
-  // Balance bug 2026-11-30: 500,000 sats confirmed on Bitcoin L1 at the
-  // settlement address showed as 0.00000000 BTC on this screen, because the
-  // only code that converts L1 funds into the vault lived on the Vault
-  // screen and in setup, neither of which a returning user opens. The hero
-  // now counts L1 funds, and this banner names them and offers the one
-  // step that makes them spendable. The conversion itself is the same
-  // fundVaultLifecycle call the Vault screen runs (same deposit amount,
-  // same single-flight guard in core), not a second implementation.
-  const vaultReady = Boolean(
-    (wallet.activeVault?.funding || wallet.activeVault?.vaultIdHex) &&
-    (wallet.activeVault?.registered || wallet.activeVault?.vaultIdHex),
-  );
-  const l1Sats = wallet.l1BalanceSats ?? 0n;
-  // P0 UX 2026-11-30: the banner used to vanish the moment the vault was
-  // ready, so remaining L1 sats had no action, only a breakdown segment.
-  // It now stays visible whenever L1 sats remain. A second deposit cannot
-  // reuse the funded vault record (fundVaultLifecycle early-returns for a
-  // registered vault; each deposit is its own vault round), so after the
-  // first funding the button opens the Vault screen, where a new round
-  // is started and funded by the existing flow.
-  const showL1Banner = Boolean(wallet.identity && wallet.activeVault && l1Sats > 0n);
-  const [moveBusy, setMoveBusy] = useState(false);
-  const [moveFlow, setMoveFlow] = useState('');
-  const [moveError, setMoveError] = useState('');
-  const moveFlowLabel =
-    moveFlow === 'depositing' ? 'Moving your L1 funds into the vault…'
-    : moveFlow === 'confirming-deposit' ? 'Deposit broadcast. Waiting for 1 confirmation on Bitcoin L1…'
-    : moveFlow === 'minting' ? 'Deposit confirmed. Creating your first spendable VTXO…'
-    : moveFlow === 'registering' ? 'VTXO ready. Registering the vault…'
-    : moveFlow === 'complete' ? 'Vault funded and registered.'
-    : '';
-  const moveIntoVault = async () => {
-    if (!wallet.identity || !wallet.activeVault || moveBusy) return;
-    const activeVault = wallet.activeVault;
-    const identityAtStart = wallet.identity;
-    setMoveBusy(true);
-    setMoveError('');
-    setMoveFlow('depositing');
-    try {
-      const { fundVaultLifecycle } = await import('@ripcord/core/lifecycle');
-      const result = await fundVaultLifecycle({
-        vault: activeVault,
-        mnemonic: identityAtStart.mnemonic,
-        bitcoinRpcBaseUrl: wallet.baseUrl,
-        daemonBaseUrl: wallet.daemonUrl,
-        amountSats: DEFAULT_VAULT_DEPOSIT_SATS,
-        feeRateSatVb: 2,
-        claimedOutpoints: wallet.claimedOutpointsFor(activeVault),
-        onProgress: setMoveFlow,
-        onDepositBroadcast: deposit => writeSavedDepositTxid(activeVault, deposit.txid),
-      });
-      setMoveFlow('complete');
-      const fundedRecord = {
-        ...activeVault,
-        funding: { txid: result.deposit.txid, vout: result.deposit.vout, valueSats: result.deposit.amountSats },
-        vaultIdHex: result.vaultId,
-        registered: true,
-      };
-      await wallet.updateVault(fundedRecord);
-      wallet.selectVault(vaultRecordKey(fundedRecord));
-      localStorage.removeItem(`ripcord:faucet:${identityAtStart.l1Address}`);
-      clearSavedDepositTxid(activeVault);
-    } catch (e) {
-      setMoveFlow('');
-      setMoveError(isDaemonSlowError(e) ? 'The network is slow to answer. Nothing was lost: try again in a moment.' : composeFlowErrorMessage(e));
-    } finally {
-      setMoveBusy(false);
-    }
-  };
 
   const ownerKeys = identity
     ? [identity.xOnly.toLowerCase(), identity.userKeyDescriptor.publicKey.toLowerCase()]
@@ -173,49 +108,9 @@ export function BalanceScreen({
       <BalanceHero
         onSend={onSend}
         onReceive={onReceive}
+        onFund={onFund}
         onSentinel={() => onOpen?.('sentinel')}
       />
-
-      {showL1Banner && (
-        <div className="rc-card l1-banner" role="status" aria-label="Confirmed funds on Bitcoin L1">
-          <div className="rc-card-head">
-            <h3>{vaultReady ? 'More funds on Bitcoin L1' : 'Funds found on Bitcoin L1'}</h3>
-          </div>
-          <p className="rc-card-sub">
-            {balanceHidden ? HIDDEN_AMOUNT : formatSats(l1Sats)} confirmed at your L1 settlement address. It is not in your vault yet,
-            so it is not spendable as VTXOs.
-          </p>
-          <p className="rc-card-sub">
-            Ripcord moves {balanceHidden ? HIDDEN_AMOUNT : formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} at a time, that is the vault&apos;s
-            standard deposit size, and each deposit is its own vault round. The only cost is the
-            small Bitcoin network fee on the deposit transaction. The rest stays at your L1 address
-            as change and can be moved later, {balanceHidden ? HIDDEN_AMOUNT : formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} at a time.
-          </p>
-          {moveFlowLabel && <p className="flow-note" role="status">{moveFlowLabel}</p>}
-          {moveError && <p className="inline-error" role="alert">{moveError}</p>}
-          {vaultReady ? (
-            <>
-              <button type="button" className="test-pull" onClick={() => onOpen?.('vault')}>
-                Move more into the vault →
-              </button>
-              <p className="form-help">
-                Opens the Vault screen, where you start a new deposit round for the
-                next {balanceHidden ? HIDDEN_AMOUNT : formatSats(DEFAULT_VAULT_DEPOSIT_SATS)}.
-              </p>
-            </>
-          ) : (
-            <>
-              <button type="button" className="test-pull" disabled={moveBusy} onClick={() => void moveIntoVault()}>
-                {moveBusy ? 'Moving…' : 'Move into vault'}
-              </button>
-              <p className="form-help">
-                Moves {balanceHidden ? HIDDEN_AMOUNT : formatSats(DEFAULT_VAULT_DEPOSIT_SATS)} into the vault; the rest stays at your L1
-                address as change.
-              </p>
-            </>
-          )}
-        </div>
-      )}
 
       <div className="rc-pilltabs" role="tablist" aria-label="Home sections">
         {([['vtxos', 'VTXOs'], ['activity', 'Activity'], ['exit', 'Exit readiness']] as Array<[HomeTab, string]>).map(([id, label]) => (

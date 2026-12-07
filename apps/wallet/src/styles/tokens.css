@@ -3839,3 +3839,32 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .balance-home .rc-hero { padding-bottom: 0; }
 .l1-banner .test-pull { width: 100%; margin-top: 12px; }
 .l1-banner .form-help { margin-top: 10px; }
+
+/* ---- Fund (manual funding, 2026-12-07) ---- */
+.fund-available { font-size: 14px; color: var(--text-lo); margin: 0 0 16px; }
+.fund-available strong { color: var(--text-hi); font-family: var(--font-mono); }
+.fund-amount-row { display: flex; gap: 8px; align-items: stretch; margin-bottom: 12px; }
+.fund-amount-row input { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 20px; font-weight: 700; }
+.fund-amount-row .secondary-action-compact { flex-shrink: 0; align-self: center; }
+.fund-chips { display: flex; gap: 8px; margin-bottom: 16px; }
+.fund-chips .rc-pilltab { flex: 1; font-family: var(--font-mono); }
+.fund-fee-box { margin-bottom: 8px; }
+.fund-fee-box .fund-fee-row { display: contents; }
+.fund-fee-box .fund-fee-row span { align-self: center; }
+.fund-progress-bar { height: 10px; border-radius: 999px; background: #F0F0F0; overflow: hidden; margin: 4px 0 16px; }
+.fund-progress-fill { height: 100%; border-radius: 999px; background: #FA4B00; transition: width 0.6s ease; position: relative; overflow: hidden; }
+.fund-progress-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.45) 50%, transparent 80%); background-size: 200% 100%; animation: fund-shimmer 1.4s linear infinite; }
+@keyframes fund-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.fund-waiting { border-left-color: var(--pending); background: #FFFBEB; color: #92400E !important; }
+.fund-pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #D97706; margin-right: 6px; animation: rc-live-pulse 1.2s ease-in-out infinite; }
+.fund-sheet { position: relative; width: 100%; max-width: 100%; max-height: 88%; overflow-y: auto; background: #FFFFFF; border-radius: 26px 26px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -12px 40px rgba(18, 19, 20, 0.25); }
+.fund-sheet header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fund-sheet header h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+.fund-sheet header button { display: grid; width: 44px; height: 44px; min-width: 44px; min-height: 44px; place-items: center; border: 1px solid var(--line); border-radius: 9999px; background: #F8FAFC; color: var(--text-hi); cursor: pointer; }
+.fund-success-rows { display: grid; gap: 10px; margin: 16px 0; padding: 16px; background: #F8FAFC; border: 1px solid var(--line); border-radius: 12px; }
+.fund-success-rows > div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.fund-success-rows dt { color: var(--text-lo); }
+.fund-success-rows dd { margin: 0; color: var(--text-hi); font-family: var(--font-mono); font-weight: 700; text-align: right; overflow-wrap: anywhere; word-break: break-all; }
+[data-theme='dark'] .fund-sheet { background: #141415; }
+[data-theme='dark'] .fund-success-rows { background: #1C1C1D; }
+[data-theme='dark'] .fund-progress-bar { background: #2A2A2B; }
