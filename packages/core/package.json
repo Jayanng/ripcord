@@ -108,6 +108,10 @@
       "types": "./dist/payment.d.ts",
       "import": "./dist/payment.js"
     },
+    "./payment-requests": {
+      "types": "./dist/paymentRequests.d.ts",
+      "import": "./dist/paymentRequests.js"
+    },
     "./proofs": {
       "types": "./dist/proofs.d.ts",
       "import": "./dist/proofs.js"

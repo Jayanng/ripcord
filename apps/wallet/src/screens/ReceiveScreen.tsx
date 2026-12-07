@@ -190,6 +190,9 @@ export function ReceiveScreen({ onBack }: { onBack?: () => void } = {}) {
       <button type="button" className="rc-linkrow" onClick={() => setRequestView(true)}>
         Create a payment request{requestedSats > 0n ? ` · ${amountInWords(requestedSats)}` : ''} <span aria-hidden="true">→</span>
       </button>
+      <button type="button" className="rc-linkrow" onClick={() => { window.location.hash = '#/requests'; }}>
+        On-chain payment requests (amount, contacts, QR) <span aria-hidden="true">→</span>
+      </button>
       {mode === 'vault' && (
         <div className="register-deposit-card">
           <div className="settlement-receive-header">
