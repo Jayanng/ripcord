@@ -38,6 +38,10 @@
       "destination": "https://rpc-regtest.tachibtc.com/tachi_listEpochs"
     },
     {
+      "source": "/tachi_listPaymentRequests",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_listPaymentRequests"
+    },
+    {
       "source": "/tachi_listVaults",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_listVaults"
     },
@@ -48,6 +52,10 @@
     {
       "source": "/tachi_nodeInfo",
       "destination": "https://rpc-regtest.tachibtc.com/tachi_nodeInfo"
+    },
+    {
+      "source": "/tachi_paymentRequest",
+      "destination": "https://rpc-regtest.tachibtc.com/tachi_paymentRequest"
     },
     {
       "source": "/tachi_nonce",
@@ -162,6 +170,10 @@
       "destination": "https://rpc-signet.tachibtc.com/tachi_listEpochs"
     },
     {
+      "source": "/signet/tachi_listPaymentRequests",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_listPaymentRequests"
+    },
+    {
       "source": "/signet/tachi_listVaults",
       "destination": "https://rpc-signet.tachibtc.com/tachi_listVaults"
     },
@@ -172,6 +184,10 @@
     {
       "source": "/signet/tachi_nodeInfo",
       "destination": "https://rpc-signet.tachibtc.com/tachi_nodeInfo"
+    },
+    {
+      "source": "/signet/tachi_paymentRequest",
+      "destination": "https://rpc-signet.tachibtc.com/tachi_paymentRequest"
     },
     {
       "source": "/signet/tachi_nonce",

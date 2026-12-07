@@ -12,7 +12,7 @@ The wallet fetches these same-origin paths. Proxy each one as follows:
 | Path | Proxies to | Used for |
 | --- | --- | --- |
 | `/health` | `https://rpc-regtest.tachibtc.com/health` | boot preflight |
-| `/tachi_*` (explicit per-endpoint rules only, no wildcards) | `https://rpc-regtest.tachibtc.com/...` (path preserved) | quorum, vtxos, tx broadcast (`tachi_txBroadcastSync`), sign ceremony (`tachi_signTransaction`), proofs. Vercel's path-to-regexp v8 validation rejects the legacy `:path*` wildcard, so `apps/wallet/vercel.json` lists each endpoint literally (23 endpoints plus `tachi_validators/live`, `tachi_watchtower/status`, `tachi_watchtower/receipts`), for regtest and under `/signet` for signet. A future new daemon endpoint needs a new rule here, or preflight will report it as a missing proxy. |
+| `/tachi_*` (explicit per-endpoint rules only, no wildcards) | `https://rpc-regtest.tachibtc.com/...` (path preserved) | quorum, vtxos, tx broadcast (`tachi_txBroadcastSync`), sign ceremony (`tachi_signTransaction`), proofs, payment requests (`tachi_paymentRequest`, `tachi_listPaymentRequests`). Vercel's path-to-regexp v8 validation rejects the legacy `:path*` wildcard, so `apps/wallet/vercel.json` lists each endpoint literally (25 endpoints plus `tachi_validators/live`, `tachi_watchtower/status`, `tachi_watchtower/receipts`), for regtest and under `/signet` for signet. A future new daemon endpoint needs a new rule here, or preflight will report it as a missing proxy. |
 | `/rpc` | `https://rpc-regtest.tachibtc.com/` (the `/rpc` prefix is STRIPPED) | bitcoind JSON-RPC proxy (`scantxoutset`, `getrawtransaction`, `sendrawtransaction`, ...) |
 | `/faucet` | `https://faucet.tachibtc.com/` (prefix stripped) | regtest faucet |
 
