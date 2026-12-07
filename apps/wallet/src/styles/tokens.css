@@ -2562,6 +2562,15 @@ details[open] .vtxo-chevron {
 .vault-chip-add { border-style: dashed; color: var(--primary); }
 .vault-chip-add:hover { border-color: var(--primary); background: var(--primary-light); }
 
+/* ===== Fix 4: vault rounds screen ===== */
+.round-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.round-head h3 { font-size: 16px; font-weight: 600; color: #121314; margin: 0; }
+.round-active { color: var(--confirmed); font: 600 10px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.round-rows { display: grid; gap: 8px; margin: 0; }
+.round-rows > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; }
+.round-rows dt { color: #5D6066; flex-shrink: 0; }
+.round-rows dd { margin: 0; color: #121314; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
 
 /* ===== Phase 6: receive modes, payment requests, recipient memory ===== */
 .receive-mode-tabs { display: flex; flex-wrap: nowrap; gap: 8px; margin: 0 0 12px; overflow-x: auto; scrollbar-width: none; }
