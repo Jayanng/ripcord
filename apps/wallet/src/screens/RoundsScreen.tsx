@@ -52,8 +52,12 @@ function recordState(vault: VaultRecord, maturity: Maturity | undefined): string
 }
 
 function createdLabel(createdAt: number): string {
-  if (!Number.isFinite(createdAt) || createdAt <= 0) return 'Unknown';
-  return new Date(createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  // createdAt is milliseconds (createVault stamps Date.now()). A finite
+  // positive value outside the Date range still yields an Invalid Date,
+  // which formats as the literal "Invalid Date", so guard that too.
+  const date = new Date(createdAt);
+  if (!Number.isFinite(createdAt) || createdAt <= 0 || Number.isNaN(date.getTime())) return 'Unknown';
+  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export function RoundsScreen() {
@@ -72,7 +76,13 @@ export function RoundsScreen() {
     };
   }, []);
 
-  const vaultKeys = wallet.vaults.map(vaultRecordKey).join(',');
+  // Signature of the fields inspectExitMaturity reads (audit fix): the
+  // record key alone does not change when funding or csvBlocks change
+  // in place, so the check callback must depend on the values, not
+  // just the keys.
+  const maturitySig = wallet.vaults
+    .map(v => [vaultRecordKey(v), v.funding?.txid ?? '', v.funding?.vout ?? '', v.funding?.valueSats.toString() ?? '', v.csvBlocks].join(':'))
+    .join(',');
 
   const checkAll = useCallback(async () => {
     const vaults = wallet.vaults;
@@ -98,7 +108,7 @@ export function RoundsScreen() {
       if (mountedRef.current) setChecking(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vaultKeys, wallet.baseUrl]);
+  }, [maturitySig, wallet.baseUrl]);
 
   useEffect(() => {
     void checkAll();
@@ -134,7 +144,12 @@ export function RoundsScreen() {
   if (!wallet.identity) return null;
 
   const funded = wallet.vaults.filter(v => v.funding);
-  const totalLockedSats = funded.reduce((sum, v) => sum + (v.funding?.valueSats ?? 0n), 0n);
+  // A spent funding output is no longer locked (audit fix): exclude
+  // rounds known spent from the locked total. A round whose maturity
+  // could not be checked stays counted, and its card says so.
+  const totalLockedSats = funded
+    .filter(v => maturityByKey[vaultRecordKey(v)]?.status !== 'spent')
+    .reduce((sum, v) => sum + (v.funding?.valueSats ?? 0n), 0n);
 
   return (
     <section className="flow-screen">
@@ -197,7 +212,7 @@ export function RoundsScreen() {
                 <dd>{state}</dd>
               </div>
               <div>
-                <dt>Funding locked</dt>
+                <dt>{maturity?.status === 'spent' ? 'Spent funding' : 'Funding locked'}</dt>
                 <dd>{vault.funding ? formatSats(vault.funding.valueSats) : 'Awaiting deposit'}</dd>
               </div>
               <div>
