@@ -271,6 +271,46 @@ describe('MemoryStore', () => {
     expect((await store.getReceipts())[0].amountSats).toBe(500n);
   });
 
+  it('round-trips recipient verifications through save and get (fix 2)', async () => {
+    const store = new MemoryStore();
+    await store.saveVerification({
+      vtxoId: 'CD'.repeat(32),
+      txHash: 'ab'.repeat(32),
+      checkedAt: 1700000000000,
+      checks: [
+        { id: 'unspent', label: 'VTXO unspent on the daemon ledger', status: 'pass', detail: 'Unspent.' },
+        { id: 'receipt', label: 'Receipt matches', status: 'pass', detail: 'Matches.' },
+        { id: 'hat', label: 'HAT proof fetched', status: 'pass', detail: 'Fetched.' },
+        { id: 'rip', label: 'HAT present in the RIP epoch chain', status: 'pass', detail: 'Present.' },
+      ],
+      outcome: 'verified',
+    });
+    const records = await store.getVerifications();
+    expect(records).toHaveLength(1);
+    // Key canonicalised to lowercase so a re-check cannot mint a duplicate.
+    expect(records[0].vtxoId).toBe('cd'.repeat(32));
+    expect(records[0].outcome).toBe('verified');
+    expect(records[0].checks).toHaveLength(4);
+  });
+
+  it('persists verifications across a simulated reboot, and tolerates a pre-fix-2 snapshot without them', async () => {
+    const live = new MemoryStore();
+    await live.saveVerification({
+      vtxoId: 'cd'.repeat(32),
+      checkedAt: 1700000000000,
+      checks: [{ id: 'unspent', label: 'VTXO unspent', status: 'fail', detail: 'Spent.' }],
+      outcome: 'failed',
+    });
+    const rebooted = MemoryStore.fromSnapshot(live.exportSnapshot());
+    const records = await rebooted.getVerifications();
+    expect(records).toHaveLength(1);
+    expect(records[0].outcome).toBe('failed');
+
+    // A snapshot written before fix 2 has no verifications field at all.
+    const legacy = MemoryStore.fromSnapshot(serializeJson({ vaults: [], receipts: [] }));
+    expect(await legacy.getVerifications()).toHaveLength(0);
+  });
+
   it('satisfies the RipcordStore contract', async () => {
     const store: RipcordStore = new MemoryStore();
     await store.saveVault(makeVault(VAULT_A, 1n));

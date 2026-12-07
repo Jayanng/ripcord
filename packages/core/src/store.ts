@@ -16,6 +16,7 @@
  */
 
 import type { VaultRecord, PaymentReceipt } from './types.js';
+import type { ReceivedVtxoVerification } from './recipientVerification.js';
 import { serializeJson, deserializeJson } from './bytes.js';
 
 /**
@@ -40,6 +41,9 @@ export interface RipcordStore {
   saveVault(vault: VaultRecord): Promise<void>;
   getReceipts(): Promise<PaymentReceipt[]>;
   saveReceipt(receipt: PaymentReceipt): Promise<void>;
+  /** Recipient-verification results (fix 2), keyed by lowercase VTXO id. */
+  getVerifications(): Promise<ReceivedVtxoVerification[]>;
+  saveVerification(verification: ReceivedVtxoVerification): Promise<void>;
   clear(): Promise<void>;
 }
 
@@ -57,6 +61,7 @@ function clonePublic<T>(value: T): T {
 export class MemoryStore implements RipcordStore {
   private readonly vaults = new Map<string, VaultRecord>();
   private readonly receipts = new Map<string, PaymentReceipt>();
+  private readonly verifications = new Map<string, ReceivedVtxoVerification>();
 
   async getVaults(): Promise<VaultRecord[]> {
     return [...this.vaults.values()].map(vault => clonePublic(vault));
@@ -86,9 +91,21 @@ export class MemoryStore implements RipcordStore {
     this.receipts.set(normalized.txHash, normalized);
   }
 
+  async getVerifications(): Promise<ReceivedVtxoVerification[]> {
+    return [...this.verifications.values()].map(record => clonePublic(record));
+  }
+
+  async saveVerification(verification: ReceivedVtxoVerification): Promise<void> {
+    // VTXO ids are hex; canonicalise to lowercase so the key is stable and a
+    // re-check cannot mint a duplicate row.
+    const normalized = clonePublic({ ...verification, vtxoId: verification.vtxoId.toLowerCase() });
+    this.verifications.set(normalized.vtxoId, normalized);
+  }
+
   async clear(): Promise<void> {
     this.vaults.clear();
     this.receipts.clear();
+    this.verifications.clear();
   }
 
   /** Bigint-safe serialization of the whole store (reboot persistence). */
@@ -96,12 +113,13 @@ export class MemoryStore implements RipcordStore {
     return serializeJson({
       vaults: [...this.vaults.values()],
       receipts: [...this.receipts.values()],
+      verifications: [...this.verifications.values()],
     });
   }
 
   static fromSnapshot(json: string): MemoryStore {
     const store = new MemoryStore();
-    const data = deserializeJson<{ vaults: VaultRecord[]; receipts: PaymentReceipt[] }>(json);
+    const data = deserializeJson<{ vaults: VaultRecord[]; receipts: PaymentReceipt[]; verifications?: ReceivedVtxoVerification[] }>(json);
     for (const vault of data.vaults) {
       const stored = clonePublic(vault);
       store.vaults.set(vaultStoreKey(stored), stored);
@@ -118,6 +136,11 @@ export class MemoryStore implements RipcordStore {
     for (const receipt of data.receipts) {
       const stored = clonePublic({ ...receipt, txHash: receipt.txHash.toLowerCase() });
       store.receipts.set(stored.txHash, stored);
+    }
+    // Snapshots written before fix 2 carry no verifications field.
+    for (const record of data.verifications ?? []) {
+      const stored = clonePublic({ ...record, vtxoId: record.vtxoId.toLowerCase() });
+      store.verifications.set(stored.vtxoId, stored);
     }
     return store;
   }
@@ -174,10 +197,12 @@ interface IdbFactoryLike {
 
 const VAULT_STORE = 'vaults';
 const RECEIPT_STORE = 'receipts';
+const VERIFICATION_STORE = 'verifications';
 // v2: vault rows re-keyed by funding identity (vaultStoreKey) instead of
 // address. v1 keyed by `address`, which collapsed sibling funding records
 // sharing one address into a single row (silent record loss).
-const DB_VERSION = 2;
+// v3: recipient-verification results (fix 2), keyed by lowercase VTXO id.
+const DB_VERSION = 3;
 
 function resolveIdbFactory(): IdbFactoryLike {
   const g = globalThis as unknown as { indexedDB?: IdbFactoryLike };
@@ -246,6 +271,9 @@ export class IndexedDbStore implements RipcordStore {
         if (!db.objectStoreNames.contains(RECEIPT_STORE)) {
           db.createObjectStore(RECEIPT_STORE, { keyPath: 'txHash' });
         }
+        if (!db.objectStoreNames.contains(VERIFICATION_STORE)) {
+          db.createObjectStore(VERIFICATION_STORE, { keyPath: 'vtxoId' });
+        }
       };
       req.onsuccess = () => {
         const db = req.result;
@@ -291,10 +319,20 @@ export class IndexedDbStore implements RipcordStore {
     await this.withReconnect(db => this.write(db, RECEIPT_STORE, { ...receipt, txHash: receipt.txHash.toLowerCase() }));
   }
 
+  async getVerifications(): Promise<ReceivedVtxoVerification[]> {
+    return this.withReconnect(db => this.readAll<ReceivedVtxoVerification>(db, VERIFICATION_STORE));
+  }
+
+  async saveVerification(verification: ReceivedVtxoVerification): Promise<void> {
+    // Normalize the key to lowercase so a re-check cannot mint a duplicate row.
+    await this.withReconnect(db => this.write(db, VERIFICATION_STORE, { ...verification, vtxoId: verification.vtxoId.toLowerCase() }));
+  }
+
   async clear(): Promise<void> {
     await this.withReconnect(async db => {
       await this.clearStore(db, VAULT_STORE);
       await this.clearStore(db, RECEIPT_STORE);
+      await this.clearStore(db, VERIFICATION_STORE);
     });
   }
 
