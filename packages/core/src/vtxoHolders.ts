@@ -245,9 +245,15 @@ export function describeOutstandingVtxos(assessment: OutstandingVtxosAssessment)
     assessment.firstHopTransfers.length === 0
       ? 'no transfers sent from this key'
       : `${assessment.firstHopTransferTotalSats.toString()} sats in ${assessment.firstHopTransfers.length} first-hop transfer${assessment.firstHopTransfers.length === 1 ? '' : 's'} from this owner key`;
+  // The recipient caveat only applies when transfers exist; with none,
+  // "Those recipients..." would dangle after "no transfers sent".
+  const transferCaveat =
+    assessment.firstHopTransfers.length === 0
+      ? ''
+      : 'Those recipients may have spent the VTXO or passed it on, and transfers from another vault under the same key are included, so this is transfer volume, not a current holder balance, and not attributable to this vault. ';
   return (
     `Outstanding VTXOs: ${lockedPart}. Known first-hop transfers: ${sentPart}. ` +
-    `Those recipients may have spent the VTXO or passed it on, and transfers from another vault under the same key are included, so this is transfer volume, not a current holder balance, and not attributable to this vault. ` +
+    transferCaveat +
     `An exit pays the vault owner, not VTXO holders, and the full holder set cannot be listed from the daemon, so treat these as what is known, not everything outstanding.`
   );
 }

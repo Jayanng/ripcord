@@ -99,6 +99,8 @@ describe('vtxoHolders: assessOutstandingVtxos (reporting only, never settles)', 
     expect(hasKnownOutstanding(assessment)).toBe(false);
     // Empty must not read as "proven none outstanding".
     expect(describeOutstandingVtxos(assessment)).toContain('cannot be listed');
+    // And the recipient caveat must not dangle when there are no transfers.
+    expect(describeOutstandingVtxos(assessment)).not.toContain('Those recipients');
   });
 
   it('counts only receipts sent from the vault owner key', async () => {
