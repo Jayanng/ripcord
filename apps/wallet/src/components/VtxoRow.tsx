@@ -1,6 +1,19 @@
 import { useState, type MouseEvent } from 'react';
 import { truncate, formatSats, Icon } from './ui';
 import type { VtxoRecordItem, VtxoProvenance } from '../lib/provenance';
+import type { VerificationBadge } from '../lib/verification';
+
+const VERIFICATION_BADGE_LABEL: Record<VerificationBadge, string> = {
+  verified: 'Verified',
+  failed: 'Check failed',
+  unverified: 'Unverified',
+};
+
+const VERIFICATION_BADGE_CLASS: Record<VerificationBadge, string> = {
+  verified: 'chip-verified',
+  failed: 'chip-failed',
+  unverified: 'chip-unverified',
+};
 
 export interface VtxoRowProps {
   vtxo: VtxoRecordItem;
@@ -13,9 +26,14 @@ export interface VtxoRowProps {
   selectable?: boolean;
   selected?: boolean;
   onToggleSelect?: (vtxo: VtxoRecordItem) => void;
+  /**
+   * Fix 2: recipient-verification state. Shown only for received, live
+   * VTXOs (the caller decides); deposit notes and spent notes carry none.
+   */
+  verificationBadge?: VerificationBadge;
 }
 
-export function VtxoRow({ vtxo, provenance, onSelect, voided, selectable, selected, onToggleSelect }: VtxoRowProps) {
+export function VtxoRow({ vtxo, provenance, onSelect, voided, selectable, selected, onToggleSelect, verificationBadge }: VtxoRowProps) {
   const [copied, setCopied] = useState(false);
 
   const stateLabel = voided
@@ -94,7 +112,14 @@ export function VtxoRow({ vtxo, provenance, onSelect, voided, selectable, select
           <span className="vtxo-provenance-text" title={provenance.detail}>
             {provenance.label}
           </span>
-          <span className={`vtxo-state-chip ${stateClass}`}>{stateLabel}</span>
+          <span className="vtxo-row-chips">
+            {verificationBadge && (
+              <span className={`vtxo-state-chip ${VERIFICATION_BADGE_CLASS[verificationBadge]}`}>
+                {VERIFICATION_BADGE_LABEL[verificationBadge]}
+              </span>
+            )}
+            <span className={`vtxo-state-chip ${stateClass}`}>{stateLabel}</span>
+          </span>
         </div>
       </div>
     </div>

@@ -11,6 +11,19 @@ import {
 } from './ui';
 import { ConfirmationsBadge } from './ConfirmationsBadge';
 import { HIDDEN_AMOUNT, useBalanceHidden } from '../lib/balancePrivacy';
+import type { VerificationBadge } from '../lib/verification';
+
+const VERIFICATION_BADGE_LABEL: Record<VerificationBadge, string> = {
+  verified: 'Verified',
+  failed: 'Check failed',
+  unverified: 'Unverified',
+};
+
+const VERIFICATION_BADGE_CLASS: Record<VerificationBadge, string> = {
+  verified: 'chip-verified',
+  failed: 'chip-failed',
+  unverified: 'chip-unverified',
+};
 
 export interface VaultDepositActivity {
   kind: 'tx:deposit';
@@ -78,11 +91,18 @@ export function ActivityRow({
   receipt,
   ownerKeys,
   onProof,
+  verificationBadge,
 }: {
   item: ActivityItem;
   receipt?: PaymentReceipt;
   ownerKeys: readonly string[];
   onProof: (receipt: PaymentReceipt) => void;
+  /**
+   * Fix 2: recipient-verification state for the live received VTXO this
+   * row lists. The feed computes it; rows that are not a live received
+   * VTXO pass none.
+   */
+  verificationBadge?: VerificationBadge;
 }) {
   // Eye toggle (BalanceHero): when balances are hidden, every money
   // amount on home shows as ••••••. Signed rows show the mask with no
@@ -102,6 +122,11 @@ export function ActivityRow({
           <div className="activity-title-group">
             <strong>{showAmount(item.amountSats)}</strong>
             <span className="activity-tag vtxo">{toSelf ? 'Payment to yourself' : 'VTXO Payment'}</span>
+            {!toSelf && verificationBadge && (
+              <span className={`vtxo-state-chip ${VERIFICATION_BADGE_CLASS[verificationBadge]}`}>
+                {VERIFICATION_BADGE_LABEL[verificationBadge]}
+              </span>
+            )}
           </div>
           <a
             className="tx-link"
@@ -308,6 +333,11 @@ export function ActivityRow({
           <div className="activity-title-group">
             <strong style={{ color: 'var(--text-lo)' }}>{showSignedAmount('+', item.amountSats)}</strong>
             <span className="activity-tag" style={{ background: '#F1F5F9', color: '#64748B' }}>VTXO credited</span>
+            {verificationBadge && (
+              <span className={`vtxo-state-chip ${VERIFICATION_BADGE_CLASS[verificationBadge]}`}>
+                {VERIFICATION_BADGE_LABEL[verificationBadge]}
+              </span>
+            )}
           </div>
           <a
             className="tx-link"

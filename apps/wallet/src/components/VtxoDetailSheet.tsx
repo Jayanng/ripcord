@@ -4,6 +4,7 @@ import { useWallet } from '../context/WalletContext';
 import { Icon, truncate, explorerVtxoUrl, explorerBlockUrl, formatSats } from './ui';
 import { deriveVtxoProvenance, type VtxoRecordItem, type VtxoProvenance } from '../lib/provenance';
 import { joinDaemonUrl } from '@ripcord/core/net';
+import { verifyReceivedVtxo, type ReceivedVtxoVerification } from '@ripcord/core/recipient-verification';
 
 export interface VtxoDetailSheetProps {
   vtxo: VtxoRecordItem | null;
@@ -13,10 +14,13 @@ export interface VtxoDetailSheetProps {
 export function VtxoDetailSheet({ vtxo, onClose }: VtxoDetailSheetProps) {
   const panel = useRef<HTMLElement>(null);
   const close = useRef<HTMLButtonElement>(null);
-  const { daemonUrl, vaults, receipts, liveVtxos, spentVtxos, lockedVtxos, identity, exitReadiness } = useWallet();
+  const { daemonUrl, vaults, receipts, liveVtxos, spentVtxos, lockedVtxos, identity, exitReadiness, verifications, saveVerification } = useWallet();
 
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [enrichedVtxo, setEnrichedVtxo] = useState<VtxoRecordItem | null>(null);
+  // Fix 2: recipient verification runs on demand from this sheet.
+  const [checking, setChecking] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
 
   // Focus trap and escape key listener (ProofSheet pattern)
   useEffect(() => {
@@ -129,6 +133,45 @@ export function VtxoDetailSheet({ vtxo, onClose }: VtxoDetailSheetProps) {
     ? 'chip-locked'
     : 'chip-spendable';
 
+  // Fix 2: recipient verification applies to live received VTXOs only.
+  // Deposit notes are minted from the user's own L1 deposit, spent notes
+  // are gone, locked notes sit in escrow, and void notes lost their
+  // backing to an exit; none of them is a received VTXO to verify.
+  const showVerify = provenance.type === 'received' && !current.spent && !current.locked && !voided;
+  const verification: ReceivedVtxoVerification | undefined = showVerify
+    ? verifications.find(record => record.vtxoId.toLowerCase() === current.id.toLowerCase())
+    : undefined;
+  const verificationOverall = verification?.outcome === 'verified'
+    ? { label: 'Verified', chipClass: 'chip-verified' }
+    : verification?.outcome === 'failed'
+    ? { label: 'Check failed', chipClass: 'chip-failed' }
+    : verification
+    ? { label: 'Incomplete check', chipClass: 'chip-unverified' }
+    : null;
+
+  const runVerification = async () => {
+    if (!showVerify || checking) return;
+    setChecking(true);
+    setVerifyError(null);
+    try {
+      const result = await verifyReceivedVtxo({
+        vtxoId: current.id,
+        amountSats: current.amountSats,
+        epoch: current.height ?? 0,
+        userXOnly: identity?.xOnly ?? '',
+        receipts,
+        baseUrl: daemonUrl,
+      });
+      await saveVerification(result);
+    } catch (err) {
+      // The runner never throws for a check outcome; reaching here is a
+      // bug or a programming error. Say so plainly, never claim a result.
+      setVerifyError(`Verification could not run: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setChecking(false);
+    }
+  };
+
   const copy = async (text: string, fieldId: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -208,6 +251,69 @@ export function VtxoDetailSheet({ vtxo, onClose }: VtxoDetailSheetProps) {
             value={provenance.label}
             detail={provenance.detail}
           />
+
+          {/* Recipient verification (fix 2, warn-only): on-demand checks
+              for a received VTXO. An unverified VTXO stays spendable; this
+              section only shows what was checked, never gates anything. */}
+          {showVerify && (
+            <section className="verify-section" aria-labelledby="verify-title">
+              <div className="vtxo-detail-header">
+                <span id="verify-title">Recipient verification</span>
+                {verificationOverall && (
+                  <span className={`vtxo-state-chip ${verificationOverall.chipClass}`}>
+                    {verificationOverall.label}
+                  </span>
+                )}
+              </div>
+              <p className="verify-intro">
+                Before you trust a VTXO someone sent you, check it against the daemon ledger and its transfer proofs.
+                This does not block spending: an unverified VTXO stays spendable.
+              </p>
+              {verification ? (
+                <>
+                  <ul className="verify-checks">
+                    {verification.checks.map(check => (
+                      <li key={check.id} className={`verify-check verify-check-${check.status}`}>
+                        <span className="verify-check-mark" aria-hidden="true">
+                          {check.status === 'pass' ? '✓' : check.status === 'fail' ? '✗' : '?'}
+                        </span>
+                        <div className="verify-check-body">
+                          <strong>{check.label}</strong>
+                          <small>{check.detail}</small>
+                          <small className="verify-check-status">
+                            {check.status === 'pass' ? 'Passed' : check.status === 'fail' ? 'Failed' : 'Could not check'}
+                          </small>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="verify-checked-at">
+                    Checked {new Date(verification.checkedAt).toLocaleString()}
+                  </p>
+                </>
+              ) : (
+                <p className="verify-not-checked">Not checked yet.</p>
+              )}
+              {verifyError && (
+                <p className="inline-error" role="alert">{verifyError}</p>
+              )}
+              <button
+                type="button"
+                className="secondary-action-compact"
+                onClick={() => void runVerification()}
+                disabled={checking}
+              >
+                {checking ? 'Checking…' : verification ? 'Re-check' : 'Verify this VTXO'}
+              </button>
+              <p className="verify-caveat">
+                What this cannot show: the L1 funding output behind a received VTXO cannot be traced from anything
+                in this system. A VTXO record carries no parent or transaction link, so there is no traced L1 funding
+                output to display. This check confirms the VTXO is listed unspent on the daemon ledger and its transfer
+                proofs link against the epoch chain. It does not recompute the HAT commitment and does not verify the
+                IPA proof.
+              </p>
+            </section>
+          )}
 
           {/* Owner */}
           <div className="vtxo-detail-item">

@@ -16,6 +16,7 @@ import {
   type BalanceCrossCheckResult,
 } from '@ripcord/core/types';
 import type { PreflightResult } from '@ripcord/core/health';
+import type { ReceivedVtxoVerification } from '@ripcord/core/recipient-verification';
 import {
   dedupeReceiptList,
   isIncomingPayment,
@@ -67,6 +68,8 @@ interface WalletContextValue {
   /** True when the wallet state has at least one vault record (single source of truth for nav gating). */
   hasVault: boolean;
   receipts: PaymentReceipt[];
+  /** Recipient-verification results (fix 2), one per checked VTXO id. */
+  verifications: ReceivedVtxoVerification[];
   liveVtxos: VtxoRecordItem[];
   spentVtxos: VtxoRecordItem[];
   lockedVtxos: VtxoRecordItem[];
@@ -110,6 +113,7 @@ interface WalletContextValue {
   addVault: (vault: VaultRecord) => Promise<void>;
   updateVault: (vault: VaultRecord) => Promise<void>;
   saveReceipt: (receipt: PaymentReceipt) => Promise<void>;
+  saveVerification: (verification: ReceivedVtxoVerification) => Promise<void>;
   setExitReadiness: (vaultKey: string, readiness: ExitReadiness | null) => void;
   recordActivity: (event: IndexerEvent) => void;
   setIndexerStatus: (status: IndexerStatus) => void;
@@ -184,6 +188,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const BITCOIN_RPC_BASE = import.meta.env.VITE_BITCOIN_RPC_URL ?? bitcoinRpcBaseFor(network, LOCAL_DAEMON);
   const [storedVaults, setStoredVaults] = useState<VaultRecord[]>([]);
   const [receipts, setReceipts] = useState<PaymentReceipt[]>([]);
+  const [verifications, setVerifications] = useState<ReceivedVtxoVerification[]>([]);
   const [liveVtxos, setLiveVtxos] = useState<VtxoRecordItem[]>([]);
   const [spentVtxos, setSpentVtxos] = useState<VtxoRecordItem[]>([]);
   const [lockedVtxos, setLockedVtxos] = useState<VtxoRecordItem[]>([]);
@@ -317,6 +322,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           const storeRead = Promise.all([
             currentStore.getVaults(),
             currentStore.getReceipts(),
+            currentStore.getVerifications(),
           ]);
           const storeTimeout = new Promise<never>((_, reject) =>
             window.setTimeout(() => reject(new Error('store read timed out')), 5000),
@@ -327,7 +333,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           // Stuck-storage guard: profiles carrying an older database can
           // deadlock the read (stale holder keeps an IndexedDB connection /
           // versionchange lock). Never let storage hang the boot forever.
-          let next: [Awaited<ReturnType<typeof currentStore.getVaults>>, Awaited<ReturnType<typeof currentStore.getReceipts>>];
+          let next: [Awaited<ReturnType<typeof currentStore.getVaults>>, Awaited<ReturnType<typeof currentStore.getReceipts>>, Awaited<ReturnType<typeof currentStore.getVerifications>>];
           try {
             next = await readStoreBounded();
           } catch (storeError) {
@@ -339,7 +345,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             await new Promise(resolve => window.setTimeout(resolve, 400));
             next = await readStoreBounded();
           }
-          const [nextVaults, nextReceipts] = next;
+          const [nextVaults, nextReceipts, nextVerifications] = next;
           if (stateGen.current === readGen) {
             // A transient empty read must NEVER eject a known wallet to the
             // setup gate mid-session (the unlock-eject bug): the lock screen
@@ -352,6 +358,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
               return nextVaults;
             });
             setReceipts(nextReceipts);
+            setVerifications(nextVerifications);
           }
           setStoreReadFailed(false);
         } catch (storeError) {
@@ -610,6 +617,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, [store]);
 
+  const saveVerification = useCallback(async (verification: ReceivedVtxoVerification) => {
+    if (!store) throw new Error('Public store is not ready');
+    // Invalidate any in-flight preflight store read (see stateGen above).
+    stateGen.current += 1;
+    await store.saveVerification(verification);
+    const key = verification.vtxoId.toLowerCase();
+    setVerifications(current => [
+      verification,
+      ...current.filter(item => item.vtxoId.toLowerCase() !== key),
+    ]);
+  }, [store]);
+
   // Audit fix: readiness is per funding outpoint (record), not per address -
   // sibling records at one address mature independently. It is keyed to the
   // exit vault (the funded record), not the merely selected one, so a
@@ -801,12 +820,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [identity, activeVault?.address, network, networkResolved]);
 
   const value = useMemo<WalletContextValue>(() => ({
-    baseUrl: BITCOIN_RPC_BASE, daemonUrl: DEFAULT_DAEMON, network, setNetwork, bootState, health, identity, vaults, activeVault, exitVault, hasVault, receipts,
+    baseUrl: BITCOIN_RPC_BASE, daemonUrl: DEFAULT_DAEMON, network, setNetwork, bootState, health, identity, vaults, activeVault, exitVault, hasVault, receipts, verifications,
     liveVtxos, spentVtxos, lockedVtxos, pendingIncomingSats, balanceCrossCheck, watchtowerStatus, vaultBreachReceipts, sentinelAlert, dismissSentinel, lastRefreshedAt, storeReadFailed, l1BalanceSats, refreshL1, displayUnit, setDisplayUnit, vtxoSnapshotLoaded, networkResolved, claimedOutpointsFor,
     activity, indexerStatus, exitReadiness, store, txQueue: walletTxQueue, selectVault: setSelectedVaultKey, refresh, setIdentity, setExitReadiness, waitForIndexerReady,
-    addVault, updateVault, saveReceipt, recordActivity, setIndexerStatus,
+    addVault, updateVault, saveReceipt, saveVerification, recordActivity, setIndexerStatus,
   }), [activeVault, exitVault, activity, addVault, balanceCrossCheck, bootState, claimedOutpointsFor, dismissSentinel, exitReadiness, hasVault, health, identity, indexerStatus, lastRefreshedAt, storeReadFailed, l1BalanceSats, refreshL1, displayUnit, setDisplayUnit, vtxoSnapshotLoaded, network, networkResolved,
-      liveVtxos, lockedVtxos, pendingIncomingSats, receipts, refresh, saveReceipt, sentinelAlert, setExitReadiness, spentVtxos,
+      liveVtxos, lockedVtxos, pendingIncomingSats, receipts, verifications, refresh, saveReceipt, saveVerification, sentinelAlert, setExitReadiness, spentVtxos,
       store, vaults, vaultBreachReceipts, waitForIndexerReady, watchtowerStatus]);
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;

@@ -2288,6 +2288,141 @@ details[open] .vtxo-chevron {
   color: #64748B;
 }
 
+/* Fix 2: recipient-verification badges. Unverified is amber (needs a
+ * check), Verified is green, Check failed is red. */
+.chip-unverified {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  color: #92400E;
+}
+
+.chip-verified {
+  background: #ECFDF5;
+  border: 1px solid #A7F3D0;
+  color: #065F46;
+}
+
+.chip-failed {
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #991B1B;
+}
+
+.vtxo-row-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Fix 2: Verify section in the VTXO detail sheet. */
+.verify-section {
+  display: grid;
+  gap: 10px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.verify-section .vtxo-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.verify-section .vtxo-detail-header span:first-child {
+  color: var(--text-lo);
+  font: 750 10px var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.verify-intro,
+.verify-not-checked,
+.verify-checked-at,
+.verify-caveat {
+  margin: 0;
+  color: var(--text-lo);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.verify-checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.verify-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--line-subtle);
+  border-radius: 8px;
+}
+
+.verify-check-pass {
+  border-color: #A7F3D0;
+  background: #ECFDF5;
+}
+
+.verify-check-fail {
+  border-color: #FECACA;
+  background: #FEF2F2;
+}
+
+.verify-check-unavailable {
+  border-color: #FDE68A;
+  background: #FFFBEB;
+}
+
+.verify-check-mark {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+  background: #FFFFFF;
+}
+
+.verify-check-pass .verify-check-mark { color: #065F46; }
+.verify-check-fail .verify-check-mark { color: #991B1B; }
+.verify-check-unavailable .verify-check-mark { color: #92400E; }
+
+.verify-check-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.verify-check-body strong {
+  color: var(--text-hi);
+  font-size: 13px;
+}
+
+.verify-check-body small {
+  color: var(--text-lo);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.verify-check-status {
+  font: 700 10px var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.verify-check-pass .verify-check-status { color: #065F46; }
+.verify-check-fail .verify-check-status { color: #991B1B; }
+.verify-check-unavailable .verify-check-status { color: #92400E; }
+
 /* Detail Sheet Enhancements */
 .vtxo-detail-sheet {
   max-width: 580px;
