@@ -88,6 +88,20 @@ describe('mapDaemonError', () => {
       expect(err.hint).toBe('Transaction structure rejected.');
       expect(err.daemonCode).toBe(12);
     });
+
+    it('maps payment-request codes 43-46 (fix 5)', () => {
+      expect(mapDaemonError({ code: 43, message: 'payment request not found' }).code).toBe(
+        RipcordCode.TX_NOT_FOUND,
+      );
+      expect(mapDaemonError({ code: 44, message: 'payment request already paid' }).code).toBe(
+        RipcordCode.PAYMENT_REQUEST_NOT_OPEN,
+      );
+      expect(mapDaemonError({ code: 45, message: 'underpaid' }).code).toBe(RipcordCode.AMOUNT_MISMATCH);
+      expect(mapDaemonError({ code: 46, message: 'payment request expired' }).code).toBe(
+        RipcordCode.PAYMENT_REQUEST_EXPIRED,
+      );
+      expect(mapDaemonError({ code: 44, message: 'payment request already paid' }).daemonCode).toBe(44);
+    });
   });
 
   describe('maps error messages', () => {

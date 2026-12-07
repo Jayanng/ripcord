@@ -53,6 +53,31 @@ export class TxQueue {
     return this.reserved.has(id);
   }
 
+  /**
+   * Mark vtxo ids reserved by the calling task (fix 5 audit). Unlike
+   * `enqueueReserved`, which needs the ids before the task runs, this
+   * covers selection that happens inside the task: call it right after
+   * coin selection and pair it with `release` in a finally, so a
+   * concurrent selector can never pick the same notes while this task
+   * signs and broadcasts. Idempotent: reserving an already-reserved id
+   * is a no-op, because the only callers are tasks the queue itself
+   * serialises. In-memory only: a dead process drops its reservations,
+   * exactly like `enqueueReserved`.
+   */
+  reserve(ids: readonly string[]): void {
+    const now = Date.now();
+    for (const id of ids) {
+      this.reserved.set(id, now);
+    }
+  }
+
+  /** Release ids reserved by `reserve`. Safe to call for ids not held. */
+  release(ids: readonly string[]): void {
+    for (const id of ids) {
+      this.reserved.delete(id);
+    }
+  }
+
   enqueue<T>(task: QueuedTask<T>): Promise<T> {
     return new Promise<T>((resolve, reject) => {
       this.pending.push({ task, resolve, reject } as PendingTask);

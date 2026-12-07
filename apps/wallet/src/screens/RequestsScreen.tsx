@@ -69,7 +69,15 @@ export function RequestsScreen() {
   const [memo, setMemo] = useState('');
   const [expiryMode, setExpiryMode] = useState<'never' | 'height'>('never');
   const [expiryHeight, setExpiryHeight] = useState('');
-  const [contacts, setContacts] = useState<ContactEntry[]>(() => loadContacts());
+  // Audit fix: stored contacts are only structurally validated by the
+  // lib (name plus non-empty address), so a tampered or stale row could
+  // carry a bad address into the picker. Filter by the active network's
+  // address check here, where the network is known. A contact saved on
+  // another network is hidden on this one, which is correct: a P2TR
+  // address belongs to exactly one network.
+  const [contacts, setContacts] = useState<ContactEntry[]>(() =>
+    loadContacts().filter(c => isUserAddress(c.address, getActiveNetwork())),
+  );
   const [contactAddress, setContactAddress] = useState('');
   const [newContactName, setNewContactName] = useState('');
   const [newContactAddress, setNewContactAddress] = useState('');
@@ -140,9 +148,15 @@ export function RequestsScreen() {
           }),
         );
       });
+      // Audit fix: the clipboard await can outlive the screen, so both
+      // state updates check the mount guard like every other flow here.
+      if (!mountedRef.current) return;
       setCopyState(`${label} copied`);
-      window.setTimeout(() => setCopyState(''), 3000);
+      window.setTimeout(() => {
+        if (mountedRef.current) setCopyState('');
+      }, 3000);
     } catch {
+      if (!mountedRef.current) return;
       setCopyState('Clipboard access failed. Select and copy the text manually.');
     }
   };
@@ -166,7 +180,7 @@ export function RequestsScreen() {
       return;
     }
     saveContact(name, address);
-    setContacts(loadContacts());
+    setContacts(loadContacts().filter(c => isUserAddress(c.address, getActiveNetwork())));
     setContactAddress(address);
     setNewContactName('');
     setNewContactAddress('');
@@ -410,7 +424,6 @@ export function RequestsScreen() {
         <input
           id="request-memo"
           type="text"
-          maxLength={256}
           placeholder="What is this payment for?"
           value={memo}
           onChange={event => setMemo(event.target.value)}
@@ -509,7 +522,7 @@ export function RequestsScreen() {
                     className="secondary-action-compact"
                     onClick={() => {
                       removeContact(contact.address);
-                      setContacts(loadContacts());
+                      setContacts(loadContacts().filter(c => isUserAddress(c.address, getActiveNetwork())));
                       if (contactAddress === contact.address) setContactAddress('');
                     }}
                   >

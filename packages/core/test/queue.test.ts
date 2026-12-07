@@ -157,4 +157,18 @@ describe('TxQueue', () => {
     await expect(queue.enqueueReserved([''], { id: 'bad', execute: async () => 1 }))
       .rejects.toThrow('non-empty strings');
   });
+
+  it('reserve/release marks ids reserved and frees them again (fix 5 audit)', async () => {
+    const queue = new TxQueue();
+    const id = 'a'.repeat(64);
+    expect(queue.isReserved(id)).toBe(false);
+    queue.reserve([id]);
+    expect(queue.isReserved(id)).toBe(true);
+    queue.reserve([id]);
+    expect(queue.isReserved(id)).toBe(true);
+    queue.release([id]);
+    expect(queue.isReserved(id)).toBe(false);
+    queue.release([id]);
+    expect(queue.isReserved(id)).toBe(false);
+  });
 });

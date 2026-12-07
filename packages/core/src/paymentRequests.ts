@@ -157,9 +157,17 @@ function asSafeInt(value: unknown, label: string): number {
   return value;
 }
 
+function asNonNegativeSafeInt(value: unknown, label: string): number {
+  const n = asSafeInt(value, label);
+  if (n < 0) {
+    throw new RipcordError(RipcordCode.INVALID_FORMAT, `${label} must not be negative`);
+  }
+  return n;
+}
+
 function asOptionalSafeInt(value: unknown, label: string): number | null {
   if (value === null || value === undefined) return null;
-  return asSafeInt(value, label);
+  return asNonNegativeSafeInt(value, label);
 }
 
 function asSats(value: unknown, label: string): bigint {
@@ -199,7 +207,7 @@ export function parsePaymentRequestRecord(json: unknown): PaymentRequestRecord {
     amountSats: asSats(body.amount, 'payment request amount'),
     expiryHeight: asSats(body.expiry_height, 'payment request expiry_height'),
     memo: asString(body.memo, 'payment request memo'),
-    createdHeight: asSafeInt(body.created_height, 'payment request created_height'),
+    createdHeight: asNonNegativeSafeInt(body.created_height, 'payment request created_height'),
     status: statusRaw as PaymentRequestStatus,
     closedHeight: asOptionalSafeInt(body.closed_height, 'payment request closed_height'),
     paidTx: asOptionalHex64(body.paid_tx, 'payment request paid_tx'),
@@ -234,18 +242,23 @@ export async function fetchPaymentRequest(
 }
 
 /**
- * A payee's requests, oldest first. Pages by limit/offset until the page
- * ends or the daemon total is reached; bounded at the daemon's 1,000 cap
- * so a runaway total cannot loop forever.
+ * A payee's requests, oldest first. The payee is the x-only key: that is
+ * the form the wallet always passes (identity.xOnly) and the form the
+ * daemon keys the list by. A taproot address is NOT accepted here: the
+ * previous prefix-only check accepted malformed addresses, and an
+ * address needs a network to validate, which this read does not have.
+ * Pages by limit/offset until the page ends or the daemon total is
+ * reached; bounded at the daemon's 1,000 cap so a runaway total cannot
+ * loop forever.
  */
 export async function listPaymentRequests(
   baseUrl: string,
   payee: string,
 ): Promise<PaymentRequestList> {
-  if (!HEX_64_RE.test(payee) && !/^(bcrt1|tb1|bc1)/.test(payee)) {
+  if (!HEX_64_RE.test(payee)) {
     throw new RipcordError(
       RipcordCode.INVALID_FORMAT,
-      'payee must be a 64-character pubkey hex or a taproot address',
+      'payee must be a 64-character x-only pubkey hex',
     );
   }
   const requests: PaymentRequestRecord[] = [];
@@ -271,7 +284,7 @@ export async function listPaymentRequests(
     for (const row of page) {
       requests.push(parsePaymentRequestRecord(row));
     }
-    total = asSafeInt(body.total, 'payment request list total');
+    total = asNonNegativeSafeInt(body.total, 'payment request list total');
     totalCapped = body.total_capped === true;
     offset += page.length;
     if (page.length < LIST_PAGE_LIMIT) break;
@@ -291,7 +304,7 @@ export async function fetchTachiHeight(baseUrl: string): Promise<number> {
     );
   }
   const body = asRecord(json, 'Node info response');
-  return asSafeInt(body.latest_block_height, 'node info latest_block_height');
+  return asNonNegativeSafeInt(body.latest_block_height, 'node info latest_block_height');
 }
 
 /* ------------------------------------------------------------------ */
@@ -331,6 +344,8 @@ export function parsePaymentRequestUri(value: string): {
     return { requestId: trimmed.toLowerCase(), amountSats: null };
   }
   const prefix = 'ripcord:request?';
+  // URI schemes are case-insensitive (RFC 3986 section 3.1), so the
+  // scheme match is too; the parameters below are the strict part.
   if (!trimmed.toLowerCase().startsWith(prefix)) {
     throw new RipcordError(
       RipcordCode.INVALID_FORMAT,
@@ -339,6 +354,16 @@ export function parsePaymentRequestUri(value: string): {
     );
   }
   const params = new URLSearchParams(trimmed.slice(prefix.length));
+  // A duplicated id or amount is ambiguous: which one is the claim?
+  // Refuse rather than silently taking the first. Unknown parameters
+  // are ignored for forward compatibility: a future field must not
+  // break links minted today, and nothing but id/amount is ever read.
+  if (params.getAll('id').length > 1 || params.getAll('amount').length > 1) {
+    throw new RipcordError(
+      RipcordCode.INVALID_FORMAT,
+      'Payment request link has a duplicated id or amount parameter',
+    );
+  }
   const id = params.get('id');
   if (!id || !HEX_64_RE.test(id)) {
     throw new RipcordError(RipcordCode.INVALID_FORMAT, 'Payment request link is missing a valid id parameter');
@@ -499,7 +524,10 @@ async function broadcastAndWait(
   let broadcastResult;
   try {
     broadcastResult = await broadcastTachiTx(signedTx, {
-      url: baseUrl + '/tachi_txBroadcastSync',
+      // Same join as every daemon read: a path-prefixed base (the
+      // /signet proxy mount) must survive, and a trailing slash must
+      // not double up. String concat here used to bypass it.
+      url: joinDaemonUrl(baseUrl, 'tachi_txBroadcastSync'),
       allowInsecureHttp: options.allowInsecureHttp,
       fetchImpl: globalThis.fetch.bind(globalThis),
     });
@@ -570,34 +598,42 @@ export async function createPaymentRequest(
   const spendable = await loadSpendable(params.senderXOnly, params.baseUrl, params.queue);
   const selection = selectFeeInputs(spendable, feeSats, params.queue);
   params.onInputsSelected?.(selection.inputs.map(v => v.id));
-
-  const nonce = await getAccountNonce(
-    Buffer.from(params.senderXOnly, 'hex'),
-    daemonOptions(params.baseUrl),
-  );
-
-  const draft = buildTachiTxPaymentRequest({
-    senderXOnly: Buffer.from(params.senderXOnly, 'hex'),
-    inputs: selection.inputs.map(v => ({ vtxoId: Buffer.from(v.id, 'hex'), valueSats: v.amountSats })),
-    feeSats,
-    nonce,
-    amountSats: params.amountSats,
-    expiryHeight,
-    memo,
-  });
-  assertLedgerSpendBalanced(draft, selection.totalInputSats, []);
-
-  const signedTx = await signTachiTx(draft, params.userSigner);
-  const requestId = tachiTxHash(signedTx).toString('hex');
-  const committed = await broadcastAndWait(signedTx, params.baseUrl);
-  if (committed.txHash.toLowerCase() !== requestId) {
-    throw new RipcordError(
-      RipcordCode.UNKNOWN,
-      'The daemon named the create tx by a different hash than the request ID; refusing to report it as created',
-      { hint: 'The request may still exist under the daemon hash; check the daemon before retrying.' },
+  // Reserve the selected notes for the whole sign-and-broadcast window
+  // (audit fix): the queue serialises queued tasks, but nothing else
+  // stops a concurrent selector from picking these same notes mid-flight.
+  const selectedIds = selection.inputs.map(v => v.id);
+  params.queue?.reserve(selectedIds);
+  try {
+    const nonce = await getAccountNonce(
+      Buffer.from(params.senderXOnly, 'hex'),
+      daemonOptions(params.baseUrl),
     );
+
+    const draft = buildTachiTxPaymentRequest({
+      senderXOnly: Buffer.from(params.senderXOnly, 'hex'),
+      inputs: selection.inputs.map(v => ({ vtxoId: Buffer.from(v.id, 'hex'), valueSats: v.amountSats })),
+      feeSats,
+      nonce,
+      amountSats: params.amountSats,
+      expiryHeight,
+      memo,
+    });
+    assertLedgerSpendBalanced(draft, selection.totalInputSats, []);
+
+    const signedTx = await signTachiTx(draft, params.userSigner);
+    const requestId = tachiTxHash(signedTx).toString('hex');
+    const committed = await broadcastAndWait(signedTx, params.baseUrl);
+    if (committed.txHash.toLowerCase() !== requestId) {
+      throw new RipcordError(
+        RipcordCode.UNKNOWN,
+        'The daemon named the create tx by a different hash than the request ID; refusing to report it as created',
+        { hint: 'The request may still exist under the daemon hash; check the daemon before retrying.' },
+      );
+    }
+    return { requestId, txHash: committed.txHash, epoch: committed.epoch, code: committed.code };
+  } finally {
+    params.queue?.release(selectedIds);
   }
-  return { requestId, txHash: committed.txHash, epoch: committed.epoch, code: committed.code };
 }
 
 export interface PayPaymentRequestParams extends LedgerSpendBase {
@@ -671,34 +707,41 @@ export async function payPaymentRequest(
   const spendable = await loadSpendable(params.payerXOnly, params.baseUrl, params.queue);
   const selection = selectCoins(spendable, record.amountSats, feeSats);
   params.onInputsSelected?.(selection.inputs.map(v => v.id));
+  // Reserve the selected notes for the whole sign-and-broadcast window
+  // (audit fix): see createPaymentRequest.
+  const selectedIds = selection.inputs.map(v => v.id);
+  params.queue?.reserve(selectedIds);
+  try {
+    const nonce = await getAccountNonce(
+      Buffer.from(params.payerXOnly, 'hex'),
+      daemonOptions(params.baseUrl),
+    );
 
-  const nonce = await getAccountNonce(
-    Buffer.from(params.payerXOnly, 'hex'),
-    daemonOptions(params.baseUrl),
-  );
+    const draft = buildTachiTxPaymentRequestPay({
+      senderXOnly: Buffer.from(params.payerXOnly, 'hex'),
+      inputs: selection.inputs.map(v => ({ vtxoId: Buffer.from(v.id, 'hex'), valueSats: v.amountSats })),
+      to: Buffer.from(record.payee, 'hex'),
+      amountSats: record.amountSats,
+      requestId: Buffer.from(record.requestId, 'hex'),
+      feeSats,
+      nonce,
+    });
+    assertLedgerSpendBalanced(draft, selection.totalInputSats, [
+      { owner: record.payee, amount: record.amountSats },
+    ]);
 
-  const draft = buildTachiTxPaymentRequestPay({
-    senderXOnly: Buffer.from(params.payerXOnly, 'hex'),
-    inputs: selection.inputs.map(v => ({ vtxoId: Buffer.from(v.id, 'hex'), valueSats: v.amountSats })),
-    to: Buffer.from(record.payee, 'hex'),
-    amountSats: record.amountSats,
-    requestId: Buffer.from(record.requestId, 'hex'),
-    feeSats,
-    nonce,
-  });
-  assertLedgerSpendBalanced(draft, selection.totalInputSats, [
-    { owner: record.payee, amount: record.amountSats },
-  ]);
-
-  const signedTx = await signTachiTx(draft, params.userSigner);
-  const committed = await broadcastAndWait(signedTx, params.baseUrl);
-  return {
-    txHash: committed.txHash,
-    epoch: committed.epoch,
-    code: committed.code,
-    paidAmountSats: record.amountSats,
-    payee: record.payee,
-  };
+    const signedTx = await signTachiTx(draft, params.userSigner);
+    const committed = await broadcastAndWait(signedTx, params.baseUrl);
+    return {
+      txHash: committed.txHash,
+      epoch: committed.epoch,
+      code: committed.code,
+      paidAmountSats: record.amountSats,
+      payee: record.payee,
+    };
+  } finally {
+    params.queue?.release(selectedIds);
+  }
 }
 
 export interface CancelPaymentRequestParams extends LedgerSpendBase {
@@ -748,21 +791,28 @@ export async function cancelPaymentRequest(
   const spendable = await loadSpendable(params.senderXOnly, params.baseUrl, params.queue);
   const selection = selectFeeInputs(spendable, feeSats, params.queue);
   params.onInputsSelected?.(selection.inputs.map(v => v.id));
+  // Reserve the selected notes for the whole sign-and-broadcast window
+  // (audit fix): see createPaymentRequest.
+  const selectedIds = selection.inputs.map(v => v.id);
+  params.queue?.reserve(selectedIds);
+  try {
+    const nonce = await getAccountNonce(
+      Buffer.from(params.senderXOnly, 'hex'),
+      daemonOptions(params.baseUrl),
+    );
 
-  const nonce = await getAccountNonce(
-    Buffer.from(params.senderXOnly, 'hex'),
-    daemonOptions(params.baseUrl),
-  );
+    const draft = buildTachiTxPaymentRequestCancel({
+      senderXOnly: Buffer.from(params.senderXOnly, 'hex'),
+      inputs: selection.inputs.map(v => ({ vtxoId: Buffer.from(v.id, 'hex'), valueSats: v.amountSats })),
+      requestId: Buffer.from(record.requestId, 'hex'),
+      feeSats,
+      nonce,
+    });
+    assertLedgerSpendBalanced(draft, selection.totalInputSats, []);
 
-  const draft = buildTachiTxPaymentRequestCancel({
-    senderXOnly: Buffer.from(params.senderXOnly, 'hex'),
-    inputs: selection.inputs.map(v => ({ vtxoId: Buffer.from(v.id, 'hex'), valueSats: v.amountSats })),
-    requestId: Buffer.from(record.requestId, 'hex'),
-    feeSats,
-    nonce,
-  });
-  assertLedgerSpendBalanced(draft, selection.totalInputSats, []);
-
-  const signedTx = await signTachiTx(draft, params.userSigner);
-  return broadcastAndWait(signedTx, params.baseUrl);
+    const signedTx = await signTachiTx(draft, params.userSigner);
+    return broadcastAndWait(signedTx, params.baseUrl);
+  } finally {
+    params.queue?.release(selectedIds);
+  }
 }

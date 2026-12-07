@@ -15,6 +15,13 @@ import {
   memoUtf8Bytes,
   type PaymentRequestRecord,
 } from '../src/paymentRequests.js';
+import {
+  decodePaymentRequestPayload,
+  decodeTachiTx,
+  TACHI_TX_TYPE_PAYMENT_REQUEST,
+  TACHI_TX_TYPE_PAYMENT_REQUEST_CANCEL,
+  TACHI_TX_TYPE_PAYMENT_REQUEST_PAY,
+} from '@tachibtc/taurus-vault-core';
 import { RipcordCode, RipcordError } from '../src/errors.js';
 import { deriveIdentity, makeSigner } from '../src/keys.js';
 import type { SpendableVtxo } from '../src/coinselect.js';
@@ -75,6 +82,15 @@ describe('buildPaymentRequestUri / parsePaymentRequestUri', () => {
     expect(() => parsePaymentRequestUri('ripcord:request?amount=400')).toThrow(/missing a valid id/);
     expect(() => parsePaymentRequestUri(`ripcord:request?id=${REQUEST_ID}&amount=abc`)).toThrow(/non-numeric amount/);
     expect(() => parsePaymentRequestUri(`ripcord:request?id=${REQUEST_ID}&amount=0`)).toThrow(/must be positive/);
+  });
+
+  it('rejects a duplicated id or amount instead of silently taking the first', () => {
+    expect(() =>
+      parsePaymentRequestUri(`ripcord:request?id=${REQUEST_ID}&id=${'ee'.repeat(32)}&amount=400`),
+    ).toThrow(/duplicated id or amount/);
+    expect(() => parsePaymentRequestUri(`ripcord:request?id=${REQUEST_ID}&amount=400&amount=401`)).toThrow(
+      /duplicated id or amount/,
+    );
   });
 });
 
@@ -174,6 +190,12 @@ describe('parsePaymentRequestRecord', () => {
     const { memo: _memo, ...noMemo } = makeRecord();
     expect(() => parsePaymentRequestRecord(noMemo)).toThrow(RipcordError);
   });
+
+  it('fails closed on negative block heights', () => {
+    expect(() => parsePaymentRequestRecord(makeRecord({ created_height: -1 }))).toThrow(/must not be negative/);
+    expect(() => parsePaymentRequestRecord(makeRecord({ closed_height: -5 }))).toThrow(/must not be negative/);
+    expect(() => parsePaymentRequestRecord(makeRecord({ expiry_height: -1 }))).toThrow(RipcordError);
+  });
 });
 
 describe('daemon reads (local mock server)', () => {
@@ -256,6 +278,99 @@ describe('daemon reads (local mock server)', () => {
 
   it('reads the current Tachi height from nodeInfo', async () => {
     expect(await fetchTachiHeight(baseUrl)).toBe(2126844);
+  });
+
+  it('rejects a payee that is not a 64-hex x-only key (audit fix)', async () => {
+    // A taproot address is no longer accepted here: it needs a network to
+    // validate, and the old prefix-only check accepted malformed strings.
+    await expect(
+      listPaymentRequests(baseUrl, 'tb1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'),
+    ).rejects.toThrow(/x-only pubkey hex/);
+    await expect(listPaymentRequests(baseUrl, 'tb1xyz')).rejects.toThrow(/x-only pubkey hex/);
+  });
+});
+
+describe('listPaymentRequests pagination (local mock server)', () => {
+  let server: Server;
+  let baseUrl: string;
+  // The mock pretends to hold this many records and reports this total.
+  let recordCount = 0;
+  let reportedTotal = 0;
+  let reportedCapped = false;
+
+  function generatedRecord(index: number): Record<string, unknown> {
+    return makeRecord({ request_id: index.toString(16).padStart(64, '0') });
+  }
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      if (url.pathname === '/tachi_listPaymentRequests') {
+        const limit = Number(url.searchParams.get('limit') ?? '50');
+        const offset = Number(url.searchParams.get('offset') ?? '0');
+        const page = Array.from({ length: Math.max(0, Math.min(limit, recordCount - offset)) }, (_, i) =>
+          generatedRecord(offset + i),
+        );
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({ payment_requests: page, total: reportedTotal, total_capped: reportedCapped }),
+        );
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('mock server did not bind');
+    baseUrl = `http://127.0.0.1:${address.port}`;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  });
+
+  it('returns an empty list when the daemon reports zero', async () => {
+    recordCount = 0;
+    reportedTotal = 0;
+    reportedCapped = false;
+    const list = await listPaymentRequests(baseUrl, USER);
+    expect(list.requests).toEqual([]);
+    expect(list.total).toBe(0);
+  });
+
+  it('stops after an exact full page when offset reaches the total', async () => {
+    recordCount = 50;
+    reportedTotal = 50;
+    reportedCapped = false;
+    const list = await listPaymentRequests(baseUrl, USER);
+    expect(list.requests).toHaveLength(50);
+    expect(list.requests[49].requestId).toBe((49).toString(16).padStart(64, '0'));
+  });
+
+  it('follows a full page with a short page', async () => {
+    recordCount = 55;
+    reportedTotal = 55;
+    reportedCapped = false;
+    const list = await listPaymentRequests(baseUrl, USER);
+    expect(list.requests).toHaveLength(55);
+  });
+
+  it('keeps paging while total_capped is true and stops on the short page', async () => {
+    recordCount = 120;
+    reportedTotal = 1000;
+    reportedCapped = true;
+    const list = await listPaymentRequests(baseUrl, USER);
+    expect(list.requests).toHaveLength(120);
+    expect(list.totalCapped).toBe(true);
+  });
+
+  it('stops at the 1,000-record bound instead of paging forever', async () => {
+    recordCount = 1005;
+    reportedTotal = 1005;
+    reportedCapped = false;
+    const list = await listPaymentRequests(baseUrl, USER);
+    expect(list.requests).toHaveLength(1000);
   });
 });
 
@@ -351,23 +466,49 @@ describe('createPaymentRequest against a mock daemon', () => {
   let server: Server;
   let baseUrl: string;
   let lastBroadcastHex = '';
+  // Mutable commit outcome: the commit-failure test sets these, then
+  // restores them, so one server covers both paths.
+  let commitCode = 0;
+  let commitState = 'committed';
+  let commitLog = '';
 
   const identity = deriveIdentity(ALICE_MNEMONIC, 'regtest', 0);
   const signer = makeSigner(ALICE_MNEMONIC, 'regtest', 0);
+  const peerIdentity = deriveIdentity(ALICE_MNEMONIC, 'regtest', 1);
+  const peerSigner = makeSigner(ALICE_MNEMONIC, 'regtest', 1);
 
   beforeAll(async () => {
     server = createServer((req, res) => {
       const url = new URL(req.url ?? '/', 'http://127.0.0.1');
-      if (url.pathname === '/tachi_addressVtxos') {
+      // Audit fix (finding 1): strip a /signet mount so the same server
+      // proves the whole flow through a path-prefixed base.
+      const path = url.pathname.replace(/^\/signet(?=\/)/, '');
+      if (path === '/tachi_paymentRequest') {
+        const id = url.searchParams.get('id');
+        if (id === REQUEST_ID) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify(makeRecord()));
+        } else if (id === 'cc'.repeat(32)) {
+          // Open request whose payee is Alice herself, for the cancel test.
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify(makeRecord({ request_id: 'cc'.repeat(32), payee: identity.xOnly })));
+        } else {
+          res.writeHead(404, { 'Content-Type': 'text/plain' });
+          res.end('payment request not found');
+        }
+        return;
+      }
+      if (path === '/tachi_addressVtxos') {
+        const owner = url.searchParams.get('address') ?? identity.xOnly;
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(
           JSON.stringify({
-            pubkey: identity.xOnly,
+            pubkey: owner,
             count: 1,
             vtxos: [
               {
                 id: '11'.repeat(32),
-                owner: identity.xOnly,
+                owner,
                 amount: 2000,
                 script: '',
                 height: 100,
@@ -380,12 +521,12 @@ describe('createPaymentRequest against a mock daemon', () => {
         );
         return;
       }
-      if (url.pathname === '/tachi_nonce') {
+      if (path === '/tachi_nonce') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ nonce: 0, next_nonce: 0 }));
         return;
       }
-      if (url.pathname === '/tachi_txBroadcastSync' && req.method === 'POST') {
+      if (path === '/tachi_txBroadcastSync' && req.method === 'POST') {
         let body = '';
         req.on('data', chunk => {
           body += chunk;
@@ -399,17 +540,17 @@ describe('createPaymentRequest against a mock daemon', () => {
         });
         return;
       }
-      if (url.pathname === '/tachi_tx') {
+      if (path === '/tachi_tx') {
         const hash = url.searchParams.get('hash') ?? '';
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(
           JSON.stringify({
             hash,
             type: 'payment_request',
-            state: 'committed',
+            state: commitState,
             epoch: 7,
-            code: 0,
-            log: '',
+            code: commitCode,
+            log: commitLog,
           }),
         );
         return;
@@ -442,6 +583,117 @@ describe('createPaymentRequest against a mock daemon', () => {
     // same hash the mock daemon named the broadcast by.
     expect(result.requestId).toBe(createHash('sha256').update(Buffer.from(lastBroadcastHex, 'hex')).digest('hex'));
     expect(result.txHash.toLowerCase()).toBe(result.requestId);
+  });
+
+  it('broadcasts a real type-48 create tx with the amount, memo and fee in it', async () => {
+    await createPaymentRequest({
+      senderXOnly: identity.xOnly,
+      amountSats: 400n,
+      expiryHeight: 2500n,
+      memo: 'invoice #42',
+      baseUrl,
+      userSigner: signer,
+    });
+    // Audit fix (finding 3): the old test accepted any bytes the mock
+    // hashed. Decode the broadcast and prove it is the native request.
+    const tx = decodeTachiTx(Buffer.from(lastBroadcastHex, 'hex'));
+    expect(tx.type).toBe(TACHI_TX_TYPE_PAYMENT_REQUEST);
+    expect(tx.fee).toBe(1n);
+    expect(tx.pubKey.toString('hex')).toBe(identity.xOnly);
+    expect(tx.nonce).toBe(0n);
+    expect(tx.inputs).toHaveLength(1);
+    expect(tx.inputs[0]?.vtxoId.toString('hex')).toBe('11'.repeat(32));
+    // Fee-only spend: the single input (2,000) minus the 1-sat fee comes
+    // back as change to the sender, with no payment output.
+    expect(tx.outputs).toHaveLength(1);
+    expect(tx.outputs[0]?.owner.toString('hex')).toBe(identity.xOnly);
+    expect(tx.outputs[0]?.amount).toBe(1999n);
+    const payload = decodePaymentRequestPayload(tx.vaultPayload);
+    expect(payload.amountSats).toBe(400n);
+    expect(payload.expiryHeight).toBe(2500n);
+    expect(payload.memo).toBe('invoice #42');
+  });
+
+  it('creates through a path-prefixed base (the /signet proxy mount)', async () => {
+    // Audit fix (finding 1): broadcast used to concat the path onto the
+    // base instead of joining it, so a /signet base could break at the
+    // broadcast step while reads worked. Same flow, prefixed base.
+    const result = await createPaymentRequest({
+      senderXOnly: identity.xOnly,
+      amountSats: 400n,
+      expiryHeight: 0n,
+      memo: 'prefixed',
+      baseUrl: `${baseUrl}/signet`,
+      userSigner: signer,
+    });
+    expect(result.code).toBe(0);
+    expect(result.requestId).toBe(createHash('sha256').update(Buffer.from(lastBroadcastHex, 'hex')).digest('hex'));
+  });
+
+  it('pays an open request with a real type-49 tx to the daemon payee', async () => {
+    const result = await payPaymentRequest({
+      requestId: REQUEST_ID,
+      payerXOnly: peerIdentity.xOnly,
+      expectedAmountSats: 400n,
+      baseUrl,
+      userSigner: peerSigner,
+    });
+    expect(result.paidAmountSats).toBe(400n);
+    expect(result.payee).toBe(USER);
+    expect(result.code).toBe(0);
+    // Audit fix (findings 3 and 9): prove the broadcast is the native
+    // pay tx, not just any signed bytes the mock accepted.
+    const tx = decodeTachiTx(Buffer.from(lastBroadcastHex, 'hex'));
+    expect(tx.type).toBe(TACHI_TX_TYPE_PAYMENT_REQUEST_PAY);
+    expect(tx.fee).toBe(1n);
+    expect(tx.pubKey.toString('hex')).toBe(peerIdentity.xOnly);
+    expect(tx.vaultPayload.toString('hex')).toBe(REQUEST_ID);
+    expect(tx.outputs[0]?.owner.toString('hex')).toBe(USER);
+    expect(tx.outputs[0]?.amount).toBe(400n);
+    // 2,000 in, 400 to the payee, 1 fee, 1,599 change back to the payer.
+    expect(tx.outputs[1]?.owner.toString('hex')).toBe(peerIdentity.xOnly);
+    expect(tx.outputs[1]?.amount).toBe(1599n);
+  });
+
+  it('cancels an open request with a real type-50 fee-only tx', async () => {
+    const result = await cancelPaymentRequest({
+      requestId: 'cc'.repeat(32),
+      senderXOnly: identity.xOnly,
+      baseUrl,
+      userSigner: signer,
+    });
+    expect(result.code).toBe(0);
+    const tx = decodeTachiTx(Buffer.from(lastBroadcastHex, 'hex'));
+    expect(tx.type).toBe(TACHI_TX_TYPE_PAYMENT_REQUEST_CANCEL);
+    expect(tx.fee).toBe(1n);
+    expect(tx.pubKey.toString('hex')).toBe(identity.xOnly);
+    expect(tx.vaultPayload.toString('hex')).toBe('cc'.repeat(32));
+    // Fee-only: no payment output, only the 1,999-sat change.
+    expect(tx.outputs).toHaveLength(1);
+    expect(tx.outputs[0]?.owner.toString('hex')).toBe(identity.xOnly);
+    expect(tx.outputs[0]?.amount).toBe(1999n);
+  });
+
+  it('maps a commit-time daemon rejection (code 44) to PAYMENT_REQUEST_NOT_OPEN', async () => {
+    commitCode = 44;
+    commitState = 'failed';
+    commitLog = 'payment request already paid or cancelled';
+    try {
+      await expect(
+        createPaymentRequest({
+          senderXOnly: identity.xOnly,
+          amountSats: 400n,
+          expiryHeight: 0n,
+          memo: 'commit fail',
+          baseUrl,
+          userSigner: signer,
+        }),
+      ).rejects.toMatchObject({ code: RipcordCode.PAYMENT_REQUEST_NOT_OPEN });
+    } finally {
+      commitCode = 0;
+      commitState = 'committed';
+      commitLog = '';
+    }
   });
 
   it('rejects a zero amount and an over-long memo before any daemon call', async () => {
