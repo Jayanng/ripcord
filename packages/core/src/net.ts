@@ -68,10 +68,14 @@ export function isScanBusyError(message: string): boolean {
  * Fail closed: ONLY the busy refusal is retried; every other error rethrows on
  * first sight. Bounded (default 24 attempts x 5s = 120s, the same budget the
  * live-suite helper uses), then the last error is rethrown untouched.
+ *
+ * `onBusyRetry` fires on every refused attempt (with the 1-based attempt
+ * number) so a UI can show a calm waiting state instead of an error while
+ * the retry runs: the node being busy is transient, never a defect.
  */
 export async function withScanBusyRetry<T>(
   task: () => Promise<T>,
-  options: { attempts?: number; delayMs?: number } = {},
+  options: { attempts?: number; delayMs?: number; onBusyRetry?: (attempt: number) => void } = {},
 ): Promise<T> {
   const attempts = options.attempts ?? 24;
   const delayMs = options.delayMs ?? 5_000;
@@ -81,6 +85,7 @@ export async function withScanBusyRetry<T>(
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (!isScanBusyError(message) || attempt >= attempts) throw err;
+      options.onBusyRetry?.(attempt);
       await new Promise(resolve => setTimeout(resolve, delayMs));
     }
   }
