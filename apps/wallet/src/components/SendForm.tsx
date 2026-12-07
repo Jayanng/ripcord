@@ -373,6 +373,9 @@ function SendReviewModal({
             <strong>Arrives as a VTXO</strong><br />
             {formatSats(amountSats)} lands instantly as a spendable VTXO at the recipient address.
           </div>
+          <p className="flow-note" role="note">
+            Heads up for the recipient: if the sender later exits this vault unilaterally, the recipient&apos;s VTXO is voided. An exit pays the vault owner, not VTXO holders.
+          </p>
 
           <button
             className="test-pull"

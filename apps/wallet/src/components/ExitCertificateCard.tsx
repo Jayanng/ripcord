@@ -3,6 +3,7 @@ import { getActiveNetwork } from '../lib/network-state';
 import { useWallet } from '../context/WalletContext';
 import { buildExitCertificate, certificateSummaryText, certificateToJson, type ExitCertificate } from '@ripcord/core/exit-certificate';
 import { proveExitTree, findFundingSpender, buildSweepEvidence, type ExitSweepEvidence } from '@ripcord/core/exit';
+import { useOutstandingVtxos } from '../hooks/useOutstandingVtxos';
 import { L1Txid, explorerBase } from './ui';
 
 /**
@@ -82,6 +83,16 @@ export function ExitCertificateCard() {
     };
   }, [vault, identity, wallet.baseUrl, readiness?.status]);
 
+  // Fix 1, step 5: the outstanding-VTXOs line. Read-only; a failed check
+  // leaves the line off rather than inventing a clean bill of health.
+  const outstanding = useOutstandingVtxos({
+    vaultAddress: vault?.address,
+    ownerXOnly: vault ? vault.userKeyDescriptor.publicKey.slice(2) : undefined,
+    baseUrl: wallet.daemonUrl,
+    receipts: wallet.receipts,
+    enabled: Boolean(vault?.funding),
+  });
+
   const cert: ExitCertificate | null = useMemo(() => {
     if (!vault || !identity || !userKeyHex) return null;
     try {
@@ -100,13 +111,14 @@ export function ExitCertificateCard() {
           sweep,
           fundingOutpoint: funding,
           explorerTxBase: explorerBase(),
+          outstandingVtxos: outstanding.line,
         },
       );
     } catch {
       // The engine never throws by design; a null card beats a broken screen.
       return null;
     }
-  }, [vault, identity, userKeyHex, readiness, sweep]);
+  }, [vault, identity, userKeyHex, readiness, sweep, outstanding.line]);
 
   if (!vault || !identity || !cert) return null;
 
@@ -162,6 +174,19 @@ export function ExitCertificateCard() {
         <div><dt>Your key</dt><dd>{cert.userKeyFingerprint}</dd></div>
         <div><dt>Vault</dt><dd>{cert.vaultAddress.slice(0, 12)}…{cert.vaultAddress.slice(-6)}</dd></div>
         {cert.csvBlocksNote && <div><dt>CSV timelock</dt><dd>{cert.csvBlocksNote}</dd></div>}
+        {cert.outstandingVtxos && (
+          <div>
+            <dt>Outstanding VTXOs</dt>
+            <dd>
+              {cert.outstandingVtxos.lockedTotalSats > 0 || cert.outstandingVtxos.knownSentTotalSats > 0
+                ? `${cert.outstandingVtxos.lockedTotalSats} sats still locked to this vault, ${cert.outstandingVtxos.knownSentTotalSats} sats sent onward as VTXOs. An exit pays the vault owner, not VTXO holders, and the full holder set cannot be listed.`
+                : 'None known. That is not proof none exist: the daemon cannot list every holder of this vault\'s value.'}
+            </dd>
+          </div>
+        )}
+        {outstanding.error && !cert.outstandingVtxos && (
+          <div><dt>Outstanding VTXOs</dt><dd>Check could not run just now, so this certificate cannot say whether any VTXOs are outstanding.</dd></div>
+        )}
       </dl>
       {cert.sweep && (
         <dl className="exit-cert-meta exit-cert-sweep" aria-label="Exit transaction" style={{ overflowWrap: 'anywhere', wordBreak: 'break-all' }}>
