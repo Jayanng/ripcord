@@ -68,7 +68,14 @@ export interface OutstandingVtxo {
   readonly amountSats: bigint;
 }
 
-export interface KnownSentVtxo {
+/**
+ * A first-hop transfer this wallet sent from the vault owner's key, from a
+ * local receipt. This is transfer VOLUME, not a current holder balance: the
+ * recipient may have spent the VTXO or passed it on, and the receipt
+ * carries no funding outpoint, so transfers from another vault under the
+ * same key are included. Never present it as "this vault's holders".
+ */
+export interface FirstHopTransfer {
   /** Transfer transaction hash (display order, lower-case). */
   readonly txHash: string;
   /** Recipient x-only pubkey, hex. */
@@ -87,11 +94,13 @@ export interface OutstandingVtxosAssessment {
    * First-hop transfers this wallet sent from the vault owner's key, from
    * local receipts. Keyed by owner key, not by vault: a receipt carries no
    * funding outpoint, so transfers from another vault under the same key
-   * are included. Labelled as such in the UI; never treated as "this
-   * vault's holders".
+   * are included, and a recipient who spent or re-transferred the VTXO
+   * still appears here. This is known transfer volume, not a current
+   * holder balance and not attributable to this vault. Labelled as such
+   * in the UI; never treated as "this vault's holders".
    */
-  readonly knownSent: readonly KnownSentVtxo[];
-  readonly knownSentTotalSats: bigint;
+  readonly firstHopTransfers: readonly FirstHopTransfer[];
+  readonly firstHopTransferTotalSats: bigint;
   /**
    * ALWAYS false. A complete holder set for one vault's value cannot be
    * enumerated: see the module header. Any caller that needs completeness
@@ -144,9 +153,11 @@ export async function assessOutstandingVtxos(
   let allowInsecureHttp = false;
   try {
     const url = new URL(params.baseUrl);
+    // URL.hostname returns IPv6 loopback with brackets ("[::1]"), so
+    // accept both forms; the SDK's own loopback set does the same.
     allowInsecureHttp =
       url.protocol === 'http:' &&
-      (url.hostname === '127.0.0.1' || url.hostname === 'localhost' || url.hostname === '::1');
+      (url.hostname === '127.0.0.1' || url.hostname === 'localhost' || url.hostname === '::1' || url.hostname === '[::1]');
   } catch {
     // An unparseable base URL surfaces as a daemon error below, not here.
   }
@@ -169,7 +180,7 @@ export async function assessOutstandingVtxos(
     throw mapDaemonError(err);
   }
 
-  const knownSent: KnownSentVtxo[] = (params.receipts ?? [])
+  const firstHopTransfers: FirstHopTransfer[] = (params.receipts ?? [])
     .filter(receipt => receipt.fromXOnly.toLowerCase() === ownerXOnly)
     .map(receipt => ({
       txHash: receipt.txHash.toLowerCase(),
@@ -182,8 +193,8 @@ export async function assessOutstandingVtxos(
     vaultAddress,
     locked,
     lockedTotalSats: locked.reduce((sum, v) => sum + v.amountSats, 0n),
-    knownSent,
-    knownSentTotalSats: knownSent.reduce((sum, v) => sum + v.amountSats, 0n),
+    firstHopTransfers,
+    firstHopTransferTotalSats: firstHopTransfers.reduce((sum, v) => sum + v.amountSats, 0n),
     complete: false,
     incompletenessReason: OUTSTANDING_VTXOS_INCOMPLETE_REASON,
     checkedAt: params.now ?? Date.now(),
@@ -191,18 +202,34 @@ export async function assessOutstandingVtxos(
 }
 
 export function hasKnownOutstanding(assessment: OutstandingVtxosAssessment): boolean {
-  return assessment.locked.length > 0 || assessment.knownSent.length > 0;
+  return assessment.locked.length > 0 || assessment.firstHopTransfers.length > 0;
 }
 
-/** JSON-safe line for the Exit Readiness Certificate (sats as numbers). */
+/**
+ * JSON-safe line for the Exit Readiness Certificate (sats as numbers).
+ * Fails closed if a total cannot be represented exactly as a JavaScript
+ * number: a rounded holder amount on a certificate would be worse than
+ * no line at all, and the caller reports the failure as a check error.
+ */
 export function toCertificateLine(
   assessment: OutstandingVtxosAssessment,
 ): OutstandingVtxosLine {
+  for (const [name, total] of [
+    ['lockedTotalSats', assessment.lockedTotalSats],
+    ['firstHopTransferTotalSats', assessment.firstHopTransferTotalSats],
+  ] as const) {
+    if (total > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new RipcordError(
+        RipcordCode.INVALID_FORMAT,
+        `toCertificateLine: ${name} ${total.toString()} exceeds Number.MAX_SAFE_INTEGER, refusing to round it`,
+      );
+    }
+  }
   return {
     lockedCount: assessment.locked.length,
     lockedTotalSats: Number(assessment.lockedTotalSats),
-    knownSentCount: assessment.knownSent.length,
-    knownSentTotalSats: Number(assessment.knownSentTotalSats),
+    firstHopTransferCount: assessment.firstHopTransfers.length,
+    firstHopTransferTotalSats: Number(assessment.firstHopTransferTotalSats),
     complete: false,
     note: assessment.incompletenessReason,
   };
@@ -215,11 +242,12 @@ export function describeOutstandingVtxos(assessment: OutstandingVtxosAssessment)
       ? 'no VTXOs still locked to this vault'
       : `${assessment.lockedTotalSats.toString()} sats in ${assessment.locked.length} locked VTXO${assessment.locked.length === 1 ? '' : 's'}`;
   const sentPart =
-    assessment.knownSent.length === 0
+    assessment.firstHopTransfers.length === 0
       ? 'no transfers sent from this key'
-      : `${assessment.knownSentTotalSats.toString()} sats sent onward in ${assessment.knownSent.length} transfer${assessment.knownSent.length === 1 ? '' : 's'}`;
+      : `${assessment.firstHopTransferTotalSats.toString()} sats in ${assessment.firstHopTransfers.length} first-hop transfer${assessment.firstHopTransfers.length === 1 ? '' : 's'} from this owner key`;
   return (
-    `Outstanding VTXOs: ${lockedPart}; ${sentPart}. ` +
+    `Outstanding VTXOs: ${lockedPart}. Known first-hop transfers: ${sentPart}. ` +
+    `Those recipients may have spent the VTXO or passed it on, and transfers from another vault under the same key are included, so this is transfer volume, not a current holder balance, and not attributable to this vault. ` +
     `An exit pays the vault owner, not VTXO holders, and the full holder set cannot be listed from the daemon, so treat these as what is known, not everything outstanding.`
   );
 }

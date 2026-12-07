@@ -178,11 +178,14 @@ export function ExitCertificateCard() {
           <div>
             <dt>Outstanding VTXOs</dt>
             <dd>
-              {cert.outstandingVtxos.lockedTotalSats > 0 || cert.outstandingVtxos.knownSentTotalSats > 0
-                ? `${cert.outstandingVtxos.lockedTotalSats} sats still locked to this vault, ${cert.outstandingVtxos.knownSentTotalSats} sats sent onward as VTXOs. An exit pays the vault owner, not VTXO holders, and the full holder set cannot be listed.`
+              {cert.outstandingVtxos.lockedTotalSats > 0 || cert.outstandingVtxos.firstHopTransferTotalSats > 0
+                ? `${cert.outstandingVtxos.lockedTotalSats} sats still locked to this vault. Known first-hop transfers from this owner key: ${cert.outstandingVtxos.firstHopTransferTotalSats} sats in ${cert.outstandingVtxos.firstHopTransferCount} transfer${cert.outstandingVtxos.firstHopTransferCount === 1 ? '' : 's'}; not a current holder balance and not attributable to this vault. An exit pays the vault owner, not VTXO holders, and the full holder set cannot be listed.`
                 : 'None known. That is not proof none exist: the daemon cannot list every holder of this vault\'s value.'}
             </dd>
           </div>
+        )}
+        {outstanding.loading && !cert.outstandingVtxos && !outstanding.error && (
+          <div><dt>Outstanding VTXOs</dt><dd>Checking for known outstanding VTXOs. This check is incomplete and does not settle holders.</dd></div>
         )}
         {outstanding.error && !cert.outstandingVtxos && (
           <div><dt>Outstanding VTXOs</dt><dd>Check could not run just now, so this certificate cannot say whether any VTXOs are outstanding.</dd></div>

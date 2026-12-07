@@ -78,8 +78,8 @@ describe('vtxoHolders: assessOutstandingVtxos (reporting only, never settles)', 
     });
     expect(assessment.locked).toHaveLength(2);
     expect(assessment.lockedTotalSats).toBe(10099n);
-    expect(assessment.knownSent).toHaveLength(2);
-    expect(assessment.knownSentTotalSats).toBe(7500n);
+    expect(assessment.firstHopTransfers).toHaveLength(2);
+    expect(assessment.firstHopTransferTotalSats).toBe(7500n);
     expect(hasKnownOutstanding(assessment)).toBe(true);
     expect(assessment.checkedAt).toBe(1700000000);
   });
@@ -95,7 +95,7 @@ describe('vtxoHolders: assessOutstandingVtxos (reporting only, never settles)', 
     expect(assessment.complete).toBe(false);
     expect(assessment.incompletenessReason).toBe(OUTSTANDING_VTXOS_INCOMPLETE_REASON);
     expect(assessment.lockedTotalSats).toBe(0n);
-    expect(assessment.knownSentTotalSats).toBe(0n);
+    expect(assessment.firstHopTransferTotalSats).toBe(0n);
     expect(hasKnownOutstanding(assessment)).toBe(false);
     // Empty must not read as "proven none outstanding".
     expect(describeOutstandingVtxos(assessment)).toContain('cannot be listed');
@@ -113,8 +113,8 @@ describe('vtxoHolders: assessOutstandingVtxos (reporting only, never settles)', 
       ],
       fetchImpl: lockedFetch([]),
     });
-    expect(assessment.knownSent).toHaveLength(1);
-    expect(assessment.knownSentTotalSats).toBe(5000n);
+    expect(assessment.firstHopTransfers).toHaveLength(1);
+    expect(assessment.firstHopTransferTotalSats).toBe(5000n);
   });
 
   it('fails loudly when the daemon cannot be reached, never a silent empty set', async () => {
@@ -155,6 +155,35 @@ describe('vtxoHolders: assessOutstandingVtxos (reporting only, never settles)', 
     expect(text).toContain('9999 sats');
     expect(text).toContain('5000 sats');
     expect(text).toContain('pays the vault owner, not VTXO holders');
+    // First-hop volume is labelled as such, never as a holder balance.
+    expect(text).toContain('first-hop');
+    expect(text).toContain('not a current holder balance');
+    expect(text).toContain('not attributable to this vault');
+  });
+
+  it('refuses to round a first-hop total past Number.MAX_SAFE_INTEGER', async () => {
+    const assessment = await assessOutstandingVtxos({
+      vaultAddress: VAULT_ADDRESS,
+      ownerXOnly: OWNER,
+      baseUrl: BASE_URL,
+      receipts: [receipt({ amountSats: BigInt(Number.MAX_SAFE_INTEGER) + 1n })],
+      fetchImpl: lockedFetch([]),
+    });
+    expect(() => toCertificateLine(assessment)).toThrow(/MAX_SAFE_INTEGER/);
+  });
+
+  it('accepts a local IPv6 daemon URL (http://[::1]:port)', async () => {
+    // URL.hostname returns "[::1]" with brackets; before the fix the
+    // local-http exception missed it and the SDK rejected the URL.
+    const assessment = await assessOutstandingVtxos({
+      vaultAddress: VAULT_ADDRESS,
+      ownerXOnly: OWNER,
+      baseUrl: 'http://[::1]:8080',
+      receipts: [],
+      fetchImpl: lockedFetch([]),
+    });
+    expect(assessment.lockedTotalSats).toBe(0n);
+    expect(assessment.complete).toBe(false);
   });
 });
 
@@ -195,12 +224,13 @@ describe('exitCertificate: outstanding-VTXOs line (Fix 1, step 5)', () => {
     expect(cert.checks).toHaveLength(4);
     expect(cert.passed).toBe(4);
     expect(cert.outstandingVtxos?.lockedTotalSats).toBe(9999);
-    expect(cert.outstandingVtxos?.knownSentTotalSats).toBe(5000);
+    expect(cert.outstandingVtxos?.firstHopTransferTotalSats).toBe(5000);
     expect(cert.outstandingVtxos?.complete).toBe(false);
     const text = certificateSummaryText(cert);
     expect(text).toContain('4/4 checks pass');
     expect(text).toContain('9999 sats still locked');
-    expect(text).toContain('5000 sats sent onward');
+    expect(text).toContain('5000 sats in 1 transfer');
+    expect(text).toContain('not a current holder balance');
     expect(text).toContain('pays the vault owner, not VTXO holders');
   });
 
@@ -212,8 +242,8 @@ describe('exitCertificate: outstanding-VTXOs line (Fix 1, step 5)', () => {
       outstandingVtxos: {
         lockedCount: 0,
         lockedTotalSats: 0,
-        knownSentCount: 0,
-        knownSentTotalSats: 0,
+        firstHopTransferCount: 0,
+        firstHopTransferTotalSats: 0,
         complete: false,
         note: OUTSTANDING_VTXOS_INCOMPLETE_REASON,
       },

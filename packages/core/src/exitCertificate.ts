@@ -36,8 +36,9 @@ export type ExitCheckId = 'timelock' | 'key-binding' | 'script-shape' | 'tree-pr
 export interface OutstandingVtxosLine {
   readonly lockedCount: number;
   readonly lockedTotalSats: number;
-  readonly knownSentCount: number;
-  readonly knownSentTotalSats: number;
+  /** Known first-hop transfer volume from the owner key, NOT a current holder balance. */
+  readonly firstHopTransferCount: number;
+  readonly firstHopTransferTotalSats: number;
   readonly complete: false;
   readonly note: string;
 }
@@ -331,8 +332,8 @@ export function certificateSummaryText(cert: ExitCertificate): string {
   // must not read as "everything is settled".
   const outstandingNote = !cert.outstandingVtxos
     ? ''
-    : cert.outstandingVtxos.lockedTotalSats > 0 || cert.outstandingVtxos.knownSentTotalSats > 0
-      ? ` Outstanding VTXOs: ${cert.outstandingVtxos.lockedTotalSats} sats still locked to this vault and ${cert.outstandingVtxos.knownSentTotalSats} sats sent onward as VTXOs. An exit pays the vault owner, not VTXO holders, and the full holder set cannot be listed.`
+    : cert.outstandingVtxos.lockedTotalSats > 0 || cert.outstandingVtxos.firstHopTransferTotalSats > 0
+      ? ` Outstanding VTXOs: ${cert.outstandingVtxos.lockedTotalSats} sats still locked to this vault. Known first-hop transfers from this owner key: ${cert.outstandingVtxos.firstHopTransferTotalSats} sats in ${cert.outstandingVtxos.firstHopTransferCount} transfer${cert.outstandingVtxos.firstHopTransferCount === 1 ? '' : 's'}; not a current holder balance and not attributable to this vault. An exit pays the vault owner, not VTXO holders, and the full holder set cannot be listed.`
       : ' Outstanding VTXOs: none known. That is not proof none exist: the daemon cannot list every holder of this vault\'s value.';
   const total = cert.checks.length;
   if (!cert.exitStillPossible) {

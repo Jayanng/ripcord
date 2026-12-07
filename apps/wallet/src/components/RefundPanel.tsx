@@ -137,6 +137,11 @@ export function RefundPanel() {
           {outstanding.description}
         </p>
       )}
+      {outstanding.loading && (
+        <p className="flow-note" role="status">
+          Checking for known outstanding VTXOs. This check is incomplete and does not settle holders.
+        </p>
+      )}
       {outstanding.error && (
         <p className="flow-note" role="status">
           The outstanding-VTXO check could not run just now, so this screen cannot say whether any VTXOs are outstanding. The refund itself is unchanged.

@@ -49,7 +49,9 @@ export function useOutstandingVtxos(args: {
       return;
     }
     let cancelled = false;
-    setState(prev => ({ ...prev, loading: true, error: '' }));
+    // Clear the previous assessment while the new one loads: showing the
+    // old vault's line for a new vault would misattribute the amounts.
+    setState({ ...EMPTY, loading: true });
     void (async () => {
       try {
         const assessment = await assessOutstandingVtxos({
