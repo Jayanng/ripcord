@@ -3169,7 +3169,8 @@ html { overscroll-behavior-y: contain; }
 .rc-action-circle { width: 52px; height: 52px; border-radius: 50%; background: #F5F5F5; color: #121314; display: grid; place-items: center; }
 .rc-action-circle svg { width: 22px; height: 22px; }
 .rc-action-primary .rc-action-circle { background: #FA4B00; color: #FFFFFF; }
-.rc-action-soft .rc-action-circle { background: #FFEDE3; color: #FA4B00; }
+/* Fund only: colour, never sizing, padding or layout, so the row cannot break. */
+.rc-action-lime .rc-action-circle { background: #B9F302; color: #121314; }
 
 /* ---- Pill tabs ---- */
 .rc-pilltabs { display: flex; gap: 8px; padding: 10px 0 12px; }
