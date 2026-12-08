@@ -40,6 +40,11 @@ import {
   type CachedL1Balance,
 } from '../lib/l1-balance-cache';
 import {
+  loadCachedL1FeeRate,
+  saveCachedL1FeeRate,
+  type CachedL1FeeRate,
+} from '../lib/l1-fee-rate-cache';
+import {
   loadRecentRecipients,
   loadSavedAddresses,
   recordRecipient,
@@ -90,6 +95,9 @@ export function L1SendForm() {
   // Last good probe, shown immediately while the fresh scan runs.
   // Display-only: never feeds validation, Max, or the review.
   const [cachedBalance, setCachedBalance] = useState<CachedL1Balance | null>(null);
+  // Last good fee rate, shown as an approximate fee while the fresh
+  // assessment runs. Display-only: never feeds the review or the send.
+  const [cachedFeeRate, setCachedFeeRate] = useState<CachedL1FeeRate | null>(null);
   // Which wallet each displayed figure belongs to (re-audit fix): state
   // from the previous wallet can survive one render after an identity
   // switch, so the display is keyed and only renders a figure whose
@@ -223,6 +231,8 @@ export function L1SendForm() {
       setBusyWaits(0);
       setBusyWaitsAddress(null);
       saveCachedL1Balance(identity.l1Address, network, result.availableSats);
+      saveCachedL1FeeRate(network, result.feeRateSatVb, result.feeSource);
+      setCachedFeeRate({ satPerVb: result.feeRateSatVb, source: result.feeSource, checkedAt: Date.now() });
     } catch (cause) {
       if (!mountedRef.current || l1AddressRef.current !== addressAtStart || probeSeqRef.current !== seq) return;
       const raw = cause instanceof Error ? cause.message : String(cause);
@@ -276,6 +286,10 @@ export function L1SendForm() {
     setShowReview(false);
     setCachedBalance(identity?.l1Address ? loadCachedL1Balance(identity.l1Address, network) : null);
     setCachedAddress(identity?.l1Address ?? null);
+    // The fee rate is per network, not per wallet, so it loads here too:
+    // a rate cached on an earlier visit is the approximate fee until the
+    // fresh assessment lands.
+    setCachedFeeRate(loadCachedL1FeeRate(network));
     // The L1 address already differs per network (tb1 vs bcrt1), so the
     // address dep covers a network switch; network is listed so the
     // cached figure always matches the active network.
@@ -359,6 +373,8 @@ export function L1SendForm() {
           setBusyWaits(0);
           setBusyWaitsAddress(null);
           saveCachedL1Balance(identity.l1Address, network, result.availableSats);
+          saveCachedL1FeeRate(network, result.feeRateSatVb, result.feeSource);
+          setCachedFeeRate({ satPerVb: result.feeRateSatVb, source: result.feeSource, checkedAt: Date.now() });
         })
         .catch(cause => {
           if (!active || sendSeqRef.current !== sendSeqAtStart) return;
@@ -516,6 +532,19 @@ export function L1SendForm() {
               },
             });
             recordRecipient(to);
+            // Activity record (fix 1, 2026-12-08): written once, right
+            // after a successful broadcast, when the exact fee is known.
+            // Keyed to the sending wallet, never to whatever is on screen
+            // now, and never on failure: a failed send leaves no row.
+            appendL1SendRecord(identityAtStart.l1Address, networkAtStart, {
+              txid: result.txid,
+              amountSats: sats.toString(),
+              feeSats: result.feeSats.toString(),
+              feeExact: result.feeExact,
+              recipient: to,
+              createdAt: Date.now(),
+              network: networkAtStart,
+            });
             setRecent(loadRecentRecipients());
             wallet.refreshL1();
             void import('../lib/toasts').then(({ pushToast }) =>
@@ -913,12 +942,17 @@ export function L1SendForm() {
               ? formatSats(probeShown.availableSats)
               : cachedShown
                 ? formatSats(cachedShown.availableSats)
-                : probeBusy
-                  ? 'Checking…'
-                  : '—'}
+                : wallet.l1BalanceSats !== null
+                  ? formatSats(wallet.l1BalanceSats)
+                  : probeBusy
+                    ? 'Checking…'
+                    : '—'}
           </strong>
           {!probeShown && cachedShown && (
             <> (last checked {formatLastChecked(cachedShown.checkedAt)})</>
+          )}
+          {!probeShown && !cachedShown && wallet.l1BalanceSats !== null && (
+            <> (at your L1 address; the sendable balance for the whole L1 wallet, including change, is still being checked)</>
           )}
           {probeShown && wallet.l1BalanceSats !== null && wallet.l1BalanceSats !== probeShown.availableSats && (
             <>
@@ -939,8 +973,9 @@ export function L1SendForm() {
           <label htmlFor="l1-send-amount">Amount in sats</label>
           <div className="amount-spendable-hint">
             <span>
-              Available: <strong>{probeShown ? formatSats(probeShown.availableSats) : cachedShown ? formatSats(cachedShown.availableSats) : '—'}</strong>
+              Available: <strong>{probeShown ? formatSats(probeShown.availableSats) : cachedShown ? formatSats(cachedShown.availableSats) : wallet.l1BalanceSats !== null ? formatSats(wallet.l1BalanceSats) : '—'}</strong>
               {!probeShown && cachedShown && <> (last checked {formatLastChecked(cachedShown.checkedAt)})</>}
+              {!probeShown && !cachedShown && wallet.l1BalanceSats !== null && <> (at your L1 address)</>}
             </span>
             {probeShown?.maxSats !== null && probeShown?.maxSats !== undefined && probeShown.maxSats > 0n && (
               <button type="button" className="max-btn" onClick={setMaxAmount}>
