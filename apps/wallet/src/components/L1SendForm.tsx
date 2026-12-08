@@ -31,6 +31,11 @@ import {
   type L1SendAssessment,
 } from '@ripcord/core/l1send';
 import {
+  loadCachedL1Balance,
+  saveCachedL1Balance,
+  type CachedL1Balance,
+} from '../lib/l1-balance-cache';
+import {
   loadRecentRecipients,
   loadSavedAddresses,
   recordRecipient,
@@ -44,6 +49,18 @@ type Field = 'recipient' | 'amount' | 'form';
 
 const isBarcodeDetectorSupported =
   typeof window !== 'undefined' && 'BarcodeDetector' in window;
+
+/**
+ * "last checked HH:MM" for a cached balance, with the date when the day
+ * differs, so a stale time never reads as fresh.
+ */
+function formatLastChecked(checkedAt: number): string {
+  const date = new Date(checkedAt);
+  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return date.toDateString() === new Date().toDateString()
+    ? time
+    : `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${time}`;
+}
 
 function formatL1Error(cause: unknown): string {
   if (cause instanceof RipcordError) {
@@ -61,6 +78,9 @@ export function L1SendForm() {
   const [probe, setProbe] = useState<L1BalanceProbe | null>(null);
   const [probeBusy, setProbeBusy] = useState(false);
   const [probeError, setProbeError] = useState('');
+  // Last good probe, shown immediately while the fresh scan runs.
+  // Display-only: never feeds validation, Max, or the review.
+  const [cachedBalance, setCachedBalance] = useState<CachedL1Balance | null>(null);
   const [assessment, setAssessment] = useState<L1SendAssessment | null>(null);
   const [assessedFor, setAssessedFor] = useState<{ to: string; amount: string } | null>(null);
   const [reassessTick, setReassessTick] = useState(0);
@@ -120,6 +140,7 @@ export function L1SendForm() {
       if (mountedRef.current) {
         setProbe(result);
         setBusyWaits(0);
+        saveCachedL1Balance(identity.l1Address, result.availableSats);
       }
     } catch (cause) {
       if (!mountedRef.current) return;
@@ -138,6 +159,12 @@ export function L1SendForm() {
     void runProbe();
     // Probe once on entry to the rail; re-probe after a send, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [identity?.l1Address]);
+
+  // Load the cached balance for this wallet so the screen shows a figure
+  // immediately while the fresh probe runs.
+  useEffect(() => {
+    setCachedBalance(identity?.l1Address ? loadCachedL1Balance(identity.l1Address) : null);
   }, [identity?.l1Address]);
 
   const recipientCheck = (): { ok: boolean; message?: string } => {
@@ -191,6 +218,7 @@ export function L1SendForm() {
           setAssessment(result);
           setAssessedFor({ to, amount: amountText });
           setBusyWaits(0);
+          saveCachedL1Balance(identity.l1Address, result.availableSats);
         })
         .catch(cause => {
           if (!active) return;
@@ -598,8 +626,17 @@ export function L1SendForm() {
         <p className="flow-note" role="status">
           Available on L1:{' '}
           <strong>
-            {probeBusy && !probe ? 'Checking…' : probe ? formatSats(probe.availableSats) : '—'}
+            {probe
+              ? formatSats(probe.availableSats)
+              : cachedBalance
+                ? formatSats(cachedBalance.availableSats)
+                : probeBusy
+                  ? 'Checking…'
+                  : '—'}
           </strong>
+          {!probe && cachedBalance && (
+            <> (last checked {formatLastChecked(cachedBalance.checkedAt)})</>
+          )}
           {probe && wallet.l1BalanceSats !== null && wallet.l1BalanceSats !== probe.availableSats && (
             <>
               {' '}· Home shows {formatSats(wallet.l1BalanceSats)} at your L1 address alone; this covers your whole L1
@@ -619,7 +656,8 @@ export function L1SendForm() {
           <label htmlFor="l1-send-amount">Amount in sats</label>
           <div className="amount-spendable-hint">
             <span>
-              Available: <strong>{probe ? formatSats(probe.availableSats) : '—'}</strong>
+              Available: <strong>{probe ? formatSats(probe.availableSats) : cachedBalance ? formatSats(cachedBalance.availableSats) : '—'}</strong>
+              {!probe && cachedBalance && <> (last checked {formatLastChecked(cachedBalance.checkedAt)})</>}
             </span>
             {probe?.maxSats !== null && probe?.maxSats !== undefined && probe.maxSats > 0n && (
               <button type="button" className="max-btn" onClick={setMaxAmount}>
