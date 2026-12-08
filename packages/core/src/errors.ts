@@ -3,6 +3,10 @@ export enum RipcordCode {
   VTXO_ALREADY_SPENT = 'VTXO_ALREADY_SPENT',
   NOT_OWNER = 'NOT_OWNER',
   FEE_TOO_LOW = 'FEE_TOO_LOW',
+  /** L1 send (or another spend) cannot cover amount plus fee. */
+  INSUFFICIENT_FUNDS = 'INSUFFICIENT_FUNDS',
+  /** The wallet changed since a send was reviewed: the reviewed selection no longer matches. */
+  STALE_ASSESSMENT = 'STALE_ASSESSMENT',
   INVALID_FORMAT = 'INVALID_FORMAT',
   AMOUNT_MISMATCH = 'AMOUNT_MISMATCH',
   EXIT_IMMATURE = 'EXIT_IMMATURE',

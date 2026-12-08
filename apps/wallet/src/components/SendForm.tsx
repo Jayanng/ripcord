@@ -7,6 +7,7 @@ import { describeDaemonFailure, joinDaemonUrl } from '@ripcord/core/net';
 import { evaluateSpend, hasActiveRules, type ConscienceCheck, type ConscienceSettings as ConscienceSettingsType } from '@ripcord/core/spend-conscience';
 import { parseAddressHighlight, findSuspiciousVariant } from '@ripcord/core/address-safety';
 import { copyAddressAndAutoClear } from '../lib/clipboard';
+import { L1SendForm } from './L1SendForm';
 import { loadConscienceSettings, recordSpend, sentLast24hSats } from '../lib/conscience';
 import { ConscienceSheet } from './ConscienceSheet';
 import { ConscienceSettings } from './ConscienceSettings';
@@ -41,7 +42,7 @@ interface BarcodeDetectorConstructor {
 const isBarcodeDetectorSupported =
   typeof window !== 'undefined' && 'BarcodeDetector' in window;
 
-function QrScannerModal({
+export function QrScannerModal({
   onScan,
   onClose,
 }: {
@@ -212,7 +213,7 @@ function QrScannerModal({
   );
 }
 
-function SendReviewModal({
+export function SendReviewModal({
   recipient,
   amountSats,
   feeSats,
@@ -222,6 +223,8 @@ function SendReviewModal({
   isPending,
   onConfirm,
   onBack,
+  variant = 'vtxo',
+  estimateNote,
 }: {
   recipient: string;
   amountSats: bigint;
@@ -232,6 +235,10 @@ function SendReviewModal({
   isPending: boolean;
   onConfirm: () => void;
   onBack: () => void;
+  /** 'l1' swaps the VTXO copy for on-chain copy and drops the exit-void warning. */
+  variant?: 'vtxo' | 'l1';
+  /** Overrides the "Estimate: next block…" line; the L1 rail passes its rate/source line. */
+  estimateNote?: string;
 }) {
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -332,7 +339,7 @@ function SendReviewModal({
             <span>Network fee</span>
             <strong>{feeLabel}</strong>
             <span style={{ gridColumn: '1 / -1', color: 'var(--text-lo)', fontSize: '11.5px', textAlign: 'right' }}>
-              Estimate: next block on {networkLabel()}.
+              {estimateNote ?? `Estimate: next block on ${networkLabel()}.`}
             </span>
             <span>Total</span>
             <strong>{formatSats(totalSats)}</strong>
@@ -370,12 +377,23 @@ function SendReviewModal({
             {formatSats(totalSats)} in total ({formatSats(amountSats)} to the recipient, {formatSats(feeSats)} network fee). Your balance after this send is {formatSats(remainingSats)}.
           </div>
           <div className="rc-sim-arrives" role="status">
-            <strong>Arrives as a VTXO</strong><br />
-            {formatSats(amountSats)} lands instantly as a spendable VTXO at the recipient address.
+            {variant === 'l1' ? (
+              <>
+                <strong>Lands on-chain</strong><br />
+                {formatSats(amountSats)} lands on-chain at the recipient address.
+              </>
+            ) : (
+              <>
+                <strong>Arrives as a VTXO</strong><br />
+                {formatSats(amountSats)} lands instantly as a spendable VTXO at the recipient address.
+              </>
+            )}
           </div>
-          <p className="flow-note" role="note">
-            Heads up for the recipient: if the sender later exits this vault unilaterally, the recipient&apos;s VTXO is voided. An exit pays the vault owner, not VTXO holders.
-          </p>
+          {variant !== 'l1' && (
+            <p className="flow-note" role="note">
+              Heads up for the recipient: if the sender later exits this vault unilaterally, the recipient&apos;s VTXO is voided. An exit pays the vault owner, not VTXO holders.
+            </p>
+          )}
 
           <button
             className="test-pull"
@@ -398,7 +416,7 @@ function SendReviewModal({
   );
 }
 
-export function SendForm() {
+export function SendForm({ rail = 'vtxo' }: { rail?: 'vtxo' | 'l1' }) {
   const wallet = useWallet();
   const balance = useBalance();
   const recipientRef = useRef<HTMLInputElement>(null);
@@ -801,6 +819,13 @@ export function SendForm() {
         </div>
       </section>
     );
+  }
+
+  // L1 rail: a separate form (L1SendForm.tsx). The VTXO form below is
+  // untouched when the L1 rail is active; this branch runs after all
+  // hooks, so hook order never changes between rails.
+  if (rail === 'l1') {
+    return <L1SendForm />;
   }
 
   return (

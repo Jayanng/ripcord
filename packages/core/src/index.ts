@@ -12,6 +12,7 @@ export * from './keys.js';
 export * from './quorum.js';
 export * from './vault.js';
 export * from './deposit.js';
+export * from './l1send.js';
 export * from './register.js';
 export * from './recovery.js';
 export * from './coinselect.js';
