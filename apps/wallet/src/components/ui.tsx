@@ -2,7 +2,7 @@ import { useState, type ReactNode, type CSSProperties, type MouseEvent, type Key
 
 export { formatSats } from '../lib/format';
 export const truncate = (value: string, start = 8, end = 6) => value.length > start + end ? `${value.slice(0, start)}…${value.slice(-end)}` : value;
-import { networkConfig } from '@ripcord/core';
+import { networkConfig, type TachiNetwork } from '@ripcord/core';
 import { getActiveNetwork } from '../lib/network-state';
 
 // Tachi-ledger explorer base for the ACTIVE wallet network (regtest and signet
@@ -10,7 +10,8 @@ import { getActiveNetwork } from '../lib/network-state';
 // derived so a signet wallet's links are signet links. Routing per id kind
 // (tx hash / vtxo id / vault id / epoch) is identical on both explorers.
 export const explorerBase = () => networkConfig(getActiveNetwork()).explorerBase;
-export const explorerTxUrl = (txid: string) => `${explorerBase()}/tx/${txid.toLowerCase()}`;
+export const explorerTxUrl = (txid: string, network?: TachiNetwork) =>
+  `${network ? networkConfig(network).explorerBase : explorerBase()}/tx/${txid.toLowerCase()}`;
 export const explorerBlockUrl = (heightOrHash: string | number) => `${explorerBase()}/epoch/${typeof heightOrHash === 'string' ? heightOrHash.toLowerCase() : heightOrHash}`;
 export const explorerVaultUrl = (vaultId: string) => `${explorerBase()}/vaults/${vaultId}`;
 export const explorerVtxoUrl = (vtxoId: string) => `${explorerBase()}/vtxo/${vtxoId}`;

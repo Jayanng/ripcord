@@ -17,6 +17,7 @@ import { useWallet } from '../context/WalletContext';
 import { formatSats, truncate, Icon, explorerTxUrl } from './ui';
 import { describeDaemonFailure, isScanBusyError } from '@ripcord/core/net';
 import { RipcordError, RipcordCode } from '@ripcord/core/errors';
+import type { TachiNetwork } from '@ripcord/core';
 import { parseAddressHighlight, findSuspiciousVariant } from '@ripcord/core/address-safety';
 import { copyAddressAndAutoClear } from '../lib/clipboard';
 import { isUserAddress } from '@ripcord/core/types';
@@ -92,6 +93,10 @@ export function L1SendForm() {
   // address still matches the wallet on screen.
   const [probeAddress, setProbeAddress] = useState<string | null>(null);
   const [cachedAddress, setCachedAddress] = useState<string | null>(null);
+  // Which backend the live probe figure was read through (re-audit fix):
+  // the balance and Max are live reads, so a backend change invalidates
+  // them exactly like a wallet change does.
+  const [probeBaseUrl, setProbeBaseUrl] = useState<string | null>(null);
   // Which wallet each async status display belongs to (re-audit fix):
   // the clearing effect runs after the first render for a new wallet,
   // so the error / assessing / busy displays must be keyed at render
@@ -101,7 +106,7 @@ export function L1SendForm() {
   const [assessingAddress, setAssessingAddress] = useState<string | null>(null);
   const [busyWaitsAddress, setBusyWaitsAddress] = useState<string | null>(null);
   const [assessment, setAssessment] = useState<L1SendAssessment | null>(null);
-  const [assessedFor, setAssessedFor] = useState<{ to: string; amount: string; l1Address: string } | null>(null);
+  const [assessedFor, setAssessedFor] = useState<{ to: string; amount: string; l1Address: string; network: string; baseUrl: string } | null>(null);
   const [reassessTick, setReassessTick] = useState(0);
   const [assessing, setAssessing] = useState(false);
   const [assessError, setAssessError] = useState('');
@@ -109,6 +114,12 @@ export function L1SendForm() {
   const [busy, setBusy] = useState(false);
   const [queuedCount, setQueuedCount] = useState(0);
   const [error, setError] = useState<{ field: Field; message: string } | null>(null);
+  // Which wallet a form error belongs to (re-audit fix): the clearing
+  // effect runs after the first render for a new wallet, so the error
+  // must be keyed at render time too, or the old wallet's error flashes
+  // for one frame, and a send failing after a switch must not install a
+  // foreign error on the new wallet's form.
+  const [errorAddress, setErrorAddress] = useState<string | null>(null);
   const [showReview, setShowReview] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [recent, setRecent] = useState<RecipientEntry[]>([]);
@@ -121,6 +132,8 @@ export function L1SendForm() {
     feeExact: boolean;
     amountSats: bigint;
     recipient: string;
+    l1Address: string;
+    network: TachiNetwork;
   } | null>(null);
   const [copiedTxid, setCopiedTxid] = useState(false);
   const reviewedRef = useRef<{
@@ -181,7 +194,7 @@ export function L1SendForm() {
         network,
         rpcBaseUrl: wallet.baseUrl,
         onScanBusy: () => {
-          if (probeSeqRef.current === seq) {
+          if (probeSeqRef.current === seq && l1AddressRef.current === addressAtStart) {
             setBusyWaits(n => n + 1);
             setBusyWaitsAddress(addressAtStart);
           }
@@ -193,6 +206,7 @@ export function L1SendForm() {
       if (!mountedRef.current || l1AddressRef.current !== addressAtStart || probeSeqRef.current !== seq) return;
       setProbe(result);
       setProbeAddress(addressAtStart);
+      setProbeBaseUrl(wallet.baseUrl);
       setBusyWaits(0);
       setBusyWaitsAddress(null);
       saveCachedL1Balance(identity.l1Address, network, result.availableSats);
@@ -216,8 +230,10 @@ export function L1SendForm() {
   useEffect(() => {
     void runProbe();
     // Probe once on entry to the rail; re-probe after a send, not on every render.
+    // A backend change re-probes too: the balance and Max are live reads
+    // through that backend, and the display is keyed to it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [identity?.l1Address]);
+  }, [identity?.l1Address, wallet.baseUrl]);
 
   // Load the cached balance for this wallet so the screen shows a figure
   // immediately while the fresh probe runs. The live probe result, the
@@ -226,6 +242,7 @@ export function L1SendForm() {
   useEffect(() => {
     setProbe(null);
     setProbeAddress(null);
+    setProbeBaseUrl(null);
     setProbeError('');
     setProbeErrorAddress(null);
     setAssessment(null);
@@ -237,6 +254,9 @@ export function L1SendForm() {
     setBusyWaits(0);
     setBusyWaitsAddress(null);
     setError(null);
+    setErrorAddress(null);
+    setSuccess(null);
+    setCopiedTxid(false);
     reviewedRef.current = null;
     setShowReview(false);
     setCachedBalance(identity?.l1Address ? loadCachedL1Balance(identity.l1Address, network) : null);
@@ -296,25 +316,28 @@ export function L1SendForm() {
         amountSats,
         ownAddresses,
         onScanBusy: () => {
+          // A cancelled assessment (effect cleaned up by a switch, an
+          // edit, or a backend change) must not overwrite the current
+          // wallet's busy status.
+          if (!active) return;
           setBusyWaits(n => n + 1);
           setBusyWaitsAddress(identity.l1Address);
         },
       })
         .then(result => {
-          if (!active) return;
+          // The whole result is gated on the send generation, not just
+          // the cache write: an assessment pending when a send succeeds
+          // is pre-send state, and installing it would make it current
+          // again even though the wallet moved.
+          if (!active || sendSeqRef.current !== sendSeqAtStart) return;
           setAssessment(result);
-          setAssessedFor({ to, amount: amountText, l1Address: identity.l1Address });
+          setAssessedFor({ to, amount: amountText, l1Address: identity.l1Address, network, baseUrl: wallet.baseUrl });
           setBusyWaits(0);
           setBusyWaitsAddress(null);
-          // Only the current generation may write the cache: a pre-send
-          // assess resolving after the send carries the pre-send balance
-          // and would repopulate the cache the send just cleared.
-          if (sendSeqRef.current === sendSeqAtStart) {
-            saveCachedL1Balance(identity.l1Address, network, result.availableSats);
-          }
+          saveCachedL1Balance(identity.l1Address, network, result.availableSats);
         })
         .catch(cause => {
-          if (!active) return;
+          if (!active || sendSeqRef.current !== sendSeqAtStart) return;
           const raw = cause instanceof Error ? cause.message : String(cause);
           setAssessment(null);
           setAssessedFor(null);
@@ -339,22 +362,36 @@ export function L1SendForm() {
     // ownAddresses changes identity only when the vault list changes; the
     // assessment inputs are recipient + amount + identity + reassessTick
     // (bumped after a stale-assessment refusal so the fee is re-checked).
+    // wallet.baseUrl is a dependency too: an assessment is a live quote
+    // from that backend, and a backend change must re-assess, not reuse
+    // the old backend's fee.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [identity?.l1Address, recipient, amount, network, reassessTick]);
+  }, [identity?.l1Address, recipient, amount, network, wallet.baseUrl, reassessTick]);
 
-  const fail = (field: Field, message: string) => {
+  const fail = (field: Field, message: string, address?: string) => {
     setError({ field, message });
+    // The error belongs to the wallet that raised it: a send failing
+    // after a switch passes its sender explicitly, so the new wallet's
+    // form never shows a foreign error.
+    setErrorAddress(address ?? identity?.l1Address ?? null);
     requestAnimationFrame(() =>
       (field === 'recipient' ? recipientRef.current : field === 'amount' ? amountRef.current : null)?.focus(),
     );
   };
+
+  // Only an error belonging to the wallet on screen may render (see
+  // errorAddress above): the clearing effect cannot cover the first
+  // render after a switch.
+  const errorShown = error && errorAddress === identity?.l1Address ? error : null;
 
   const assessmentCurrent =
     assessment !== null &&
     assessedFor !== null &&
     assessedFor.to === recipient.trim() &&
     assessedFor.amount === amount.trim() &&
-    assessedFor.l1Address === identity?.l1Address;
+    assessedFor.l1Address === identity?.l1Address &&
+    assessedFor.network === network &&
+    assessedFor.baseUrl === wallet.baseUrl;
 
   // Fee-vs-amount guard for the review gate and the fee summary.
   const feeCheck =
@@ -447,6 +484,9 @@ export function L1SendForm() {
               expectedSelection: { feeSats: reviewed.assessment.feeSats, inputs: reviewed.assessment.inputs },
               ownAddresses: ownAtStart,
               onScanBusy: () => {
+                // A send running after a switch must not overwrite the
+                // new wallet's busy status.
+                if (!mountedRef.current || l1AddressRef.current !== identityAtStart.l1Address) return;
                 setBusyWaits(n => n + 1);
                 setBusyWaitsAddress(identityAtStart.l1Address);
               },
@@ -458,7 +498,7 @@ export function L1SendForm() {
               pushToast({
                 title: 'L1 send broadcast',
                 body: `${formatSats(sats)} to ${truncate(to, 8, 6)} · fee ${formatSats(result.feeSats)}${result.feeExact ? '' : ' (estimated)'}.`,
-                href: explorerTxUrl(result.txid),
+                href: explorerTxUrl(result.txid, networkAtStart),
                 hrefLabel: 'View transaction ↗',
                 tone: 'success',
               }),
@@ -482,9 +522,15 @@ export function L1SendForm() {
                 feeExact: result.feeExact,
                 amountSats: sats,
                 recipient: to,
+                l1Address: identityAtStart.l1Address,
+                network: networkAtStart,
               });
               probeSeqRef.current += 1;
               sendSeqRef.current += 1;
+              // The assessment was consumed by this send: it describes
+              // the pre-send wallet, so it must not stay current.
+              setAssessment(null);
+              setAssessedFor(null);
               setBusyWaits(0);
               setBusyWaitsAddress(null);
               setCachedBalance(null);
@@ -505,21 +551,37 @@ export function L1SendForm() {
       });
     } catch (cause) {
       const raw = cause instanceof Error ? cause.message : String(cause);
+      const message = isScanBusyError(raw)
+        ? 'The shared node is still busy after two minutes of waiting. Nothing moved; try again in a moment.'
+        : formatL1Error(cause);
       // A stale assessment means the wallet changed after review: drop
       // the reviewed fee and re-check it, so the user reviews the fresh
-      // fee instead of confirming against the old one.
+      // fee instead of confirming against the old one. Only the wallet
+      // that sent may have its assessment cleared: if the user switched
+      // while the send was pending, the new wallet's own assessment
+      // must not be wiped by the old wallet's failure.
       if (cause instanceof RipcordError && cause.code === RipcordCode.STALE_ASSESSMENT) {
-        reviewedRef.current = null;
-        setAssessment(null);
-        setAssessedFor(null);
-        setReassessTick(t => t + 1);
+        if (l1AddressRef.current === identityAtStart.l1Address) {
+          reviewedRef.current = null;
+          setAssessment(null);
+          setAssessedFor(null);
+          setReassessTick(t => t + 1);
+        }
       }
-      fail(
-        'form',
-        isScanBusyError(raw)
-          ? 'The shared node is still busy after two minutes of waiting. Nothing moved; try again in a moment.'
-          : formatL1Error(cause),
-      );
+      // The failure belongs to the sending wallet: the inline error is
+      // keyed to it, and if another wallet is on screen now the failure
+      // is reported by toast instead, so it is never silent and never
+      // lands as a foreign error on the new wallet's form.
+      fail('form', message, identityAtStart.l1Address);
+      if (l1AddressRef.current !== identityAtStart.l1Address) {
+        void import('../lib/toasts').then(({ pushToast }) =>
+          pushToast({
+            title: 'L1 send failed',
+            body: message,
+            tone: 'error',
+          }),
+        );
+      }
     } finally {
       setQueuedCount(c => Math.max(0, c - 1));
     }
@@ -528,6 +590,7 @@ export function L1SendForm() {
   const setMaxAmount = () => {
     if (
       probeAddress === identity?.l1Address &&
+      probeBaseUrl === wallet.baseUrl &&
       probe?.maxSats !== null &&
       probe?.maxSats !== undefined
     ) {
@@ -538,7 +601,12 @@ export function L1SendForm() {
   // Only a figure belonging to the wallet on screen may render: state
   // from a previous wallet can survive one render after a switch, and
   // the keyed check hides it until the effect loads this wallet's own.
-  const probeShown = probe && probeAddress === identity?.l1Address ? probe : null;
+  // The live probe is keyed by backend too: its balance and Max were
+  // read through that backend. The cached figure is historical by
+  // design (labelled with its check time), so it stays keyed by wallet
+  // only.
+  const probeShown =
+    probe && probeAddress === identity?.l1Address && probeBaseUrl === wallet.baseUrl ? probe : null;
   const cachedShown = cachedBalance && cachedAddress === identity?.l1Address ? cachedBalance : null;
 
   const isPending = busy || queuedCount > 0;
@@ -553,7 +621,11 @@ export function L1SendForm() {
     );
   }
 
-  if (success) {
+  // The success screen belongs to the wallet that sent (re-audit fix):
+  // a completed send's record must not persist on another wallet's
+  // screen after a switch, and its explorer link comes from the
+  // transaction's own network, not whichever network is active now.
+  if (success && success.l1Address === identity?.l1Address && success.network === network) {
     return (
       <section className="flow-screen">
         <div className="send-receipt success-moment" role="status">
@@ -602,7 +674,7 @@ export function L1SendForm() {
           >
             {copiedTxid ? 'Copied!' : 'Copy transaction ID'}
           </button>
-          <a className="secondary-action-compact" href={explorerTxUrl(success.txid)} target="_blank" rel="noreferrer">
+          <a className="secondary-action-compact" href={explorerTxUrl(success.txid, success.network)} target="_blank" rel="noreferrer">
             View on explorer ↗
           </a>
         </div>
@@ -645,8 +717,8 @@ export function L1SendForm() {
             }}
             placeholder={`${addressPrefix()}q…`}
             required
-            aria-invalid={error?.field === 'recipient'}
-            aria-describedby={error?.field === 'recipient' ? 'l1-send-recipient-error' : undefined}
+            aria-invalid={errorShown?.field === 'recipient'}
+            aria-describedby={errorShown?.field === 'recipient' ? 'l1-send-recipient-error' : undefined}
           />
           <button
             type="button"
@@ -689,12 +761,12 @@ export function L1SendForm() {
             </p>
           ) : null;
         })()}
-        {error?.field === 'recipient' && (
+        {errorShown?.field === 'recipient' && (
           <p id="l1-send-recipient-error" className="inline-error" role="alert">
-            {error.message}
+            {errorShown.message}
           </p>
         )}
-        {recipient.trim() && !recipientCheck().ok && recipientCheck().message && error?.field !== 'recipient' && (
+        {recipient.trim() && !recipientCheck().ok && recipientCheck().message && errorShown?.field !== 'recipient' && (
           <p className="inline-error" role="alert">{recipientCheck().message}</p>
         )}
         {(recent.length > 0 || saved.length > 0) && (
@@ -836,12 +908,12 @@ export function L1SendForm() {
           value={amount}
           onChange={event => setAmount(event.target.value)}
           required
-          aria-invalid={error?.field === 'amount'}
-          aria-describedby={error?.field === 'amount' ? 'l1-send-amount-error' : undefined}
+          aria-invalid={errorShown?.field === 'amount'}
+          aria-describedby={errorShown?.field === 'amount' ? 'l1-send-amount-error' : undefined}
         />
-        {error?.field === 'amount' && (
+        {errorShown?.field === 'amount' && (
           <p id="l1-send-amount-error" className="inline-error" role="alert">
-            {error.message}
+            {errorShown.message}
           </p>
         )}
         {probeShown && probeShown.maxSats === null && probeShown.availableSats > 0n && (
@@ -880,9 +952,9 @@ export function L1SendForm() {
         <button className="test-pull" disabled={isPending || assessing}>
           {queuedCount > 1 ? 'Queued…' : isPending ? 'Sending…' : 'Review and send'}
         </button>
-        {error?.field === 'form' && (
+        {errorShown?.field === 'form' && (
           <p className="inline-error" role="alert">
-            {error.message}
+            {errorShown.message}
           </p>
         )}
       </form>
