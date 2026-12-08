@@ -597,9 +597,18 @@ export async function sendL1FromMnemonic(
     } catch (err) {
       throw mapL1SendError(err);
     }
+    // Compare input SETS, not positions: the requirement is the same
+    // outpoints and fee, and selection order is the SDK's business.
+    // (The SDK sorts largest-first with txid/vout tie-breaks, so order
+    // is stable in practice; set comparison stays correct even if that
+    // ever changes, and can never refuse an unchanged set spuriously.)
+    const expectedOutpoints = new Set(
+      expected.inputs.map(u => `${u.txid.toLowerCase()}:${u.vout}`),
+    );
     const sameInputs =
+      expectedOutpoints.size === expected.inputs.length &&
       current.inputs.length === expected.inputs.length &&
-      current.inputs.every((u, i) => u.txid === expected.inputs[i].txid && u.vout === expected.inputs[i].vout);
+      current.inputs.every(u => expectedOutpoints.has(`${u.txid.toLowerCase()}:${u.vout}`));
     if (current.feeSats !== expected.feeSats || !sameInputs) {
       throw new RipcordError(
         RipcordCode.STALE_ASSESSMENT,

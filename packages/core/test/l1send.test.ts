@@ -443,6 +443,50 @@ describe('sendL1FromMnemonic', () => {
     expect(wallet2.sendCount).toBe(0);
   });
 
+  it('still broadcasts when the same UTXO set syncs back in a different order', async () => {
+    // Equal-value UTXOs are the sharp case: the SDK sorts largest-first
+    // with txid/vout tie-breaks, so membership and fee are stable, but
+    // the guard must compare outpoint sets, not positions, so a
+    // reordered sync can never refuse an unchanged wallet spuriously.
+    const utxos = [
+      makeUtxo(0x01, 0, 20_000n, OTHER_P2WPKH),
+      makeUtxo(0x02, 0, 20_000n, OTHER_P2WPKH),
+      makeUtxo(0x03, 0, 10_000n, OTHER_P2WPKH),
+    ];
+    const { wallet, deps } = harness(utxos);
+    const assessed = await assessL1Send({ ...BASE, to: DEST, amountSats: 25_000n }, deps);
+    wallet.utxos = [...wallet.utxos].reverse();
+    const sent = await sendL1FromMnemonic({
+      ...BASE,
+      to: DEST,
+      amountSats: 25_000n,
+      feeRateSatVb: assessed.feeRateSatVb,
+      feeSource: assessed.feeSource,
+      expectedSelection: { feeSats: assessed.feeSats, inputs: assessed.inputs },
+    }, deps);
+    expect(sent.feeExact).toBe(true);
+    expect(sent.feeSats).toBe(assessed.feeSats);
+    expect(wallet.sendCount).toBe(1);
+  });
+
+  it('surfaces insufficient funds, without broadcasting, when the set shrinks below cover', async () => {
+    const utxos = [makeUtxo(0x01, 0, 30_000n, OTHER_P2WPKH), makeUtxo(0x02, 0, 20_000n, OTHER_P2WPKH)];
+    const { wallet, deps } = harness(utxos);
+    const assessed = await assessL1Send({ ...BASE, to: DEST, amountSats: 25_000n }, deps);
+    wallet.utxos = [];
+    const err = await sendL1FromMnemonic({
+      ...BASE,
+      to: DEST,
+      amountSats: 25_000n,
+      feeRateSatVb: assessed.feeRateSatVb,
+      feeSource: assessed.feeSource,
+      expectedSelection: { feeSats: assessed.feeSats, inputs: assessed.inputs },
+    }, deps).catch(e => e);
+    expect(err).toBeInstanceOf(RipcordError);
+    expect(err.code).toBe(RipcordCode.INSUFFICIENT_FUNDS);
+    expect(wallet.sendCount).toBe(0);
+  });
+
   it('falls back to the assessed fee, labelled estimated, when derivation fails', async () => {
     const utxos = [makeUtxo(0x01, 0, 30_000n, OTHER_P2WPKH), makeUtxo(0x02, 0, 20_000n, OTHER_P2WPKH)];
     const { rpc, deps } = harness(utxos);
