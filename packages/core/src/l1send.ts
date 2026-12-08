@@ -643,9 +643,10 @@ export async function sendL1FromMnemonic(
   // same set at the same rate, and selectCoins already folds dust change
   // into feeSats, so the checked fee is the exact fee, not an underestimate.
   // With a reviewed selection this reuses the stale guard's fresh
-  // selection; without one, selection runs here purely for the check
-  // (it can only throw the insufficient-funds error Wallet.send would
-  // have thrown next).
+  // selection; without one, selection runs here purely for the check.
+  // The rate and amount are already validated above, so selection here
+  // can only fail the way Wallet.send would have failed next
+  // (insufficient funds), mapped the same way.
   let selectionFeeSats: bigint;
   if (params.expectedSelection) {
     const expected = params.expectedSelection;

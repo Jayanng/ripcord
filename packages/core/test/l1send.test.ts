@@ -134,11 +134,13 @@ class FakeL1Wallet implements L1WalletLike {
 
 class FakeRpc implements L1RpcLike {
   failGetRaw = false;
+  throwTransportError = false;
   feeRateBtcPerKvB: number | null = 0.00002; // 2 sat/vB
   constructor(private readonly wallet: FakeL1Wallet) {}
 
   async call<T>(method: string, params?: readonly unknown[]): Promise<T> {
     if (method === 'estimatesmartfee') {
+      if (this.throwTransportError) throw new agg.RpcTransportError('fetch failed', 502);
       if (this.feeRateBtcPerKvB === null) throw new Error('estimatesmartfee unavailable');
       return { feerate: this.feeRateBtcPerKvB } as T;
     }
@@ -230,6 +232,20 @@ describe('sanitizeL1FeeRate / estimateL1FeeRate', () => {
     rpc.feeRateBtcPerKvB = null;
     expect(await estimateL1FeeRate(rpc, 6, 1999)).toEqual({ satPerVb: 2, source: 'fallback' });
     expect(await estimateL1FeeRate(rpc, 6, 0)).toEqual({ satPerVb: 2, source: 'fallback' });
+  });
+
+  it('catches a transport error the SDK rethrows (RpcTransportError) and falls back instead of throwing', async () => {
+    // The SDK's estimateFeeRateTagged rethrows RpcTransportError (a dead
+    // proxy or fetch failure) instead of falling back, so estimateL1FeeRate
+    // must catch it: otherwise every fee read throws on a transport blip
+    // and the probe, assess, and send all fail with it.
+    const { rpc, deps } = harness([makeUtxo(0x01, 0, 50_000n, OTHER_P2WPKH)]);
+    rpc.throwTransportError = true;
+    await expect(estimateL1FeeRate(rpc)).resolves.toEqual({ satPerVb: 2, source: 'fallback' });
+    // The assess path rides on the same wrapper, so it still assesses at the fallback rate.
+    const assessed = await assessL1Send({ ...BASE, to: DEST, amountSats: 10_000n }, deps);
+    expect(assessed.feeRateSatVb).toBe(2);
+    expect(assessed.feeSource).toBe('fallback');
   });
 });
 
@@ -515,6 +531,45 @@ describe('sendL1FromMnemonic', () => {
       ),
     ).rejects.toMatchObject({ code: RipcordCode.FEE_TOO_HIGH });
     expect(wallet.sendCount).toBe(0);
+  });
+
+  it('refuses a folded fee that eats the amount, and never broadcasts (FEE_TOO_HIGH)', async () => {
+    // Single 2,500-sat UTXO, 1,000-sat send at 10 sat/vB: the two-output
+    // fee is 1,410, leaving 90 sats of change, below dust, so selectCoins
+    // folds it and reports fee 1,500. The folded fee is the fee the send
+    // would charge, and it is as much as the amount, so core must refuse
+    // before broadcast, on the reviewed path as well as the fresh one.
+    const utxos = [makeUtxo(0x01, 0, 2_500n, OTHER_P2WPKH)];
+    const reviewed = agg.selectCoins({
+      utxos,
+      amountSats: 1_000n,
+      feeRate: 10,
+      inputAddressType: 'p2wpkh',
+      outputAddressType: 'p2wpkh',
+    });
+    expect(reviewed.feeSats).toBe(1_500n);
+    expect(reviewed.changeSats).toBe(0n);
+    const { wallet, deps } = harness(utxos);
+    await expect(
+      sendL1FromMnemonic(
+        {
+          ...BASE,
+          to: DEST,
+          amountSats: 1_000n,
+          feeRateSatVb: 10,
+          expectedSelection: { feeSats: reviewed.feeSats, inputs: reviewed.inputs },
+        },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: RipcordCode.FEE_TOO_HIGH });
+    expect(wallet.sendCount).toBe(0);
+    // Same refusal without a reviewed selection: the check runs on the
+    // fresh selection, which carries the same folded fee.
+    const { wallet: wallet2, deps: deps2 } = harness(utxos);
+    await expect(
+      sendL1FromMnemonic({ ...BASE, to: DEST, amountSats: 1_000n, feeRateSatVb: 10 }, deps2),
+    ).rejects.toMatchObject({ code: RipcordCode.FEE_TOO_HIGH });
+    expect(wallet2.sendCount).toBe(0);
   });
 
   it('core still sends a warn-level fee: dust folding is already inside the assessed fee', async () => {

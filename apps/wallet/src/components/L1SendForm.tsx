@@ -86,6 +86,12 @@ export function L1SendForm() {
   // Last good probe, shown immediately while the fresh scan runs.
   // Display-only: never feeds validation, Max, or the review.
   const [cachedBalance, setCachedBalance] = useState<CachedL1Balance | null>(null);
+  // Which wallet each displayed figure belongs to (re-audit fix): state
+  // from the previous wallet can survive one render after an identity
+  // switch, so the display is keyed and only renders a figure whose
+  // address still matches the wallet on screen.
+  const [probeAddress, setProbeAddress] = useState<string | null>(null);
+  const [cachedAddress, setCachedAddress] = useState<string | null>(null);
   const [assessment, setAssessment] = useState<L1SendAssessment | null>(null);
   const [assessedFor, setAssessedFor] = useState<{ to: string; amount: string } | null>(null);
   const [reassessTick, setReassessTick] = useState(0);
@@ -109,7 +115,14 @@ export function L1SendForm() {
     recipient: string;
   } | null>(null);
   const [copiedTxid, setCopiedTxid] = useState(false);
-  const reviewedRef = useRef<{ assessment: L1SendAssessment; to: string; amountSats: bigint } | null>(null);
+  const reviewedRef = useRef<{
+    assessment: L1SendAssessment;
+    to: string;
+    amountSats: bigint;
+    l1Address: string;
+    network: string;
+    baseUrl: string;
+  } | null>(null);
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -130,6 +143,17 @@ export function L1SendForm() {
   // probe from a current one.
   const l1AddressRef = useRef<string | undefined>(identity?.l1Address);
   l1AddressRef.current = identity?.l1Address;
+  // Probe generation (re-audit fix): the address check alone cannot tell
+  // an A -> B -> A return apart, so every probe takes a sequence number
+  // and only the latest generation may write state. Bumped on every probe
+  // start and on a successful send, so a pre-send probe can never
+  // repopulate the cache with the pre-send balance afterwards.
+  const probeSeqRef = useRef(0);
+  // Send generation (re-audit fix, item 2): a pre-send assess resolving
+  // after the send would write the pre-send balance back into the cache,
+  // the same repopulation the probe invalidation stops. Bumped on every
+  // successful send; the assess cache write checks it.
+  const sendSeqRef = useRef(0);
   const ownAddresses = [
     ...(identity ? [identity.l1Address, identity.userAddress] : []),
     ...wallet.vaults.map(item => String(item.address)),
@@ -139,6 +163,7 @@ export function L1SendForm() {
     if (!identity) return;
     const mnemonic = identity.mnemonic;
     const addressAtStart = identity.l1Address;
+    const seq = ++probeSeqRef.current;
     setProbeBusy(true);
     setProbeError('');
     try {
@@ -146,16 +171,20 @@ export function L1SendForm() {
         mnemonic,
         network,
         rpcBaseUrl: wallet.baseUrl,
-        onScanBusy: () => setBusyWaits(n => n + 1),
+        onScanBusy: () => {
+          if (probeSeqRef.current === seq) setBusyWaits(n => n + 1);
+        },
       });
-      // Ignore a probe that resolves after an identity switch: its balance
-      // and Max belong to the old wallet, not the one on screen now.
-      if (!mountedRef.current || l1AddressRef.current !== addressAtStart) return;
+      // Ignore a probe that resolves after an identity switch, a return
+      // to an earlier wallet, or a newer probe: its balance and Max
+      // belong to an older read, not the wallet on screen now.
+      if (!mountedRef.current || l1AddressRef.current !== addressAtStart || probeSeqRef.current !== seq) return;
       setProbe(result);
+      setProbeAddress(addressAtStart);
       setBusyWaits(0);
       saveCachedL1Balance(identity.l1Address, network, result.availableSats);
     } catch (cause) {
-      if (!mountedRef.current || l1AddressRef.current !== addressAtStart) return;
+      if (!mountedRef.current || l1AddressRef.current !== addressAtStart || probeSeqRef.current !== seq) return;
       const raw = cause instanceof Error ? cause.message : String(cause);
       setProbeError(
         isScanBusyError(raw)
@@ -163,7 +192,10 @@ export function L1SendForm() {
           : formatL1Error(cause),
       );
     } finally {
-      if (mountedRef.current) setProbeBusy(false);
+      // Only the latest generation may clear the busy flag: a stale
+      // probe finishing after a newer one started must not clear it
+      // while the newer scan is still running.
+      if (mountedRef.current && probeSeqRef.current === seq) setProbeBusy(false);
     }
   };
 
@@ -174,12 +206,22 @@ export function L1SendForm() {
   }, [identity?.l1Address]);
 
   // Load the cached balance for this wallet so the screen shows a figure
-  // immediately while the fresh probe runs. The live probe result from
-  // the previous wallet is cleared, so it is never shown for this one.
+  // immediately while the fresh probe runs. The live probe result, the
+  // assessment, and any open review from the previous wallet are cleared,
+  // so none is ever shown or confirmed for this one.
   useEffect(() => {
     setProbe(null);
+    setProbeAddress(null);
     setProbeError('');
+    setAssessment(null);
+    setAssessedFor(null);
+    setAssessError('');
+    setAssessing(false);
+    setBusyWaits(0);
+    reviewedRef.current = null;
+    setShowReview(false);
     setCachedBalance(identity?.l1Address ? loadCachedL1Balance(identity.l1Address, network) : null);
+    setCachedAddress(identity?.l1Address ?? null);
     // The L1 address already differs per network (tb1 vs bcrt1), so the
     // address dep covers a network switch; network is listed so the
     // cached figure always matches the active network.
@@ -223,6 +265,7 @@ export function L1SendForm() {
     const timer = window.setTimeout(() => {
       setAssessing(true);
       setAssessError('');
+      const sendSeqAtStart = sendSeqRef.current;
       void assessL1Send({
         mnemonic,
         network,
@@ -237,7 +280,12 @@ export function L1SendForm() {
           setAssessment(result);
           setAssessedFor({ to, amount: amountText });
           setBusyWaits(0);
-          saveCachedL1Balance(identity.l1Address, network, result.availableSats);
+          // Only the current generation may write the cache: a pre-send
+          // assess resolving after the send carries the pre-send balance
+          // and would repopulate the cache the send just cleared.
+          if (sendSeqRef.current === sendSeqAtStart) {
+            saveCachedL1Balance(identity.l1Address, network, result.availableSats);
+          }
         })
         .catch(cause => {
           if (!active) return;
@@ -304,10 +352,19 @@ export function L1SendForm() {
     if (checkL1FeeAgainstAmount(assessment.feeSats, amountSats) === 'refuse') {
       return fail('form', `Fee too high to send: the network fee (${formatSats(assessment.feeSats)}) is as much as the amount (${formatSats(amountSats)}). Nothing was sent.`);
     }
-    // Bind the review to the exact recipient and amount it checked
-    // (audit fix): execution sends these values, never whatever the form
-    // holds later, so an edit after review cannot ride on the old fee.
-    reviewedRef.current = { assessment, to: recipient.trim(), amountSats };
+    // Bind the review to the exact recipient and amount it checked,
+    // and to the wallet context it was checked against (audit fix):
+    // execution sends these values, never whatever the form holds later,
+    // so an edit after review cannot ride on the old fee, and a wallet
+    // or backend switch cannot redirect a reviewed send.
+    reviewedRef.current = {
+      assessment,
+      to: recipient.trim(),
+      amountSats,
+      l1Address: identity.l1Address,
+      network,
+      baseUrl: wallet.baseUrl,
+    };
     setShowReview(true);
   };
 
@@ -316,6 +373,18 @@ export function L1SendForm() {
     if (!identityAtStart) return fail('form', 'Unlock the wallet before sending');
     const reviewed = reviewedRef.current;
     if (!reviewed) return fail('form', 'Review the send first: the fee check expired.');
+    const networkAtStart = getActiveNetwork();
+    const rpcBaseUrl = wallet.baseUrl;
+    // The wallet, network, and backend must still be the ones the review
+    // was checked against; otherwise the reviewed fee and inputs describe
+    // a different context and the user reviews again.
+    if (
+      identityAtStart.l1Address !== reviewed.l1Address ||
+      networkAtStart !== reviewed.network ||
+      rpcBaseUrl !== reviewed.baseUrl
+    ) {
+      return fail('form', 'The wallet changed since review. Review the send again.');
+    }
     // The send uses the reviewed recipient, amount, and fee, never the
     // live form state, and re-checks the fee guard here too: the core
     // enforces it as well, so a fee that eats the amount cannot be
@@ -327,8 +396,6 @@ export function L1SendForm() {
     const sats = reviewed.amountSats;
     if (sats < 1000n) return fail('amount', 'Enter a whole-sat amount of at least 1,000');
     const mnemonic = identityAtStart.mnemonic;
-    const networkAtStart = getActiveNetwork();
-    const rpcBaseUrl = wallet.baseUrl;
     const ownAtStart = ownAddresses;
 
     setQueuedCount(c => c + 1);
@@ -372,11 +439,20 @@ export function L1SendForm() {
               });
               setBusyWaits(0);
             }
-            // The cached balance is stale by exactly this send until the
-            // fresh probe lands: drop it so the screen shows "Checking..."
-            // instead of the pre-send figure.
+            // The cached and live balances are stale by exactly this send
+            // until the fresh probe lands: invalidate any probe that is
+            // still in flight (it would otherwise repopulate the cache
+            // with the pre-send figure), bump the send generation so a
+            // pre-send assess cannot write the cache either, then drop
+            // the displayed figures so the screen shows "Checking..."
+            // instead of them.
+            probeSeqRef.current += 1;
+            sendSeqRef.current += 1;
             clearCachedL1Balance(identityAtStart.l1Address, networkAtStart);
             setCachedBalance(null);
+            setCachedAddress(null);
+            setProbe(null);
+            setProbeAddress(null);
             void runProbe();
             try {
               navigator.vibrate?.(30);
@@ -411,10 +487,20 @@ export function L1SendForm() {
   };
 
   const setMaxAmount = () => {
-    if (probe?.maxSats !== null && probe?.maxSats !== undefined) {
+    if (
+      probeAddress === identity?.l1Address &&
+      probe?.maxSats !== null &&
+      probe?.maxSats !== undefined
+    ) {
       setAmount(probe.maxSats.toString());
     }
   };
+
+  // Only a figure belonging to the wallet on screen may render: state
+  // from a previous wallet can survive one render after a switch, and
+  // the keyed check hides it until the effect loads this wallet's own.
+  const probeShown = probe && probeAddress === identity?.l1Address ? probe : null;
+  const cachedShown = cachedBalance && cachedAddress === identity?.l1Address ? cachedBalance : null;
 
   const isPending = busy || queuedCount > 0;
   const feeSourceLabel = (source: 'node' | 'fallback') =>
@@ -660,24 +746,24 @@ export function L1SendForm() {
         <p className="flow-note" role="status">
           Available on L1:{' '}
           <strong>
-            {probe
-              ? formatSats(probe.availableSats)
-              : cachedBalance
-                ? formatSats(cachedBalance.availableSats)
+            {probeShown
+              ? formatSats(probeShown.availableSats)
+              : cachedShown
+                ? formatSats(cachedShown.availableSats)
                 : probeBusy
                   ? 'Checking…'
                   : '—'}
           </strong>
-          {!probe && cachedBalance && (
-            <> (last checked {formatLastChecked(cachedBalance.checkedAt)})</>
+          {!probeShown && cachedShown && (
+            <> (last checked {formatLastChecked(cachedShown.checkedAt)})</>
           )}
-          {probe && wallet.l1BalanceSats !== null && wallet.l1BalanceSats !== probe.availableSats && (
+          {probeShown && wallet.l1BalanceSats !== null && wallet.l1BalanceSats !== probeShown.availableSats && (
             <>
               {' '}· Home shows {formatSats(wallet.l1BalanceSats)} at your L1 address alone; this covers your whole L1
               wallet, including change.
             </>
           )}
-          {probe && probe.availableSats === 0n && ' — no L1 sats yet. Receive on L1 first, then come back to send.'}
+          {probeShown && probeShown.availableSats === 0n && ' — no L1 sats yet. Receive on L1 first, then come back to send.'}
         </p>
         {probeError && (
           <p className="inline-error" role="alert">{probeError}</p>
@@ -690,10 +776,10 @@ export function L1SendForm() {
           <label htmlFor="l1-send-amount">Amount in sats</label>
           <div className="amount-spendable-hint">
             <span>
-              Available: <strong>{probe ? formatSats(probe.availableSats) : cachedBalance ? formatSats(cachedBalance.availableSats) : '—'}</strong>
-              {!probe && cachedBalance && <> (last checked {formatLastChecked(cachedBalance.checkedAt)})</>}
+              Available: <strong>{probeShown ? formatSats(probeShown.availableSats) : cachedShown ? formatSats(cachedShown.availableSats) : '—'}</strong>
+              {!probeShown && cachedShown && <> (last checked {formatLastChecked(cachedShown.checkedAt)})</>}
             </span>
-            {probe?.maxSats !== null && probe?.maxSats !== undefined && probe.maxSats > 0n && (
+            {probeShown?.maxSats !== null && probeShown?.maxSats !== undefined && probeShown.maxSats > 0n && (
               <button type="button" className="max-btn" onClick={setMaxAmount}>
                 MAX
               </button>
@@ -719,7 +805,7 @@ export function L1SendForm() {
             {error.message}
           </p>
         )}
-        {probe && probe.maxSats === null && probe.availableSats > 0n && (
+        {probeShown && probeShown.maxSats === null && probeShown.availableSats > 0n && (
           <p className="flow-note" role="status">
             Max is unavailable: after the fee, nothing above the 1,000-sat floor fits.
           </p>
