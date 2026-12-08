@@ -9,6 +9,8 @@ import { alignSpentVtxoTimes, buildCreditedVtxoRows, dedupeActivityByHash, shoul
 import { DEFAULT_VAULT_DEPOSIT_SATS } from '@ripcord/core/deposit';
 import { ActivityRow, type ActivityItem, type VaultDepositActivity, type FaucetActivity, type VtxoSpentActivity, type VtxoCreditedActivity, type ExitActivity, type ConscienceActivity } from './ActivityRow';
 import { ProofSheet } from './ProofSheet';
+import { deriveVtxoProvenance } from '../lib/provenance';
+import { verificationBadgeByTxHash, verificationBadgeByVtxoId, type VerificationBadge } from '../lib/verification';
 import { activitiesToCsv, activitiesToJson, downloadText, toExportable } from '../lib/activityExport';
 import { readSavedDepositTxid } from '../lib/depositResume';
 import { Skeleton } from './Skeleton';
@@ -46,7 +48,7 @@ function dayLabelOf(item: ActivityItem): string {
 }
 
 export function ActivityFeed() {
-  const { activity, receipts, indexerStatus, identity, activeVault, liveVtxos, spentVtxos, vtxoSnapshotLoaded } = useActivity();
+  const { activity, receipts, indexerStatus, identity, activeVault, liveVtxos, spentVtxos, vtxoSnapshotLoaded, verifications, vaults } = useActivity();
   const [selected, setSelected] = useState<PaymentReceipt | null>(null);
   const [filter, setFilter] = useState<ActivityFilter>('all');
   const [search, setSearch] = useState('');
@@ -159,6 +161,45 @@ export function ActivityFeed() {
     [...activity, ...dedupedReceipts, ...dedupedOnChain],
     ownerKeys,
   ) as VtxoCreditedActivity[];
+
+  // Fix 2: the verification badge marks a live received VTXO wherever it
+  // is listed. A receipt row shows it only when the VTXO it delivered is
+  // still live and received; a credited row shows it for its live received
+  // VTXO. Anything else (self-payments, deposits, spent notes) shows none.
+  const allVtxosForProvenance = [...(liveVtxos ?? []), ...(spentVtxos ?? [])];
+  const verificationBadgeForItem = (item: ActivityItem): VerificationBadge | undefined => {
+    if ('epoch' in item && 'txHash' in item) {
+      const toSelf = item.fromXOnly === item.toXOnly
+        || ownerKeys.some(key => key.toLowerCase() === item.toXOnly.toLowerCase());
+      if (toSelf) return undefined;
+      // The verification record itself carries the receipt/VTXO association
+      // (the tx hash it checked plus the VTXO id it checked). Gate on that
+      // record's VTXO being live and received, instead of re-inferring the
+      // link from amount and epoch, which collides when two receipts share
+      // both (audit fix 2).
+      const record = verifications.find(entry => typeof entry?.txHash === 'string' && entry.txHash.toLowerCase() === item.txHash.toLowerCase());
+      // A malformed stored record (missing or non-string vtxoId) must never
+      // break Activity rendering; it simply carries no badge (re-audit fix).
+      if (!record || typeof record.vtxoId !== 'string') return undefined;
+      const vtxo = (liveVtxos ?? []).find(v => v.id.toLowerCase() === record.vtxoId.toLowerCase());
+      if (!vtxo || vtxo.spent) return undefined;
+      const provenance = deriveVtxoProvenance(vtxo, {
+        vaults, receipts, allVtxos: allVtxosForProvenance, userXOnly: identity?.xOnly,
+      });
+      if (provenance.type !== 'received') return undefined;
+      return verificationBadgeByTxHash(verifications, item.txHash);
+    }
+    if ('kind' in item && item.kind === 'vtxo:credited') {
+      const vtxo = (liveVtxos ?? []).find(v => v.id === item.id);
+      if (!vtxo || vtxo.spent) return undefined;
+      const provenance = deriveVtxoProvenance(vtxo, {
+        vaults, receipts, allVtxos: allVtxosForProvenance, userXOnly: identity?.xOnly,
+      });
+      if (provenance.type !== 'received') return undefined;
+      return verificationBadgeByVtxoId(verifications, item.id);
+    }
+    return undefined;
+  };
 
   // One hash, one row; spent VTXOs sort with their own block (activity fixes
   // 2026-10-03): pending rows collapse once committed, and spends stop
@@ -273,6 +314,7 @@ export function ActivityFeed() {
                   receipt={receipt}
                   ownerKeys={ownerKeys}
                   onProof={setSelected}
+                  verificationBadge={verificationBadgeForItem(item)}
                 />
               </div>
             );

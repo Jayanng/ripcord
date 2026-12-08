@@ -12,6 +12,10 @@ export enum RipcordCode {
   INVALID_CHAIN = 'INVALID_CHAIN',
   /** HTTP 404 from /tachi_tx?hat= or ?rip= : plain text `transaction not found`. */
   TX_NOT_FOUND = 'TX_NOT_FOUND',
+  /** Payment request is paid or cancelled (daemon code 44): it can no longer be paid or cancelled. */
+  PAYMENT_REQUEST_NOT_OPEN = 'PAYMENT_REQUEST_NOT_OPEN',
+  /** Payment request expiry height has passed (daemon code 46). */
+  PAYMENT_REQUEST_EXPIRED = 'PAYMENT_REQUEST_EXPIRED',
   /** HTTP 502 from RIP: an epoch in [origin, final] is not yet closed. */
   CHAIN_GAP = 'CHAIN_GAP',
   UNKNOWN = 'UNKNOWN',
@@ -147,6 +151,27 @@ const CODE_MAP: Record<number, DaemonCodeMapping> = {
     code: RipcordCode.INVALID_FORMAT,
     message: 'Invalid transaction format',
     hint: 'Transaction structure rejected.',
+  },
+  // Tachi payment-request rejection codes (docs: vault/payment-requests).
+  43: {
+    code: RipcordCode.TX_NOT_FOUND,
+    message: 'Payment request not found',
+    hint: 'Check the request ID: it may be mistyped, or the request was never created.',
+  },
+  44: {
+    code: RipcordCode.PAYMENT_REQUEST_NOT_OPEN,
+    message: 'Payment request is already paid or cancelled',
+    hint: 'Only an open request can be paid or cancelled.',
+  },
+  45: {
+    code: RipcordCode.AMOUNT_MISMATCH,
+    message: 'Underpaid: the payment to the payee is less than the requested amount',
+    hint: 'Pay exactly the requested amount.',
+  },
+  46: {
+    code: RipcordCode.PAYMENT_REQUEST_EXPIRED,
+    message: 'Payment request expired',
+    hint: 'An expired request cannot be paid. Ask the payee for a new one.',
   },
 };
 

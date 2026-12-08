@@ -21,6 +21,8 @@ export * from './payment.js';
 export * from './indexer.js';
 export * from './store.js';
 export * from './proofs.js';
+export * from './recipientVerification.js';
+export * from './paymentRequests.js';
 export * from './exit.js';
 export * from './refund.js';
 export * from './lifecycle.js';

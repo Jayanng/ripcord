@@ -157,4 +157,28 @@ describe('TxQueue', () => {
     await expect(queue.enqueueReserved([''], { id: 'bad', execute: async () => 1 }))
       .rejects.toThrow('non-empty strings');
   });
+
+  it('reserve/release marks ids reserved and frees them again (fix 5 audit)', async () => {
+    const queue = new TxQueue();
+    const id = 'a'.repeat(64);
+    expect(queue.isReserved(id)).toBe(false);
+    queue.reserve([id]);
+    expect(queue.isReserved(id)).toBe(true);
+    queue.release([id]);
+    expect(queue.isReserved(id)).toBe(false);
+    // Releasing an id nobody holds is a no-op, never an error.
+    queue.release([id]);
+    expect(queue.isReserved(id)).toBe(false);
+  });
+
+  it('reference-counts reservations: one holder releasing cannot free another holder (re-audit)', async () => {
+    const queue = new TxQueue();
+    const id = 'b'.repeat(64);
+    queue.reserve([id]);
+    queue.reserve([id]);
+    queue.release([id]);
+    expect(queue.isReserved(id)).toBe(true);
+    queue.release([id]);
+    expect(queue.isReserved(id)).toBe(false);
+  });
 });

@@ -4,6 +4,7 @@ import { Icon, formatSats } from './ui';
 import { VtxoRow } from './VtxoRow';
 import { VtxoDetailSheet } from './VtxoDetailSheet';
 import { deriveVtxoProvenance, type VtxoRecordItem } from '../lib/provenance';
+import { verificationBadgeByVtxoId, type VerificationBadge } from '../lib/verification';
 import { useBalance } from '../hooks/useBalance';
 
 export type VtxoFilter = 'all' | 'spendable' | 'locked' | 'spent';
@@ -17,7 +18,7 @@ export interface VtxoManagementCardProps {
 }
 
 export function VtxoManagementCard({ onFund: _onFund, onSendSelected }: VtxoManagementCardProps = {}) {
-  const {liveVtxos, spentVtxos, lockedVtxos, vaults, receipts, identity, exitReadiness } = useWallet();
+  const {liveVtxos, spentVtxos, lockedVtxos, vaults, receipts, identity, exitReadiness, verifications } = useWallet();
   // L1 reconciliation: unbacked credits must be labelled, never hidden and
   // never counted as spendable (audit fix 2026-10-02).
   const { unbackedSats } = useBalance();
@@ -116,6 +117,14 @@ export function VtxoManagementCard({ onFund: _onFund, onSendSelected }: VtxoMana
     }
     return map;
   }, [allVtxos, vaults, receipts, identity?.xOnly]);
+
+  // Fix 2: the verification badge marks live received VTXOs only. Deposit
+  // notes, locked notes, spent notes and void notes carry no badge.
+  const verificationBadgeForRow = (v: VtxoRecordItem): VerificationBadge | undefined => {
+    if (v.spent || v.locked || exited) return undefined;
+    if (provenanceMap.get(v.id)?.type !== 'received') return undefined;
+    return verificationBadgeByVtxoId(verifications, v.id);
+  };
 
   return (
     <>
@@ -242,6 +251,7 @@ export function VtxoManagementCard({ onFund: _onFund, onSendSelected }: VtxoMana
                             selectable
                             selected={selectedIds.has(v.id)}
                             onToggleSelect={toggleSelect}
+                            verificationBadge={verificationBadgeForRow(v)}
                           />
                         ))}
                         {spendableVtxos.filter(matchesSearch).length === 0 && (

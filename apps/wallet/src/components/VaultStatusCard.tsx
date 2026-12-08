@@ -8,10 +8,11 @@ import { getActiveNetwork, bitcoinRpcUrl, networkLabel } from '../lib/network-st
 import { describeDaemonFailure } from '@ripcord/core/net';
 import { composeFlowErrorMessage, isDaemonSlowError } from '@ripcord/core/lifecycle';
 import { DEFAULT_VAULT_DEPOSIT_SATS } from '@ripcord/core/deposit';
+import type { ExtraScreen } from '../screens/AllScreens';
 
 type FlowState = 'ready' | 'depositing' | 'confirming-deposit' | 'minting' | 'registering' | 'complete' | 'error';
 
-export function VaultStatusCard() {
+export function VaultStatusCard({ onOpen }: { onOpen?: (screen: ExtraScreen) => void }) {
   const wallet = useWallet();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -330,6 +331,11 @@ export function VaultStatusCard() {
             <span className="vault-chip-amount">+ Start another deposit round</span>
           </button>
         </div>
+        {onOpen && (
+          <button type="button" className="rc-linkrow" onClick={() => onOpen('rounds')}>
+            All rounds: amounts and exit maturity <span aria-hidden="true">→</span>
+          </button>
+        )}
         <div className="rc-stepnav">
           <button type="button" className="rc-btn-secondary" onClick={() => setShowRounds(false)}>
             ← Back to vault status

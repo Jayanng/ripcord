@@ -3,6 +3,8 @@ import { useWallet, identityForVault } from '../context/WalletContext';
 import { useRefund, type RefundReadiness, type ClaimReadiness } from '../hooks/useRefund';
 import { composeFlowErrorMessage } from '@ripcord/core/lifecycle';
 import { describeDaemonFailure } from '@ripcord/core/net';
+import { DEFAULT_REFUND_FEE_SATS, DEFAULT_CLAIM_FEE_SATS } from '@ripcord/core/refund';
+import { ExitCostSummary } from './ExitCostSummary';
 import { HoldToConfirmButton } from './HoldToConfirmButton';
 import { truncate, formatSats, L1Txid } from './ui';
 
@@ -98,6 +100,35 @@ export function RefundPanel() {
   const canBroadcast = phase === 'assessed' && refundReadiness?.status === 'ready' && Boolean(refundReadiness?.dryRun);
   const canClaim = phase === 'broadcast' && claimStatus === 'live';
 
+  // Fix 6: what this exit costs and when the payout matures, shown BEFORE
+  // the user commits, not only after assessment. The fees are core's fixed
+  // defaults, the exact fees this path charges: the refund charges
+  // DEFAULT_REFUND_FEE_SATS, and the later claim sweep charges
+  // DEFAULT_CLAIM_FEE_SATS. Once assessed, the assessed fee wins over the
+  // default, so the box can never show a fee the dry run disagrees with.
+  // The refund itself has no timelock (it settles now on quorum co-sign);
+  // the timelock belongs to the payout, claimable after csvBlocks.
+  const fundingValue = vault?.funding?.valueSats;
+  const refundFee = refundReadiness?.feeSats ?? DEFAULT_REFUND_FEE_SATS;
+  const claimFee = DEFAULT_CLAIM_FEE_SATS;
+  const refundTooSmall = fundingValue !== undefined && fundingValue <= refundFee + claimFee;
+  const refundCostRows = fundingValue === undefined
+    ? []
+    : refundTooSmall
+      ? [
+        { label: 'Refund fee', value: `${formatSats(refundFee)} (fixed)` },
+        { label: 'Claim sweep fee', value: `${formatSats(claimFee)} (fixed, paid later)` },
+        { label: 'Total exit cost', value: formatSats(refundFee + claimFee) },
+      ]
+      : [
+        { label: 'Refund fee', value: refundReadiness?.feeSats !== undefined ? `${formatSats(refundFee)} (dry run)` : `${formatSats(refundFee)} (fixed)` },
+        { label: 'Claim sweep fee', value: `${formatSats(claimFee)} (fixed, paid later)` },
+        { label: 'Total exit cost', value: formatSats(refundFee + claimFee) },
+        { label: 'Into claim output', value: formatSats(fundingValue - refundFee) },
+        { label: 'Net to L1 after claim', value: formatSats(fundingValue - refundFee - claimFee) },
+        { label: 'Maturity', value: `Settles now · payout claimable after ${vault?.csvBlocks ?? '?'} blocks` },
+      ];
+
   const statusLine = phase === 'claimed'
     ? 'Refunded — the payout has been claimed.'
     : refundReadiness?.status === 'ready'
@@ -119,6 +150,16 @@ export function RefundPanel() {
         out, but 5 of the 7 validators must answer first. The payout lands in a
         timelocked claim output, then sweeps to your L1 address once it matures.
       </p>
+
+      {fundingValue !== undefined && !refundTxid && (
+        <ExitCostSummary
+          title="What this refund costs"
+          rows={refundCostRows}
+          note={refundTooSmall
+            ? 'This vault holds no more than the refund and claim fees combined, so there is nothing left to pay out.'
+            : 'Fixed fees the wallet charges for this exit. The refund settles now, once the quorum co-signs; the payout is claimable after the delay above, then swept to your L1 address.'}
+        />
+      )}
 
       {!refundReadiness && (
         <p className="exit-hint">Assess first to see the live amount, fee, payout address and claim status.</p>

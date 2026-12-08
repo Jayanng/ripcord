@@ -7,6 +7,8 @@ import { ConscienceSettings } from '../components/ConscienceSettings';
 import { SearchDrawer } from '../components/SearchDrawer';
 import { FaucetModal } from '../components/FaucetModal';
 import { ActivityScreen } from './ActivityScreen';
+import { RoundsScreen } from './RoundsScreen';
+import { RequestsScreen } from './RequestsScreen';
 import { ExitCertificateCard } from '../components/ExitCertificateCard';
 import { TruthRail } from '../components/TruthRail';
 import { loadConscienceSettings, saveConscienceSettings } from '../lib/conscience';
@@ -15,6 +17,8 @@ import type { AppTab } from '../components/TabBar';
 export type ExtraScreen =
   | 'vtxos'
   | 'vault'
+  | 'rounds'
+  | 'requests'
   | 'sentinel'
   | 'conscience'
   | 'search'
@@ -27,6 +31,8 @@ export type ExtraScreen =
 const TITLES: Record<ExtraScreen, { title: string; sub: string }> = {
   vtxos: { title: 'VTXO management', sub: 'Every note your vault backs: spendable, locked and spent.' },
   vault: { title: 'Vault status', sub: 'Your 5-of-7 TAURUS vault: identity, funding and L1 anchors.' },
+  rounds: { title: 'Vault rounds', sub: 'Every deposit round: funding, exit maturity and spent state.' },
+  requests: { title: 'Payment requests', sub: 'On-chain requests with an amount: create, share by QR, pay, cancel.' },
   sentinel: { title: 'Sentinel health', sub: 'Watch-only vault health: score, findings and alerts.' },
   conscience: { title: 'Spend conscience', sub: 'Your own rules for sends. A flagged send is logged, never blocked silently.' },
   search: { title: 'Search', sub: 'Find a transaction, block, VTXO or address on the Tachi chain.' },
@@ -95,6 +101,7 @@ export function SettingsScreen({ onOpen }: { onOpen: (screen: ExtraScreen) => vo
       head: 'Your vault',
       rows: [
         { id: 'vault', title: 'Vault status', desc: '5-of-7 quorum, funding and L1 anchors.' },
+        { id: 'rounds', title: 'Vault rounds', desc: 'Every deposit round: funding, exit maturity, spent state.' },
         { id: 'sentinel', title: 'Sentinel health', desc: 'Vault health score and findings.' },
         { id: 'status', title: 'Live status', desc: 'Daemon, indexer and watchtower, checked live.' },
       ],
@@ -108,6 +115,7 @@ export function SettingsScreen({ onOpen }: { onOpen: (screen: ExtraScreen) => vo
     {
       head: 'Tools',
       rows: [
+        { id: 'requests', title: 'Payment requests', desc: 'On-chain requests with amount, contacts and QR.' },
         { id: 'faucet', title: 'Faucet', desc: 'Request test funds.' },
       ],
     },
@@ -220,7 +228,9 @@ export function ExtraScreenView({
           }}
         />
       )}
-      {screen === 'vault' && <VaultStatusCard />}
+      {screen === 'vault' && <VaultStatusCard onOpen={onOpen} />}
+      {screen === 'rounds' && <RoundsScreen />}
+      {screen === 'requests' && <RequestsScreen />}
       {screen === 'sentinel' && <SentinelPanel />}
       {screen === 'conscience' && <ConscienceScreen />}
       {screen === 'search' && (
