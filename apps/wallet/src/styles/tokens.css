@@ -3546,6 +3546,12 @@ label { font-size: 14px; font-weight: 600; color: #121314; }
 .unlock-textarea:focus { border-color: #FA4B00; box-shadow: 0 0 0 3px rgba(250, 75, 0, 0.12); }
 .unlock-textarea:disabled { background: #F5F5F5; color: #5D6066; }
 .unlock-hint { margin: 0; font-size: 13px; line-height: 1.45; color: #5D6066; }
+/* PIN unlock (fix 4, 2026-12-08): a 6-digit masked field, same sizing as the unlock textarea. */
+.pin-field { display: grid; gap: 6px; }
+.pin-field label { font-size: 13.5px; font-weight: 600; color: #121314; }
+.pin-field input { width: 100%; border: 1px solid #E4E6E8; border-radius: 16px; padding: 12px 14px; background: #FFFFFF; font-family: var(--font-mono); font-size: 20px; letter-spacing: 0.35em; color: #121314; outline: none; }
+.pin-field input:focus { border-color: #FA4B00; box-shadow: 0 0 0 3px rgba(250, 75, 0, 0.12); }
+.pin-field input:disabled { background: #F5F5F5; color: #5D6066; }
 .unlock-screen .test-pull { width: 100%; }
 .unlock-screen .inline-error { margin: 0; }
 .unlock-links { display: grid; border-top: 1px solid #E4E6E8; }

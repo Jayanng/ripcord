@@ -3,7 +3,8 @@
  *
  * Pure timer logic: arm it, reset it on interaction, dispose it on unmount.
  * The wallet layer decides what "lock" means (clearing keys from memory so
- * "keys never stored" stays perfectly true).
+ * "keys never stored by default" stays true; a user-set PIN keeps the phrase
+ * encrypted on the device instead).
  */
 
 export interface IdleTimer {

@@ -56,7 +56,7 @@ The package exports the root API and focused subpaths for `types`, `bytes`, `net
   reserves, recoverVaults binding fix, activity feed dedupe helpers, and the
   explorer base rewired to `regtest.tachibtcscan.com`. Post-tag fixes included:
   L1/Tachi link separation (Tachi-native ids link to the explorer, L1 ids are
-  click-to-copy), auto-lock removed (keys never stored, dropped at session end),
+  click-to-copy), auto-lock removed (keys never stored by default, dropped at session end; a user-set PIN stores the phrase encrypted on the device),
   honest proof handling (background retry when epoch closes, no false "Self-proof"
   labels), send race guards (request-ID checks on all completion paths),
   vault links route to `/vtxo/` with correct ID format, and certificate export

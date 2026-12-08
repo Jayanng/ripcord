@@ -56,7 +56,7 @@ Five features exist here that a judge can verify in minutes:
 2. **Proof receipts.** Transfers carry HAT and RIP chain evidence that auto-populates in the receipt sheet. Where the daemon cannot attest something, the UI says so instead of decorating the gap.
 3. **Sentinel Health Score.** A single watch-only score over vault state, exit maturity, balance cross-checks against the live chain, quorum health, and watchtower receipts. It reads the network and signs nothing.
 4. **Self-healing app.** Local database jams, stale service workers, and unreadable storage are detected and recovered from, with honest screens that say what happened and how to restore (Recover wallet with the phrase). Exits are visible everywhere: a completion dialog, an Activity trail, and balances that report zero on purpose after the sweep.
-5. **Keys never stored.** No plaintext, no encrypted vault, no localStorage. The mnemonic is typed in when needed and dropped from memory when the session ends. Browser-wipe recovery rebuilds everything from live chain data.
+5. **Keys never stored by default.** No plaintext, no encrypted vault, no localStorage. The mnemonic is typed in when needed and dropped from memory when the session ends. If the user sets a PIN, the phrase is stored encrypted on the device behind it instead. Browser-wipe recovery rebuilds everything from live chain data.
 
 ## Why RIPCORD exists
 
@@ -189,9 +189,10 @@ The project follows these boundaries:
 
 Most wallet apps keep key material on the device: a seed file, a keystorage
 blob, or an encrypted vault unlocked by a PIN or biometrics. RIPCORD keeps
-none of it. There is no plaintext or encrypted key material at rest at any
+none of it by default. There is no plaintext or encrypted key material at rest at any
 time, and unlocking is phrase-based: the 12 words are the wallet, typed in
-when needed and dropped from memory when the session ends (keys are never stored). If
+when needed and dropped from memory when the session ends (keys are never stored
+unless the user sets a PIN, which stores the phrase encrypted on the device). If
 the browser wipes every byte the app stored, nothing is lost: "Recover
 wallet" with the phrase rebuilds the vault records from live chain data.
 That recovery was exercised live by wiping the browser and restoring from
@@ -290,7 +291,7 @@ Conventional layer-2 Bitcoin solutions (primarily Lightning) introduced signific
 
 | Dimension | TAURUS Vaults (Tachi) | Lightning Network | Custodial Services / Rollups |
 |---|---|---|---|
-| **Key Ownership** | User holds BIP-39 seed (never stored) | User holds node private keys | Operator holds private keys |
+| **Key Ownership** | User holds BIP-39 seed (never stored unless a PIN is set) | User holds node private keys | Operator holds private keys |
 | **Channel Management** | **None.** Single vault backs arbitrary VTXOs | Continuous manual channel capacity rebalancing | None (centralized ledger) |
 | **Inbound Liquidity** | **Zero friction.** Receive any amount immediately | Requires pre-allocated inbound channel liquidity | Unlimited (centralized) |
 | **Receiver Online Requirement** | Non-interactive; receive without active session | Lightning node must remain continuously online | Dependent on custodian uptime |

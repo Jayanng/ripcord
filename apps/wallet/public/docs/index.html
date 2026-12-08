@@ -243,7 +243,7 @@
               <tbody>
                 <tr>
                   <td><strong>Key Ownership</strong></td>
-                  <td>User holds BIP-39 seed (never stored)</td>
+                  <td>User holds BIP-39 seed (never stored unless a PIN is set)</td>
                   <td>User holds private node keys</td>
                   <td>Operator holds private keys</td>
                 </tr>
@@ -494,11 +494,11 @@ const NUMS_INTERNAL_KEY = '50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfe
             </div>
           </div>
           <h4 style="margin: 22px 0 8px; font-size: 15px; font-weight: 800; color: var(--text-hi);">What this means when you close and reopen the wallet</h4>
-          <p style="margin: 0 0 10px;">Because keys are never persisted, closing the tab or restarting the browser clears them. On reopen, the wallet shows a lock screen: your vault records are still on this device, and entering your 12-word phrase restores your balances, VTXOs, and proofs. There is no key file an attacker could steal from this device: only your phrase can unlock the wallet.</p>
+          <p style="margin: 0 0 10px;">By default keys are never persisted, so closing the tab or restarting the browser clears them. On reopen, the wallet shows a lock screen: your vault records are still on this device, and entering your 12-word phrase restores your balances, VTXOs, and proofs. If you set a PIN, the phrase is stored encrypted on this device behind the PIN, and the lock screen asks for the PIN instead. There is no plaintext key file an attacker could steal from this device: only your phrase (or your PIN) can unlock the wallet.</p>
           <ul style="display: grid; gap: 8px; padding-left: 20px; margin-top: 10px;">
-            <li><strong>On reopen:</strong> lock screen asks for the recovery phrase; unlocking restores the full wallet.</li>
+            <li><strong>On reopen:</strong> lock screen asks for the recovery phrase, or the PIN if one is set; unlocking restores the full wallet.</li>
             <li><strong>Phrase lost?</strong> "Start over on this device" resets the vault records so you can create or recover a wallet. Funds in a wallet whose phrase is truly lost cannot be recovered by anyone.</li>
-            <li><strong>Storage only holds public data:</strong> vault metadata, receipts, and proofs. Nothing secret is ever in it.</li>
+            <li><strong>Storage only holds public data:</strong> vault metadata, receipts, and proofs. Nothing secret is ever in it, unless you set a PIN, which stores the phrase encrypted on this device.</li>
           </ul>
         </article>
 
