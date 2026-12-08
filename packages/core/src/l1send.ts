@@ -47,6 +47,46 @@ export const L1_SEND_MIN_SATS = 1000n;
 export const L1_SEND_FEE_TARGET_BLOCKS = 6;
 /** Fallback fee rate when the node cannot answer: the repo's verified rate, the same value the deposit uses. */
 export const L1_SEND_FALLBACK_FEE_RATE_SAT_VB = 2;
+/**
+ * Ceiling for a trusted node fee estimate. This wallet only runs on
+ * signet and regtest, where real fees are ~1-2 sat/vB; anything above
+ * 100 sat/vB is a broken estimator, not a real market (the signet node
+ * returned 1999 sat/vB live on 2026-12-08). Limit: if a mainnet build
+ * ever comes, this ceiling must be revisited.
+ */
+export const L1_SEND_MAX_FEE_RATE_SAT_VB = 100;
+
+/**
+ * Sanity-check a node fee rate before it can ever reach Wallet.send.
+ * Returns the rate unchanged with its source when 1 <= rate <= 100;
+ * anything else (absurd high, below 1, non-finite) returns the fallback
+ * 2 sat/vB labelled 'fallback'. Fallback, not clamp: when the node's
+ * estimate is untrustworthy, do not trust it at all; clamping to 100
+ * would still charge up to ~14,100 sats on signet.
+ */
+export function sanitizeL1FeeRate(
+  satPerVb: number,
+  source: L1FeeSource = 'node',
+  fallbackSatVb: number = L1_SEND_FALLBACK_FEE_RATE_SAT_VB,
+): { satPerVb: number; source: L1FeeSource } {
+  if (Number.isFinite(satPerVb) && satPerVb >= 1 && satPerVb <= L1_SEND_MAX_FEE_RATE_SAT_VB) {
+    return { satPerVb, source };
+  }
+  return { satPerVb: fallbackSatVb, source: 'fallback' };
+}
+
+/**
+ * Pure fee-vs-amount guard for the review gate: 'refuse' when the fee is
+ * at least the amount (never pay as much in fees as the recipient gets),
+ * 'warn' when it is at least half the amount, 'ok' otherwise. The floor
+ * case is respected: a 1,000-sat send at the 2 sat/vB fallback pays
+ * ~282 sats (28%), which is 'ok', not a warning.
+ */
+export function checkL1FeeAgainstAmount(feeSats: bigint, amountSats: bigint): 'ok' | 'warn' | 'refuse' {
+  if (feeSats >= amountSats) return 'refuse';
+  if (feeSats * 2n >= amountSats) return 'warn';
+  return 'ok';
+}
 
 export const L1_P2WPKH_ONLY_MESSAGE =
   'L1 send supports native SegWit (bc1q) addresses only for now';
@@ -196,8 +236,10 @@ function validateL1SendRequest(params: {
  * implementation rethrows transport errors (RpcTransportError) instead of
  * falling back, and returns the fallback only for other failures or a
  * missing feerate, so this wrapper catches everything and returns the
- * fallback rate labelled as such. A rate below 1 sat/vB would make
- * Wallet.send throw FeeRateError, so it is clamped to the fallback too.
+ * fallback rate labelled as such. The node's estimate itself is then
+ * sanitized: the signet node returned 1999 sat/vB live on 2026-12-08,
+ * so any rate outside 1..100 sat/vB falls back to 2 sat/vB instead of
+ * being trusted (see sanitizeL1FeeRate).
  */
 export async function estimateL1FeeRate(
   rpc: L1RpcLike,
@@ -210,10 +252,7 @@ export async function estimateL1FeeRate(
       targetBlocks,
       fallbackSatVb,
     );
-    if (!Number.isFinite(estimate.satPerVb) || estimate.satPerVb < 1) {
-      return { satPerVb: fallbackSatVb, source: 'fallback' };
-    }
-    return { satPerVb: estimate.satPerVb, source: estimate.source };
+    return sanitizeL1FeeRate(estimate.satPerVb, estimate.source, fallbackSatVb);
   } catch {
     return { satPerVb: fallbackSatVb, source: 'fallback' };
   }
@@ -568,17 +607,15 @@ export async function sendL1FromMnemonic(
   const snapshot = new Map<string, Utxo>(
     wallet.utxos.map(u => [`${u.txid}:${u.vout}`, u] as const),
   );
+  // A caller-provided rate is sanitized as defence in depth, so no code
+  // path can ever hand Wallet.send an absurd rate: in practice the
+  // reviewed rate came from assess (already capped), so this is a no-op
+  // guard. sanitizeL1FeeRate guarantees a finite rate >= 1 sat/vB, so
+  // Wallet.send can never throw FeeRateError from the rate itself.
   const fee =
     params.feeRateSatVb !== undefined
-      ? { satPerVb: params.feeRateSatVb, source: params.feeSource ?? ('node' as L1FeeSource) }
+      ? sanitizeL1FeeRate(params.feeRateSatVb, params.feeSource ?? 'node')
       : await estimateL1FeeRate(rpc);
-  if (!Number.isFinite(fee.satPerVb) || fee.satPerVb < 1) {
-    throw new RipcordError(
-      RipcordCode.FEE_TOO_LOW,
-      'Fee rate too low for an L1 send',
-      { hint: 'The fee rate must be at least 1 sat/vB. Try again: the rate is re-read from the node.' },
-    );
-  }
   // Stale-assessment guard (audit fix): the review locked a fee and an
   // input set. Re-run the SDK's selection over the freshly synced set
   // and refuse to broadcast unless they still match. A set that shrank

@@ -22,6 +22,7 @@ import { copyAddressAndAutoClear } from '../lib/clipboard';
 import { isUserAddress } from '@ripcord/core/types';
 import {
   assessL1Send,
+  checkL1FeeAgainstAmount,
   probeL1Balance,
   sendL1FromMnemonic,
   isP2wpkhAddress,
@@ -229,6 +230,12 @@ export function L1SendForm() {
     assessedFor.to === recipient.trim() &&
     assessedFor.amount === amount.trim();
 
+  // Fee-vs-amount guard for the review gate and the fee summary.
+  const feeCheck =
+    assessmentCurrent && assessment && amountSats !== null
+      ? checkL1FeeAgainstAmount(assessment.feeSats, amountSats)
+      : null;
+
   const handleReviewClick = (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -244,6 +251,11 @@ export function L1SendForm() {
     }
     if (assessment.totalSats > assessment.availableSats) {
       return fail('amount', `Insufficient funds: amount plus fee (${formatSats(assessment.totalSats)}) exceeds available L1 balance (${formatSats(assessment.availableSats)})`);
+    }
+    // Hard guard: never review a send whose fee is as much as the amount.
+    // A broken node estimate once quoted 281,859 sats of fee on a 100,000-sat send.
+    if (checkL1FeeAgainstAmount(assessment.feeSats, amountSats) === 'refuse') {
+      return fail('form', `Fee too high to send: the network fee (${formatSats(assessment.feeSats)}) is as much as the amount (${formatSats(amountSats)}). Nothing was sent.`);
     }
     reviewedRef.current = assessment;
     setShowReview(true);
@@ -656,6 +668,12 @@ export function L1SendForm() {
             <strong>{formatSats(assessment.totalSats)}</strong>
             <span>Stays on L1</span>
             <strong>{formatSats(assessment.availableSats - assessment.totalSats)}</strong>
+            {feeCheck === 'warn' && (
+              <span style={{ gridColumn: '1 / -1', color: '#991B1B', fontSize: '12px', textAlign: 'left' }} role="alert">
+                <strong>Warning:</strong> the network fee ({formatSats(assessment.feeSats)}) is more than half the
+                amount. Check the fee before you review.
+              </span>
+            )}
             <span style={{ gridColumn: '1 / -1', color: 'var(--text-lo)', fontSize: '11.5px', textAlign: 'right' }}>
               Fee estimated; the success screen shows the exact fee.
             </span>

@@ -10,11 +10,14 @@ import type { Utxo } from '@tachibtc/taurus-wallet-aggregator';
 import * as btc from 'bitcoinjs-lib';
 import {
   assessL1Send,
+  checkL1FeeAgainstAmount,
   deriveL1SendFee,
+  estimateL1FeeRate,
   isP2wpkhAddress,
   mapL1SendError,
   maxL1SendAmount,
   probeL1Balance,
+  sanitizeL1FeeRate,
   sendL1FromMnemonic,
   L1_P2WPKH_ONLY_MESSAGE,
   type L1RpcLike,
@@ -67,6 +70,7 @@ class FakeL1Wallet implements L1WalletLike {
   utxos: Utxo[];
   synced = false;
   sendCount = 0;
+  lastFeeRate: number | null = null;
   lastDecoded: {
     txid: string;
     vin: Array<{ txid: string; vout: number }>;
@@ -98,6 +102,7 @@ class FakeL1Wallet implements L1WalletLike {
   }
 
   async send(opts: { to: string; amount: bigint; feeRate: number }): Promise<{ txid: string }> {
+    this.lastFeeRate = opts.feeRate;
     const selection = agg.selectCoins({
       utxos: this.utxos,
       amountSats: opts.amount,
@@ -173,6 +178,47 @@ describe('probeL1Balance', () => {
     expect(probe.feeSource).toBe('node');
     expect(probe.maxSats).toBe(maxL1SendAmount(utxos, 2));
     expect(probe.maxSats).not.toBeNull();
+  });
+});
+
+describe('sanitizeL1FeeRate / estimateL1FeeRate', () => {
+  it('falls back to 2 sat/vB, labelled fallback, for the live-proven node value (feerate 0.01999091 = 1999 sat/vB)', async () => {
+    const { rpc } = harness([makeUtxo(0x01, 0, 50_000n, OTHER_P2WPKH)]);
+    rpc.feeRateBtcPerKvB = 0.01999091;
+    const fee = await estimateL1FeeRate(rpc);
+    expect(fee).toEqual({ satPerVb: 2, source: 'fallback' });
+  });
+
+  it('passes sane node estimates through as node, and falls back above the 100 sat/vB ceiling', async () => {
+    const { rpc } = harness([makeUtxo(0x01, 0, 50_000n, OTHER_P2WPKH)]);
+    rpc.feeRateBtcPerKvB = 0.0005; // 50 sat/vB
+    expect(await estimateL1FeeRate(rpc)).toEqual({ satPerVb: 50, source: 'node' });
+    rpc.feeRateBtcPerKvB = 0.001; // 100 sat/vB, the ceiling itself
+    expect(await estimateL1FeeRate(rpc)).toEqual({ satPerVb: 100, source: 'node' });
+    rpc.feeRateBtcPerKvB = 0.00101; // 101 sat/vB, just over the ceiling
+    expect(await estimateL1FeeRate(rpc)).toEqual({ satPerVb: 2, source: 'fallback' });
+  });
+
+  it('falls back for rates below 1 and for non-finite rates', () => {
+    expect(sanitizeL1FeeRate(0.5)).toEqual({ satPerVb: 2, source: 'fallback' });
+    expect(sanitizeL1FeeRate(0)).toEqual({ satPerVb: 2, source: 'fallback' });
+    expect(sanitizeL1FeeRate(Number.NaN)).toEqual({ satPerVb: 2, source: 'fallback' });
+    expect(sanitizeL1FeeRate(Number.POSITIVE_INFINITY)).toEqual({ satPerVb: 2, source: 'fallback' });
+    expect(sanitizeL1FeeRate(1)).toEqual({ satPerVb: 1, source: 'node' });
+    expect(sanitizeL1FeeRate(100)).toEqual({ satPerVb: 100, source: 'node' });
+    expect(sanitizeL1FeeRate(101)).toEqual({ satPerVb: 2, source: 'fallback' });
+  });
+});
+
+describe('checkL1FeeAgainstAmount', () => {
+  it('ok below half, warn at half and above, refuse at the amount and above', () => {
+    expect(checkL1FeeAgainstAmount(282n, 1_000n)).toBe('ok');
+    expect(checkL1FeeAgainstAmount(499n, 1_000n)).toBe('ok');
+    expect(checkL1FeeAgainstAmount(500n, 1_000n)).toBe('warn');
+    expect(checkL1FeeAgainstAmount(600n, 1_000n)).toBe('warn');
+    expect(checkL1FeeAgainstAmount(999n, 1_000n)).toBe('warn');
+    expect(checkL1FeeAgainstAmount(1_000n, 1_000n)).toBe('refuse');
+    expect(checkL1FeeAgainstAmount(281_859n, 100_000n)).toBe('refuse');
   });
 });
 
@@ -391,6 +437,18 @@ describe('sendL1FromMnemonic', () => {
     const sumOut = decoded.vout.reduce((s, o) => s + BigInt(Math.round(o.value * 100_000_000)), 0n);
     expect(sent.feeSats).toBe(sumIn - sumOut);
     expect(sent.txid).toBe(decoded.txid);
+  });
+
+  it('sanitizes a caller-provided absurd fee rate: 1999 sat/vB reaches the wallet as 2', async () => {
+    const utxos = [makeUtxo(0x01, 0, 30_000n, OTHER_P2WPKH), makeUtxo(0x02, 0, 20_000n, OTHER_P2WPKH)];
+    const { wallet, deps } = harness(utxos);
+    const sent = await sendL1FromMnemonic({ ...BASE, to: DEST, amountSats: 25_000n, feeRateSatVb: 1999 }, deps);
+    expect(wallet.lastFeeRate).toBe(2);
+    expect(sent.feeRateSatVb).toBe(2);
+    expect(sent.feeSource).toBe('fallback');
+    expect(sent.feeExact).toBe(true);
+    // The fee actually charged is the 2 sat/vB fee, not the 1999 sat/vB one.
+    expect(sent.feeSats).toBeLessThan(1_000n);
   });
 
   it('sends change to the wallet\u2019s own change address, never a vault user-key address', async () => {
