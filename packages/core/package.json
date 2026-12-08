@@ -140,6 +140,10 @@
       "types": "./dist/deposit.d.ts",
       "import": "./dist/deposit.js"
     },
+    "./l1send": {
+      "types": "./dist/l1send.d.ts",
+      "import": "./dist/l1send.js"
+    },
     "./lifecycle": {
       "types": "./dist/lifecycle.d.ts",
       "import": "./dist/lifecycle.js"
