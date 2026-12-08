@@ -1,10 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBalance } from '../hooks/useBalance';
 import { useWallet } from '../context/WalletContext';
 import { formatSats, Icon } from './ui';
 import { HIDDEN_AMOUNT, useBalanceHidden } from '../lib/balancePrivacy';
 import { Skeleton } from './Skeleton';
 import { satsToBtcString } from '@ripcord/core/units';
+import {
+  formatLastChecked,
+  loadCachedHomeBalance,
+  saveCachedHomeBalance,
+  type CachedHomeBalance,
+} from '../lib/home-balance-cache';
 
 export interface BalanceHeroProps {
   onSend?: () => void;
@@ -23,9 +29,38 @@ export interface BalanceHeroProps {
  */
 export function BalanceHero({ onSend, onReceive, onFund, onSentinel }: BalanceHeroProps = {}) {
   const balance = useBalance();
-  const { bootState, refresh, lastRefreshedAt, vtxoSnapshotLoaded, balanceCrossCheck, l1BalanceSats } = useWallet();
+  const { bootState, refresh, lastRefreshedAt, vtxoSnapshotLoaded, balanceCrossCheck, l1BalanceSats, identity, network } = useWallet();
   const [refreshing, setRefreshing] = useState(false);
   const [waitExpired, setWaitExpired] = useState(false);
+  // Last known home balances, shown immediately on unlock while the
+  // fresh sync runs. Display-only: never feeds any decision.
+  const [cachedHome, setCachedHome] = useState<CachedHomeBalance | null>(null);
+  const [cachedHomeAddress, setCachedHomeAddress] = useState<string | null>(null);
+  const lastSavedHomeRef = useRef<string | null>(null);
+  // Load this wallet's cached snapshot on identity change; a previous
+  // wallet's figures must never render on the new wallet's home.
+  useEffect(() => {
+    setCachedHome(identity?.l1Address ? loadCachedHomeBalance(identity.l1Address, network) : null);
+    setCachedHomeAddress(identity?.l1Address ?? null);
+  }, [identity?.l1Address, network]);
+  // Save the live snapshot whenever it is fully known (VTXO snapshot
+  // loaded and the L1 scan returned). Partial figures are never saved,
+  // and identical snapshots are not written twice.
+  useEffect(() => {
+    if (!identity?.l1Address) return;
+    if (!vtxoSnapshotLoaded || l1BalanceSats === null) return;
+    const snapshot = {
+      onChainSats: balance.onChainSats,
+      receivedSats: balance.receivedSats,
+      offChainSats: balance.offChainSats,
+      l1Sats: balance.exited ? 0n : l1BalanceSats,
+      exited: balance.exited,
+    };
+    const key = `${snapshot.onChainSats}/${snapshot.receivedSats}/${snapshot.offChainSats}/${snapshot.l1Sats}/${snapshot.exited}`;
+    if (lastSavedHomeRef.current === key) return;
+    lastSavedHomeRef.current = key;
+    saveCachedHomeBalance(identity.l1Address, network, snapshot);
+  }, [identity?.l1Address, network, vtxoSnapshotLoaded, l1BalanceSats, balance]);
   // Eye toggle: hides every money amount on the home screen behind
   // •••••• until tapped again. The choice persists in localStorage.
   const [balanceHidden, setBalanceHidden] = useBalanceHidden();
@@ -34,7 +69,10 @@ export function BalanceHero({ onSend, onReceive, onFund, onSentinel }: BalanceHe
     const timer = window.setTimeout(() => setWaitExpired(true), 8000);
     return () => window.clearTimeout(timer);
   }, [vtxoSnapshotLoaded, balanceCrossCheck]);
-  const firstLoad = !vtxoSnapshotLoaded && !waitExpired;
+  // Only a cached snapshot belonging to the wallet on screen may render:
+  // state from a previous wallet can survive one render after a switch.
+  const cachedShown = cachedHome && cachedHomeAddress === identity?.l1Address ? cachedHome : null;
+  const firstLoad = !vtxoSnapshotLoaded && !waitExpired && !cachedShown;
   const snapshotStale = !vtxoSnapshotLoaded && waitExpired;
   const updatedAt = lastRefreshedAt ? new Date(lastRefreshedAt).toLocaleTimeString() : null;
   const runRefresh = () => {
@@ -42,6 +80,12 @@ export function BalanceHero({ onSend, onReceive, onFund, onSentinel }: BalanceHe
     void Promise.resolve(refresh()).finally(() => setRefreshing(false));
   };
 
+  // Which figures the hero shows. The live figures are known only when
+  // both legs have landed (VTXO snapshot and the L1 scan). Until then the
+  // cached snapshot, as a whole, is what shows; the legs are never mixed
+  // across times. With no cache either, the live (possibly still zero)
+  // figures show, exactly as today.
+  //
   // Balance bug 2026-11-30: confirmed funds at the L1 settlement address
   // were scanned (l1BalanceSats) but never counted here unless the vault had
   // exited, so a funded wallet showed 0.00000000 BTC and "Nothing here yet"
@@ -58,10 +102,35 @@ export function BalanceHero({ onSend, onReceive, onFund, onSentinel }: BalanceHe
   // sender's vault, not ours) plus unmoved L1. The funding is shown
   // below as backing, not as a second balance, and the spendable notes
   // are a view of that backing, not an addition to it.
-  const l1Sats = balance.exited ? 0n : (l1BalanceSats ?? 0n);
-  const totalSats = balance.exited && l1BalanceSats !== null
-    ? l1BalanceSats
-    : balance.onChainSats + balance.receivedSats + l1Sats;
+  const liveKnown = vtxoSnapshotLoaded && l1BalanceSats !== null;
+  const l1Live = l1BalanceSats ?? 0n;
+  const display = liveKnown
+    ? {
+        total: balance.exited ? l1Live : balance.onChainSats + balance.receivedSats + l1Live,
+        spendable: balance.offChainSats,
+        backing: balance.onChainSats,
+        onL1: balance.exited ? 0n : l1Live,
+        exited: balance.exited,
+      }
+    : cachedShown
+      ? {
+          total: cachedShown.exited
+            ? cachedShown.l1Sats
+            : cachedShown.onChainSats + cachedShown.receivedSats + cachedShown.l1Sats,
+          spendable: cachedShown.offChainSats,
+          backing: cachedShown.onChainSats,
+          onL1: cachedShown.exited ? 0n : cachedShown.l1Sats,
+          exited: cachedShown.exited,
+        }
+      : {
+          total: balance.onChainSats + balance.receivedSats + (balance.exited ? 0n : l1Live),
+          spendable: balance.offChainSats,
+          backing: balance.onChainSats,
+          onL1: balance.exited ? 0n : l1Live,
+          exited: balance.exited,
+        };
+  const showingCached = !liveKnown && cachedShown !== null;
+  const totalSats = display.total;
   // The L1 scan is slow (a full scantxoutset) and lands after the VTXO
   // snapshot: until it returns, a zero total is "not checked yet", never
   // proof of no funds. Only a completed scan returning 0 earns the
@@ -105,7 +174,7 @@ export function BalanceHero({ onSend, onReceive, onFund, onSentinel }: BalanceHe
       ) : (
         <div className="rc-hero-amount">{balanceHidden ? HIDDEN_AMOUNT : satsToBtcString(totalSats)} <span className="rc-unit">BTC</span></div>
       )}
-      {balance.exited ? (
+      {display.exited ? (
         <div className="rc-hero-fiat">
           <span>Your exit settled. Funds are at your L1 address.</span>
         </div>
@@ -113,19 +182,19 @@ export function BalanceHero({ onSend, onReceive, onFund, onSentinel }: BalanceHe
         <dl className="rc-hero-breakdown">
           <div className="rc-hero-row">
             <dt>Spendable</dt>
-            <dd>{balanceHidden ? HIDDEN_AMOUNT : formatSats(balance.offChainSats)}</dd>
+            <dd>{balanceHidden ? HIDDEN_AMOUNT : formatSats(display.spendable)}</dd>
           </div>
           <div className="rc-hero-row">
             <dt>Backing in vault</dt>
-            <dd>{balanceHidden ? HIDDEN_AMOUNT : formatSats(balance.onChainSats)}</dd>
+            <dd>{balanceHidden ? HIDDEN_AMOUNT : formatSats(display.backing)}</dd>
           </div>
           <div className="rc-hero-row">
             <dt>On L1</dt>
-            <dd>{balanceHidden ? HIDDEN_AMOUNT : formatSats(l1Sats)}</dd>
+            <dd>{balanceHidden ? HIDDEN_AMOUNT : formatSats(display.onL1)}</dd>
           </div>
         </dl>
       )}
-      {!balance.exited && balance.onChainSats > 0n && balance.offChainSats > 0n && (
+      {!display.exited && display.backing > 0n && display.spendable > 0n && (
         <p className="rc-hero-sub" role="note">
           Spendable notes are backed by the vault funding, so they are counted once, as part of the vault total.
         </p>
@@ -172,7 +241,7 @@ export function BalanceHero({ onSend, onReceive, onFund, onSentinel }: BalanceHe
       </div>
 
       <button type="button" className="rc-hero-sub" style={{ border: 0, background: 'transparent', cursor: 'pointer', font: 'inherit' }} onClick={runRefresh} disabled={refreshing || bootState === 'checking'}>
-        {updatedAt ? `Updated ${updatedAt}` : 'Not checked yet'} · {refreshing ? 'Refreshing…' : 'Tap to refresh'}
+        {showingCached && cachedShown ? `Last checked ${formatLastChecked(cachedShown.checkedAt)}` : updatedAt ? `Updated ${updatedAt}` : 'Not checked yet'} · {refreshing ? 'Refreshing…' : 'Tap to refresh'}
       </button>
     </section>
   );

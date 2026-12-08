@@ -285,6 +285,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [storeReadFailed, setStoreReadFailed] = useState(false);
   // Real Bitcoin balance at the user's L1 settlement address (verified live).
   const [l1BalanceSats, setL1BalanceSats] = useState<bigint | null>(null);
+  const lastL1ScanAddress = useRef<string | undefined>(undefined);
+  // Address the last L1 scan was run for: the scan effect re-runs on
+  // funding and refresh ticks too, but only an ADDRESS change may clear
+  // the figure, or home would blank on every funding. Clearing on a
+  // switch stops the old wallet's balance lingering on the new wallet's
+  // screens until the new scan lands (the same cross-wallet leak the
+  // L1 send form guards against with its keyed displays).
   // Manual trigger for the L1 scan below: bumping it re-runs the scan at once
   // instead of waiting for the 60s interval (Tap to refresh, tab focus).
   // Balance bug 2026-11-30: confirmed L1 funds sat invisible because the hero
@@ -491,6 +498,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (!address) {
       setL1BalanceSats(null);
       return;
+    }
+    // A new wallet starts with no figure: the old wallet's balance must
+    // not linger on the new wallet's screens until its scan lands.
+    if (lastL1ScanAddress.current !== address) {
+      lastL1ScanAddress.current = address;
+      setL1BalanceSats(null);
     }
     let cancelled = false;
     const scan = async () => {
