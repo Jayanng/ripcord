@@ -114,7 +114,7 @@ export function mapL1SendError(err: unknown): unknown {
       const name = node.name;
       const fields = node as Error & { available?: unknown; required?: unknown };
       const numeric = (v: unknown): bigint | null =>
-        typeof v === 'bigint' ? v : typeof v === 'number' && Number.isFinite(v) ? BigInt(v) : null;
+        typeof v === 'bigint' ? v : typeof v === 'number' && Number.isFinite(v) && Number.isInteger(v) ? BigInt(v) : null;
       if (node instanceof agg.InsufficientFundsError || name === 'InsufficientFundsError') {
         const available = numeric(fields.available);
         const required = numeric(fields.required);
@@ -384,6 +384,10 @@ export function maxL1SendAmount(utxos: readonly Utxo[], feeRateSatVb: number): b
     );
     candidates.push(total - BigInt(Math.ceil(vsize * feeRateSatVb)));
   }
+  // Both shapes are valid candidates and the no-change shape is the
+  // larger amount: evaluate both and return the largest that selects,
+  // instead of returning the first (smaller) one that happens to pass.
+  const valid: bigint[] = [];
   for (const candidate of candidates) {
     if (candidate < L1_SEND_MIN_SATS) continue;
     try {
@@ -394,13 +398,13 @@ export function maxL1SendAmount(utxos: readonly Utxo[], feeRateSatVb: number): b
         inputAddressType: 'p2wpkh',
         outputAddressType: 'p2wpkh',
       });
-      return candidate;
+      valid.push(candidate);
     } catch {
       // Selection failed for this candidate (not enough to cover it plus
-      // its fee): try the cheaper no-change shape, then give up.
+      // its fee): try the other output shape, then give up.
     }
   }
-  return null;
+  return valid.length > 0 ? valid.reduce((a, b) => (a > b ? a : b)) : null;
 }
 
 interface DecodedL1Tx {
@@ -430,27 +434,43 @@ export function deriveL1SendFee(
   amountSats: bigint,
   to: string,
   network: TachiNetwork = DEFAULT_NETWORK,
+  expectedTxid: string,
 ): { feeSats: bigint; changeSats: bigint; inputs: readonly Utxo[] } | null {
-  if (typeof decoded.txid === 'string' && decoded.txid.length > 0) {
-    // txid is checked by the caller against the broadcast txid when it
-    // passes it in; here a present txid only needs to be well-formed.
-    if (!/^[0-9a-fA-F]{64}$/.test(decoded.txid)) return null;
+  // The decoded tx must identify itself as the broadcast tx: a missing
+  // or mismatched txid is unverifiable, never an exact fee.
+  if (
+    typeof decoded.txid !== 'string' ||
+    !/^[0-9a-fA-F]{64}$/.test(decoded.txid) ||
+    decoded.txid.toLowerCase() !== expectedTxid.toLowerCase()
+  ) {
+    return null;
   }
   const vins = decoded.vin;
   const vouts = decoded.vout;
   if (!Array.isArray(vins) || vins.length === 0 || !Array.isArray(vouts) || vouts.length === 0) return null;
+  // Wallet.send builds exactly one destination output plus an optional
+  // change output. Anything else is not our transaction shape.
+  if (vouts.length > 2) return null;
   const inputs: Utxo[] = [];
   let sumInputs = 0n;
+  // A valid Bitcoin transaction cannot contain the same outpoint twice;
+  // the decoded data is untrusted RPC output, so enforce that here
+  // instead of counting a duplicated UTXO twice into the fee.
+  const seenInputs = new Set<string>();
   for (const vin of vins) {
-    if (typeof vin.txid !== 'string' || typeof vin.vout !== 'number') return null;
-    const utxo = snapshot.get(`${vin.txid}:${vin.vout}`);
+    if (typeof vin.txid !== 'string' || typeof vin.vout !== 'number' || !Number.isInteger(vin.vout) || vin.vout < 0) return null;
+    const key = `${vin.txid}:${vin.vout}`;
+    if (seenInputs.has(key)) return null;
+    seenInputs.add(key);
+    const utxo = snapshot.get(key);
     if (!utxo) return null;
     inputs.push(utxo);
     sumInputs += utxo.valueSats;
   }
   let sumOutputs = 0n;
   let sawScriptHex = false;
-  let paysDestination = false;
+  let destinationOutputCount = 0;
+  let destinationValueSats: bigint | null = null;
   let destinationScriptHex: string | null = null;
   try {
     destinationScriptHex = Buffer.from(
@@ -459,6 +479,7 @@ export function deriveL1SendFee(
   } catch {
     destinationScriptHex = null;
   }
+  if (destinationScriptHex === null) return null;
   for (const vout of vouts) {
     const valueSats = btcToSats(vout.value);
     if (valueSats === null) return null;
@@ -466,12 +487,19 @@ export function deriveL1SendFee(
     const hex = vout.scriptPubKey?.hex;
     if (typeof hex === 'string' && hex.length > 0) {
       sawScriptHex = true;
-      if (destinationScriptHex !== null && hex.toLowerCase() === destinationScriptHex.toLowerCase()) {
-        paysDestination = true;
+      if (hex.toLowerCase() === destinationScriptHex.toLowerCase()) {
+        destinationOutputCount += 1;
+        destinationValueSats = valueSats;
       }
     }
   }
-  if (sawScriptHex && !paysDestination) return null;
+  // The fee is only exact when the decoded tx pays the requested amount
+  // to the destination exactly once. A destination output paying less
+  // (with the shortfall hiding in another output) must not be reported
+  // as an exact fee: that is a malformed or tampered response.
+  if (sawScriptHex) {
+    if (destinationOutputCount !== 1 || destinationValueSats !== amountSats) return null;
+  }
   const feeSats = sumInputs - sumOutputs;
   if (feeSats <= 0n) return null;
   const changeSats = sumInputs - amountSats - feeSats;
@@ -500,6 +528,14 @@ export interface SendL1FromMnemonicParams {
   feeRateSatVb?: number;
   /** Where feeRateSatVb came from, when the caller assessed it. Defaults to 'node'. */
   feeSource?: L1FeeSource;
+  /**
+   * The selection the user reviewed (from assessL1Send). When given, the
+   * send re-runs selection over the freshly synced set inside the queue
+   * and refuses to broadcast unless the fee and inputs still match: a
+   * changed wallet means the reviewed fee and remaining balance are
+   * stale, so the user reviews again instead of paying a different fee.
+   */
+  expectedSelection?: { feeSats: bigint; inputs: readonly Utxo[] };
   ownAddresses?: readonly string[];
   onScanBusy?: (attempt: number) => void;
 }
@@ -543,6 +579,35 @@ export async function sendL1FromMnemonic(
       { hint: 'The fee rate must be at least 1 sat/vB. Try again: the rate is re-read from the node.' },
     );
   }
+  // Stale-assessment guard (audit fix): the review locked a fee and an
+  // input set. Re-run the SDK's selection over the freshly synced set
+  // and refuse to broadcast unless they still match. A set that shrank
+  // below cover surfaces as insufficient funds instead.
+  if (params.expectedSelection) {
+    const expected = params.expectedSelection;
+    let current: agg.CoinSelectionResult;
+    try {
+      current = agg.selectCoins({
+        utxos: wallet.utxos,
+        amountSats: params.amountSats,
+        feeRate: fee.satPerVb,
+        inputAddressType: 'p2wpkh',
+        outputAddressType: 'p2wpkh',
+      });
+    } catch (err) {
+      throw mapL1SendError(err);
+    }
+    const sameInputs =
+      current.inputs.length === expected.inputs.length &&
+      current.inputs.every((u, i) => u.txid === expected.inputs[i].txid && u.vout === expected.inputs[i].vout);
+    if (current.feeSats !== expected.feeSats || !sameInputs) {
+      throw new RipcordError(
+        RipcordCode.STALE_ASSESSMENT,
+        'The wallet changed since review. Review the send again.',
+        { hint: 'Your L1 balance changed after the fee was checked, so the fee may have changed too. Nothing was broadcast.' },
+      );
+    }
+  }
   let txid: string;
   try {
     ({ txid } = await wallet.send({ to: params.to.trim(), amount: params.amountSats, feeRate: fee.satPerVb }));
@@ -554,10 +619,7 @@ export async function sendL1FromMnemonic(
   // snapshot); the success screen labels it estimated.
   try {
     const decoded = await rpc.call<DecodedL1Tx>('getrawtransaction', [txid, true]);
-    if (typeof decoded?.txid === 'string' && decoded.txid.toLowerCase() !== txid.toLowerCase()) {
-      throw new Error(`getrawtransaction returned a different txid (${decoded.txid}) than broadcast (${txid})`);
-    }
-    const derived = deriveL1SendFee(decoded, snapshot, params.amountSats, params.to.trim(), params.network);
+    const derived = deriveL1SendFee(decoded, snapshot, params.amountSats, params.to.trim(), params.network, txid);
     if (derived) {
       return {
         txid,

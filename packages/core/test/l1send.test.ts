@@ -77,6 +77,17 @@ class FakeL1Wallet implements L1WalletLike {
     this.utxos = [...utxos];
   }
 
+  /**
+   * The wallet's OWN change address, derived from its own key material
+   * (the 0x22 seed), the way the real SDK wallet derives change
+   * addresses from its keystore. Change outputs must pay this address,
+   * never a vault user-key address: the fake records it so the test can
+   * assert where change actually went.
+   */
+  get changeAddress(): string {
+    return CHANGE_ADDR;
+  }
+
   get balance() {
     const total = this.utxos.reduce((sum, u) => sum + u.valueSats, 0n);
     return { confirmed: total, unconfirmed: 0n, total };
@@ -100,7 +111,7 @@ class FakeL1Wallet implements L1WalletLike {
       { value: satsToBtc(opts.amount), scriptPubKey: { hex: scriptHex(opts.to) } },
     ];
     if (selection.changeSats > 0n) {
-      vout.push({ value: satsToBtc(selection.changeSats), scriptPubKey: { hex: scriptHex(CHANGE_ADDR) } });
+      vout.push({ value: satsToBtc(selection.changeSats), scriptPubKey: { hex: scriptHex(this.changeAddress) } });
     }
     this.lastDecoded = {
       txid,
@@ -287,6 +298,20 @@ describe('maxL1SendAmount', () => {
     expect(assessed.maxSats).toBe(max);
   });
 
+  it('returns the largest valid candidate, not the smaller two-output one', () => {
+    // One dominating UTXO (59,950 of 60,000 total) at 2 sat/vB over 2
+    // inputs: the two-output candidate is 59,582 (fee 418) while the
+    // no-change candidate is 59,644 (fee 356), and the SDK's selection
+    // accepts both (each folds its dust change into the fee). Max must
+    // be the larger one. (With evenly split UTXOs both shapes collapse
+    // to the same bound, so the fixture needs the dominating UTXO.)
+    const utxos = [
+      makeUtxo(0x01, 0, 59_950n, OTHER_P2WPKH),
+      makeUtxo(0x02, 0, 50n, OTHER_P2WPKH),
+    ];
+    expect(maxL1SendAmount(utxos, 2)).toBe(59_644n);
+  });
+
   it('returns null when nothing above the floor fits', () => {
     expect(maxL1SendAmount([makeUtxo(0x01, 0, 1_200n, OTHER_P2WPKH)], 2)).toBeNull();
     expect(maxL1SendAmount([], 2)).toBeNull();
@@ -297,19 +322,60 @@ describe('deriveL1SendFee', () => {
   it('derives fee as inputs minus outputs, and returns null for an unknown input', () => {
     const utxo = makeUtxo(0x01, 0, 30_000n, OTHER_P2WPKH);
     const snapshot = new Map([[`${utxo.txid}:0`, utxo]]);
+    const txid = Buffer.alloc(32, 0xab).toString('hex');
     const decoded = {
-      txid: Buffer.alloc(32, 0xab).toString('hex'),
+      txid,
       vin: [{ txid: utxo.txid, vout: 0 }],
       vout: [
         { value: 0.00025, scriptPubKey: { hex: scriptHex(DEST) } },
         { value: 0.00004718, scriptPubKey: { hex: scriptHex(CHANGE_ADDR) } },
       ],
     };
-    const derived = deriveL1SendFee(decoded, snapshot, 25_000n, DEST, NETWORK);
+    const derived = deriveL1SendFee(decoded, snapshot, 25_000n, DEST, NETWORK, txid);
     expect(derived).not.toBeNull();
     expect(derived!.feeSats).toBe(30_000n - 25_000n - 4_718n);
     expect(derived!.changeSats).toBe(4_718n);
-    expect(deriveL1SendFee({ ...decoded, vin: [{ txid: Buffer.alloc(32, 0x77).toString('hex'), vout: 0 }] }, snapshot, 25_000n, DEST, NETWORK)).toBeNull();
+    expect(deriveL1SendFee({ ...decoded, vin: [{ txid: Buffer.alloc(32, 0x77).toString('hex'), vout: 0 }] }, snapshot, 25_000n, DEST, NETWORK, txid)).toBeNull();
+  });
+
+  it('returns null when the destination is underpaid, even if the totals add up', () => {
+    // Destination gets 1,000 sats, another output carries 24,000: the
+    // totals still cover the requested 25,000, but the recipient was
+    // short-paid, so this must never be reported as an exact fee.
+    const utxo = makeUtxo(0x01, 0, 30_000n, OTHER_P2WPKH);
+    const snapshot = new Map([[`${utxo.txid}:0`, utxo]]);
+    const txid = Buffer.alloc(32, 0xab).toString('hex');
+    const decoded = {
+      txid,
+      vin: [{ txid: utxo.txid, vout: 0 }],
+      vout: [
+        { value: 0.00001, scriptPubKey: { hex: scriptHex(DEST) } },
+        { value: 0.00024, scriptPubKey: { hex: scriptHex(CHANGE_ADDR) } },
+      ],
+    };
+    expect(deriveL1SendFee(decoded, snapshot, 25_000n, DEST, NETWORK, txid)).toBeNull();
+  });
+
+  it('returns null for a duplicated input outpoint, a third output, or a missing or wrong txid', () => {
+    const utxo = makeUtxo(0x01, 0, 30_000n, OTHER_P2WPKH);
+    const snapshot = new Map([[`${utxo.txid}:0`, utxo]]);
+    const txid = Buffer.alloc(32, 0xab).toString('hex');
+    const base = {
+      txid,
+      vin: [{ txid: utxo.txid, vout: 0 }],
+      vout: [
+        { value: 0.00025, scriptPubKey: { hex: scriptHex(DEST) } },
+        { value: 0.00004718, scriptPubKey: { hex: scriptHex(CHANGE_ADDR) } },
+      ],
+    };
+    expect(deriveL1SendFee({ ...base, vin: [base.vin[0], base.vin[0]] }, snapshot, 25_000n, DEST, NETWORK, txid)).toBeNull();
+    expect(deriveL1SendFee({
+      ...base,
+      vout: [...base.vout, { value: 0.00001, scriptPubKey: { hex: scriptHex(OTHER_P2WPKH) } }],
+    }, snapshot, 25_000n, DEST, NETWORK, txid)).toBeNull();
+    const { txid: _dropped, ...noTxid } = base;
+    expect(deriveL1SendFee(noTxid as never, snapshot, 25_000n, DEST, NETWORK, txid)).toBeNull();
+    expect(deriveL1SendFee(base, snapshot, 25_000n, DEST, NETWORK, Buffer.alloc(32, 0xcd).toString('hex'))).toBeNull();
   });
 });
 
@@ -325,6 +391,56 @@ describe('sendL1FromMnemonic', () => {
     const sumOut = decoded.vout.reduce((s, o) => s + BigInt(Math.round(o.value * 100_000_000)), 0n);
     expect(sent.feeSats).toBe(sumIn - sumOut);
     expect(sent.txid).toBe(decoded.txid);
+  });
+
+  it('sends change to the wallet\u2019s own change address, never a vault user-key address', async () => {
+    const vaultUserKeyAddress = p2wpkhAddress(0x55);
+    const utxos = [makeUtxo(0x01, 0, 30_000n, OTHER_P2WPKH)];
+    const { wallet, deps } = harness(utxos);
+    const sent = await sendL1FromMnemonic({ ...BASE, to: DEST, amountSats: 25_000n }, deps);
+    expect(sent.changeSats).toBeGreaterThan(0n);
+    const decoded = wallet.lastDecoded!;
+    const changeOutputs = decoded.vout.filter(o => o.scriptPubKey.hex === scriptHex(wallet.changeAddress));
+    expect(changeOutputs).toHaveLength(1);
+    expect(BigInt(Math.round(changeOutputs[0].value * 100_000_000))).toBe(sent.changeSats);
+    expect(decoded.vout.some(o => o.scriptPubKey.hex === scriptHex(vaultUserKeyAddress))).toBe(false);
+    // The deposit installs the vault user-key address by defining an OWN
+    // `changeAddress` property on the wallet (shadowing the SDK getter).
+    // The L1 send path must never do that: no own property may appear.
+    expect(Object.prototype.hasOwnProperty.call(wallet, 'changeAddress')).toBe(false);
+  });
+
+  it('broadcasts when the reviewed selection still matches, and refuses when the wallet changed', async () => {
+    const utxos = [makeUtxo(0x01, 0, 30_000n, OTHER_P2WPKH), makeUtxo(0x02, 0, 20_000n, OTHER_P2WPKH)];
+    const { wallet, deps } = harness(utxos);
+    const assessed = await assessL1Send({ ...BASE, to: DEST, amountSats: 25_000n }, deps);
+    const sent = await sendL1FromMnemonic({
+      ...BASE,
+      to: DEST,
+      amountSats: 25_000n,
+      feeRateSatVb: assessed.feeRateSatVb,
+      feeSource: assessed.feeSource,
+      expectedSelection: { feeSats: assessed.feeSats, inputs: assessed.inputs },
+    }, deps);
+    expect(sent.feeExact).toBe(true);
+    expect(wallet.sendCount).toBe(1);
+
+    // A new, larger UTXO arrives after review: selection would change,
+    // so the send must refuse without broadcasting.
+    const { wallet: wallet2, deps: deps2 } = harness(utxos);
+    const assessed2 = await assessL1Send({ ...BASE, to: DEST, amountSats: 25_000n }, deps2);
+    wallet2.utxos.push(makeUtxo(0x09, 0, 100_000n, OTHER_P2WPKH));
+    const err = await sendL1FromMnemonic({
+      ...BASE,
+      to: DEST,
+      amountSats: 25_000n,
+      feeRateSatVb: assessed2.feeRateSatVb,
+      feeSource: assessed2.feeSource,
+      expectedSelection: { feeSats: assessed2.feeSats, inputs: assessed2.inputs },
+    }, deps2).catch(e => e);
+    expect(err).toBeInstanceOf(RipcordError);
+    expect(err.code).toBe(RipcordCode.STALE_ASSESSMENT);
+    expect(wallet2.sendCount).toBe(0);
   });
 
   it('falls back to the assessed fee, labelled estimated, when derivation fails', async () => {
@@ -361,6 +477,17 @@ describe('mapL1SendError', () => {
 
     const fee = mapL1SendError(new agg.FeeRateError('feeRate must be a finite number >= 1 sat/vB')) as RipcordError;
     expect(fee.code).toBe(RipcordCode.FEE_TOO_LOW);
+
+    // A malformed numeric field (fractional sats) must not make the
+    // mapper itself throw: it falls back to the generic message.
+    const fractional = Object.assign(new Error('insufficient funds'), {
+      name: 'InsufficientFundsError',
+      available: 1.5,
+      required: 200,
+    });
+    const mapped = mapL1SendError(fractional) as RipcordError;
+    expect(mapped).toBeInstanceOf(RipcordError);
+    expect(mapped.code).toBe(RipcordCode.INSUFFICIENT_FUNDS);
 
     const unknown = new Error('boom');
     expect(mapL1SendError(unknown)).toBe(unknown);

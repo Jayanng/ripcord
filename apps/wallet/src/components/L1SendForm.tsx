@@ -16,7 +16,7 @@ import { getActiveNetwork, addressPrefix, networkLabel } from '../lib/network-st
 import { useWallet } from '../context/WalletContext';
 import { formatSats, truncate, Icon, explorerTxUrl } from './ui';
 import { describeDaemonFailure, isScanBusyError } from '@ripcord/core/net';
-import { RipcordError } from '@ripcord/core/errors';
+import { RipcordError, RipcordCode } from '@ripcord/core/errors';
 import { parseAddressHighlight, findSuspiciousVariant } from '@ripcord/core/address-safety';
 import { copyAddressAndAutoClear } from '../lib/clipboard';
 import { isUserAddress } from '@ripcord/core/types';
@@ -62,6 +62,7 @@ export function L1SendForm() {
   const [probeError, setProbeError] = useState('');
   const [assessment, setAssessment] = useState<L1SendAssessment | null>(null);
   const [assessedFor, setAssessedFor] = useState<{ to: string; amount: string } | null>(null);
+  const [reassessTick, setReassessTick] = useState(0);
   const [assessing, setAssessing] = useState(false);
   const [assessError, setAssessError] = useState('');
   const [busyWaits, setBusyWaits] = useState(0);
@@ -210,9 +211,10 @@ export function L1SendForm() {
       window.clearTimeout(timer);
     };
     // ownAddresses changes identity only when the vault list changes; the
-    // assessment inputs are recipient + amount + identity.
+    // assessment inputs are recipient + amount + identity + reassessTick
+    // (bumped after a stale-assessment refusal so the fee is re-checked).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [identity?.l1Address, recipient, amount, network]);
+  }, [identity?.l1Address, recipient, amount, network, reassessTick]);
 
   const fail = (field: Field, message: string) => {
     setError({ field, message });
@@ -275,6 +277,7 @@ export function L1SendForm() {
               amountSats: sats,
               feeRateSatVb: reviewed.feeRateSatVb,
               feeSource: reviewed.feeSource,
+              expectedSelection: { feeSats: reviewed.feeSats, inputs: reviewed.inputs },
               ownAddresses: ownAtStart,
               onScanBusy: () => setBusyWaits(n => n + 1),
             });
@@ -313,6 +316,15 @@ export function L1SendForm() {
       });
     } catch (cause) {
       const raw = cause instanceof Error ? cause.message : String(cause);
+      // A stale assessment means the wallet changed after review: drop
+      // the reviewed fee and re-check it, so the user reviews the fresh
+      // fee instead of confirming against the old one.
+      if (cause instanceof RipcordError && cause.code === RipcordCode.STALE_ASSESSMENT) {
+        reviewedRef.current = null;
+        setAssessment(null);
+        setAssessedFor(null);
+        setReassessTick(t => t + 1);
+      }
       fail(
         'form',
         isScanBusyError(raw)
