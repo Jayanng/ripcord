@@ -111,8 +111,13 @@ export function L1SendForm() {
   const [assessing, setAssessing] = useState(false);
   const [assessError, setAssessError] = useState('');
   const [busyWaits, setBusyWaits] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [queuedCount, setQueuedCount] = useState(0);
+  // Sends this form has queued or executing, by sending wallet, plus
+  // the wallet whose send is currently executing (re-audit fix): the
+  // pending display must describe this wallet's own send, not another
+  // wallet's queue entry, and a send queued behind another wallet's
+  // shows "Queued…" instead of "Sending…".
+  const [pendingSends, setPendingSends] = useState<string[]>([]);
+  const [executingAddress, setExecutingAddress] = useState<string | null>(null);
   const [error, setError] = useState<{ field: Field; message: string } | null>(null);
   // Which wallet a form error belongs to (re-audit fix): the clearing
   // effect runs after the first render for a new wallet, so the error
@@ -291,6 +296,15 @@ export function L1SendForm() {
   // Assess the fee (debounced) once the recipient and amount are valid.
   // The assessment is the fee the review locks and the send re-derives.
   useEffect(() => {
+    // A cancelled assessment must not leave the "Checking the fee…"
+    // note and a disabled submit behind: the invalid-input branch
+    // returns without touching assessing, and the cancelled request's
+    // finally declines to clear it (active is false). Reset at the
+    // start of every run, before the invalid-input return and before
+    // scheduling the debounce; the old request's finally stays guarded
+    // by active, so it cannot clear a newer request's status.
+    setAssessing(false);
+    setAssessingAddress(null);
     if (!identity || !recipientOk || amountSats === null || amountSats < 1000n) {
       setAssessment(null);
       setAssessedFor(null);
@@ -466,12 +480,12 @@ export function L1SendForm() {
     const mnemonic = identityAtStart.mnemonic;
     const ownAtStart = ownAddresses;
 
-    setQueuedCount(c => c + 1);
+    setPendingSends(list => [...list, identityAtStart.l1Address]);
     try {
       await wallet.txQueue.enqueue({
         id: `l1-send-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         execute: async () => {
-          setBusy(true);
+          setExecutingAddress(identityAtStart.l1Address);
           try {
             const result = await sendL1FromMnemonic({
               mnemonic,
@@ -545,7 +559,7 @@ export function L1SendForm() {
               // haptics are optional
             }
           } finally {
-            setBusy(false);
+            setExecutingAddress(null);
           }
         },
       });
@@ -568,12 +582,14 @@ export function L1SendForm() {
           setReassessTick(t => t + 1);
         }
       }
-      // The failure belongs to the sending wallet: the inline error is
-      // keyed to it, and if another wallet is on screen now the failure
-      // is reported by toast instead, so it is never silent and never
-      // lands as a foreign error on the new wallet's form.
-      fail('form', message, identityAtStart.l1Address);
-      if (l1AddressRef.current !== identityAtStart.l1Address) {
+      // The inline error belongs to the sending wallet: only write it
+      // when that wallet is still on screen, or it would overwrite the
+      // new wallet's own error. Off screen (switched away, or navigated
+      // away) the failure reports by toast instead, so it is never
+      // silent and never lands as a foreign error on another form.
+      if (mountedRef.current && l1AddressRef.current === identityAtStart.l1Address) {
+        fail('form', message, identityAtStart.l1Address);
+      } else {
         void import('../lib/toasts').then(({ pushToast }) =>
           pushToast({
             title: 'L1 send failed',
@@ -583,7 +599,15 @@ export function L1SendForm() {
         );
       }
     } finally {
-      setQueuedCount(c => Math.max(0, c - 1));
+      // Drop one pending entry for the sending wallet, whenever it
+      // settles: the shared queue may still hold another wallet's.
+      setPendingSends(list => {
+        const at = list.indexOf(identityAtStart.l1Address);
+        if (at < 0) return list;
+        const next = [...list];
+        next.splice(at, 1);
+        return next;
+      });
     }
   };
 
@@ -609,7 +633,13 @@ export function L1SendForm() {
     probe && probeAddress === identity?.l1Address && probeBaseUrl === wallet.baseUrl ? probe : null;
   const cachedShown = cachedBalance && cachedAddress === identity?.l1Address ? cachedBalance : null;
 
-  const isPending = busy || queuedCount > 0;
+  // Pending work belonging to the wallet on screen only: another
+  // wallet's queued or executing send must not disable this form, mark
+  // it busy, or label its button "Sending…". The shared txQueue still
+  // serializes execution, so a second wallet may queue behind the first.
+  const pendingForWallet = identity ? pendingSends.includes(identity.l1Address) : false;
+  const executingForWallet = executingAddress === identity?.l1Address;
+  const isPending = pendingForWallet;
   const feeSourceLabel = (source: 'node' | 'fallback') =>
     source === 'node' ? 'live node estimate' : 'fallback rate';
 
@@ -950,7 +980,7 @@ export function L1SendForm() {
         )}
 
         <button className="test-pull" disabled={isPending || assessing}>
-          {queuedCount > 1 ? 'Queued…' : isPending ? 'Sending…' : 'Review and send'}
+          {pendingForWallet ? (executingForWallet ? 'Sending…' : 'Queued…') : 'Review and send'}
         </button>
         {errorShown?.field === 'form' && (
           <p className="inline-error" role="alert">
