@@ -9,6 +9,7 @@ import { FaucetModal } from '../components/FaucetModal';
 import { ActivityScreen } from './ActivityScreen';
 import { RoundsScreen } from './RoundsScreen';
 import { RequestsScreen } from './RequestsScreen';
+import { SecurityScreen } from './SecurityScreen';
 import { ExitCertificateCard } from '../components/ExitCertificateCard';
 import { TruthRail } from '../components/TruthRail';
 import { loadConscienceSettings, saveConscienceSettings } from '../lib/conscience';
@@ -26,7 +27,8 @@ export type ExtraScreen =
   | 'more'
   | 'certificate'
   | 'status'
-  | 'activity';
+  | 'activity'
+  | 'security';
 
 const TITLES: Record<ExtraScreen, { title: string; sub: string }> = {
   vtxos: { title: 'VTXO management', sub: 'Every note your vault backs: spendable, locked and spent.' },
@@ -43,6 +45,7 @@ const TITLES: Record<ExtraScreen, { title: string; sub: string }> = {
   activity: { title: 'Activity', sub: 'Every movement, searchable and exportable.' },
   certificate: { title: 'Exit Readiness Certificate', sub: 'Four checks proving the unilateral exit works.' },
   status: { title: 'Live status', sub: 'Daemon, indexer and watchtower, checked live.' },
+  security: { title: 'Security', sub: 'PIN unlock and your seed phrase.' },
 };
 
 function ScreenHead({ title, sub, onBack }: { title: string; sub: string; onBack: () => void }) {
@@ -110,6 +113,12 @@ export function SettingsScreen({ onOpen }: { onOpen: (screen: ExtraScreen) => vo
       head: 'Your rules',
       rows: [
         { id: 'conscience', title: 'Spend conscience', desc: 'Your rules for sends.' },
+      ],
+    },
+    {
+      head: 'Security',
+      rows: [
+        { id: 'security', title: 'Security', desc: 'PIN unlock and your seed phrase.' },
       ],
     },
     {
@@ -245,6 +254,7 @@ export function ExtraScreenView({
       {screen === 'more' && <SettingsScreen onOpen={onOpen} />}
       {screen === 'certificate' && <ExitCertificateCard />}
       {screen === 'status' && <TruthRail />}
+      {screen === 'security' && <SecurityScreen />}
     </div>
   );
 }
