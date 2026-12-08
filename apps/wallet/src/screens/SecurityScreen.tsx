@@ -36,7 +36,7 @@ export function SecurityScreen() {
   const [currentPin, setCurrentPin] = useState('');
   const [pin, setPin] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
-  const [words, setWords] = useState<string[] | null>(null);
+  const [revealed, setRevealed] = useState<{ owner: string; words: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
@@ -45,10 +45,14 @@ export function SecurityScreen() {
   // The phrase and PIN form state belong to one wallet: when the
   // unlocked identity changes, nothing from the previous wallet may
   // survive on screen (audit fix). The effect also runs on mount,
-  // where it recomputes the same initial values.
+  // where it recomputes the same initial values. The effect alone
+  // clears only after the render commits, so the revealed words also
+  // carry their owner's key and render only when it matches the
+  // identity on screen (re-audit fix): no frame can show the old
+  // wallet's phrase after a switch.
   const identityKey = identity?.xOnly ?? null;
   useEffect(() => {
-    setWords(null);
+    setRevealed(null);
     setCurrentPin('');
     setPin('');
     setPinConfirm('');
@@ -66,6 +70,9 @@ export function SecurityScreen() {
     );
   }
 
+  // Only the current wallet's revealed words may render or copy.
+  const shownWords = revealed && revealed.owner === identity.xOnly ? revealed.words : null;
+
   const vaultKey = identity.xOnly;
 
   const resetForm = () => {
@@ -78,7 +85,7 @@ export function SecurityScreen() {
 
   const toMode = (next: typeof mode) => {
     resetForm();
-    setWords(null);
+    setRevealed(null);
     setCopied(false);
     setMode(next);
   };
@@ -180,7 +187,7 @@ export function SecurityScreen() {
         setError('This PIN does not match this wallet.');
         return;
       }
-      setWords(phrase.trim().split(/\s+/).filter(Boolean));
+      setRevealed({ owner: identity.xOnly, words: phrase.trim().split(/\s+/).filter(Boolean) });
       setCurrentPin('');
     } catch (e) {
       setError(pinError(e));
@@ -192,9 +199,10 @@ export function SecurityScreen() {
   const copyPhrase = () => {
     // Copy the phrase that was just decrypted and verified, not the
     // context mnemonic (audit fix): the displayed words and the copied
-    // words come from the same verified value.
-    if (!words) return;
-    const phrase = words.join(' ');
+    // words come from the same verified value, and only when they
+    // belong to the wallet on screen (re-audit fix).
+    if (!shownWords) return;
+    const phrase = shownWords.join(' ');
     void copyAddressAndAutoClear(phrase, () => {
       void import('../lib/toasts').then(({ pushToast }) =>
         pushToast({
@@ -299,12 +307,12 @@ export function SecurityScreen() {
             Set up a PIN first to view your seed phrase here.
           </p>
         )}
-        {words === null && pinSet && mode !== 'reveal' && (
+        {shownWords === null && pinSet && mode !== 'reveal' && (
           <button type="button" className="rc-btn-secondary" onClick={() => toMode('reveal')} disabled={busy}>
             View seed phrase
           </button>
         )}
-        {mode === 'reveal' && words === null && (
+        {mode === 'reveal' && shownWords === null && (
           <div style={{ display: 'grid', gap: 10 }}>
             <PinInput id="security-reveal-pin" label="Enter your PIN to view the phrase" value={currentPin} onChange={value => { setCurrentPin(value); if (error) setError(''); }} disabled={busy} autoFocus />
             {error && <p className="inline-error" role="alert">{error}</p>}
@@ -318,10 +326,10 @@ export function SecurityScreen() {
             </div>
           </div>
         )}
-        {words !== null && (
+        {shownWords !== null && (
           <div style={{ display: 'grid', gap: 10 }}>
             <div className="mnemonic-chip-grid" aria-label="Recovery phrase words">
-              {words.map((word, i) => (
+              {shownWords.map((word, i) => (
                 <div key={i} className="mnemonic-chip">
                   <span className="chip-idx">{String(i + 1).padStart(2, '0')}</span>
                   <span className="chip-word">{word}</span>
@@ -338,7 +346,7 @@ export function SecurityScreen() {
               <button
                 type="button"
                 className="rc-btn-secondary"
-                onClick={() => { setWords(null); setMode('idle'); }}
+                onClick={() => { setRevealed(null); setMode('idle'); }}
               >
                 Hide
               </button>
