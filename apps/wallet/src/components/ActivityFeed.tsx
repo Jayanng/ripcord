@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { getActiveNetwork, networkLabel } from '../lib/network-state';
 import { readExitRecord } from '../lib/exitRecord';
+import { readL1SendRecords } from '../lib/l1-send-record';
 import { loadSpendLog } from '../lib/conscience';
 import { vaultRecordKey } from '../context/WalletContext';
 import type { PaymentReceipt } from '@ripcord/core/types';
 import { useActivity } from '../hooks/useActivity';
 import { alignSpentVtxoTimes, buildCreditedVtxoRows, dedupeActivityByHash, shouldShowResumeDepositRow } from '@ripcord/core/lifecycle';
 import { DEFAULT_VAULT_DEPOSIT_SATS } from '@ripcord/core/deposit';
-import { ActivityRow, type ActivityItem, type VaultDepositActivity, type FaucetActivity, type VtxoSpentActivity, type VtxoCreditedActivity, type ExitActivity, type ConscienceActivity } from './ActivityRow';
+import { ActivityRow, type ActivityItem, type VaultDepositActivity, type FaucetActivity, type VtxoSpentActivity, type VtxoCreditedActivity, type ExitActivity, type L1SendActivity, type ConscienceActivity } from './ActivityRow';
 import { ProofSheet } from './ProofSheet';
 import { deriveVtxoProvenance } from '../lib/provenance';
 import { verificationBadgeByTxHash, verificationBadgeByVtxoId, type VerificationBadge } from '../lib/verification';
@@ -25,7 +26,7 @@ function bucketOf(item: ActivityItem): Exclude<ActivityFilter, 'all'> {
   if (!('kind' in item)) return 'offchain'; // payment receipt
   if (item.kind === 'tx:exit') return 'exit';
   if (item.kind === 'block:new') return 'onchain';
-  if (item.kind === 'tx:deposit' || item.kind === 'tx:faucet') return 'onchain';
+  if (item.kind === 'tx:deposit' || item.kind === 'tx:faucet' || item.kind === 'tx:l1-send') return 'onchain';
   if ((item.kind === 'tx:pending' || item.kind === 'tx:committed') && 'type' in item) {
     return item.type === 'transfer' ? 'offchain' : 'onchain';
   }
@@ -56,7 +57,7 @@ export function ActivityFeed() {
   const receiptByHash = new Map(receipts.map(receipt => [receipt.txHash.toLowerCase(), receipt]));
 
   // Synthesize on-chain activity entries for L1 deposit and faucet testnet funding
-  const onChainItems: (VaultDepositActivity | FaucetActivity | ExitActivity | ConscienceActivity)[] = [];
+  const onChainItems: (VaultDepositActivity | FaucetActivity | ExitActivity | L1SendActivity | ConscienceActivity)[] = [];
 
   if (activeVault?.funding?.txid) {
     onChainItems.push({
@@ -102,6 +103,24 @@ export function ActivityFeed() {
         destination: identity?.l1Address ?? '',
         committed: true,
         createdAt: exitRecord.createdAt,
+      });
+    }
+  }
+
+  // L1 sends (fix 1, 2026-12-08): journaled in localStorage at broadcast
+  // time, read back here per wallet. Each send is its own row, newest
+  // first by createdAt; the feed's txHash dedupe keeps a retry from
+  // rendering twice.
+  if (identity) {
+    for (const record of readL1SendRecords(identity.l1Address, getActiveNetwork())) {
+      onChainItems.push({
+        kind: 'tx:l1-send',
+        txHash: record.txid,
+        amountSats: BigInt(record.amountSats),
+        feeSats: BigInt(record.feeSats),
+        feeExact: record.feeExact,
+        recipient: record.recipient,
+        createdAt: record.createdAt,
       });
     }
   }

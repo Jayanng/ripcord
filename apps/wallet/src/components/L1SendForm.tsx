@@ -9,7 +9,9 @@
  * is locked at review (reviewedRef, the same TOCTOU pattern as the VTXO
  * send); the success screen reports the exact fee derived from the
  * broadcast transaction, or the assessed fee labelled estimated when
- * derivation fails. No receipt is stored for L1 sends.
+ * derivation fails. A record of every successful send (txid, amount,
+ * exact fee, recipient, time) is kept in localStorage and shown in
+ * Activity as an L1 Send row.
  */
 import { useEffect, useRef, useState } from 'react';
 import { getActiveNetwork, addressPrefix, networkLabel } from '../lib/network-state';
@@ -45,6 +47,7 @@ import {
   removeSavedAddress,
   type RecipientEntry,
 } from '../lib/recipients';
+import { appendL1SendRecord } from '../lib/l1-send-record';
 import { QrScannerModal, SendReviewModal } from './SendForm';
 
 type Field = 'recipient' | 'amount' | 'form';
@@ -970,8 +973,23 @@ export function L1SendForm() {
             Max is unavailable: after the fee, nothing above the 1,000-sat floor fits.
           </p>
         )}
+        {/* Approximate fee from the cached rate while the fresh assessment
+          runs: 141 vB is the 1-input/2-output shape, so the figure is
+          labelled "about" because the input count is not known until the
+          sync. Display-only; the review and the send use the fresh
+          assessment, never this. */}
         {assessingForWallet && (
-          <p className="flow-note" role="status">Checking the fee…</p>
+          <p className="flow-note" role="status">
+            {cachedFeeRate ? (
+              <>
+                Fee about {formatSats(BigInt(141 * cachedFeeRate.satPerVb))} sats at {cachedFeeRate.satPerVb} sat/vB
+                {' '}({feeSourceLabel(cachedFeeRate.source)}, last checked {formatLastChecked(cachedFeeRate.checkedAt)})
+                {' '}· confirming the exact fee…
+              </>
+            ) : (
+              'Checking the fee…'
+            )}
+          </p>
         )}
         {assessError && assessErrorAddress === identity?.l1Address && (
           <p className="inline-error" role="alert">{assessError}</p>

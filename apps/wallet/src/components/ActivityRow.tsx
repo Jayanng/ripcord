@@ -54,6 +54,23 @@ export interface ExitActivity {
   createdAt: number;
 }
 
+/**
+ * An L1 send, journaled in localStorage at broadcast time (see
+ * lib/l1-send-record.ts) and synthesized into the feed. It is an L1
+ * on-chain event, not a VTXO payment: it carries no epoch and no
+ * HAT/RIP proof, so it is not a PaymentReceipt and never renders as
+ * one. The explorer link is its evidence.
+ */
+export interface L1SendActivity {
+  kind: 'tx:l1-send';
+  txHash: string;
+  amountSats: bigint;
+  feeSats: bigint;
+  feeExact: boolean;
+  recipient: string;
+  createdAt: number;
+}
+
 export interface ConscienceActivity {
   kind: 'tx:conscience';
   amountSats: bigint;
@@ -84,7 +101,7 @@ export interface VtxoCreditedActivity {
   createdAt?: number;
 }
 
-export type ActivityItem = IndexerEvent | PaymentReceipt | VaultDepositActivity | FaucetActivity | VtxoSpentActivity | VtxoCreditedActivity | ExitActivity | ConscienceActivity;
+export type ActivityItem = IndexerEvent | PaymentReceipt | VaultDepositActivity | FaucetActivity | VtxoSpentActivity | VtxoCreditedActivity | ExitActivity | L1SendActivity | ConscienceActivity;
 
 export function ActivityRow({
   item,
@@ -215,6 +232,39 @@ export function ActivityRow({
           <span>Exited to Bitcoin L1 · funds at your settlement address</span>
           <ConfirmationsBadge txid={item.txHash} vout={0} />
           <div className="activity-actions">
+            <L1Txid txid={item.txHash} className="explorer-btn">
+              Copy txid
+            </L1Txid>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  if (item.kind === 'tx:l1-send') {
+    return (
+      <article className="activity-row committed">
+        <div>
+          <div className="activity-title-group">
+            <strong>{showSignedAmount('-', item.amountSats)}</strong>
+            <span className="activity-tag l1">L1 Send</span>
+          </div>
+          <L1Txid txid={item.txHash} />
+        </div>
+        <div>
+          <span>
+            Sent on L1 · fee {formatSats(item.feeSats)}
+            {item.feeExact ? '' : ' (estimated)'} · To: {truncate(item.recipient, 12, 10)}
+          </span>
+          <div className="activity-actions">
+            <a
+              className="explorer-btn"
+              href={explorerTxUrl(item.txHash)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Explorer ↗
+            </a>
             <L1Txid txid={item.txHash} className="explorer-btn">
               Copy txid
             </L1Txid>
