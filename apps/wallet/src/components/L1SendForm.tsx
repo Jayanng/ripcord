@@ -31,6 +31,7 @@ import {
   type L1SendAssessment,
 } from '@ripcord/core/l1send';
 import {
+  clearCachedL1Balance,
   loadCachedL1Balance,
   saveCachedL1Balance,
   type CachedL1Balance,
@@ -52,14 +53,18 @@ const isBarcodeDetectorSupported =
 
 /**
  * "last checked HH:MM" for a cached balance, with the date when the day
- * differs, so a stale time never reads as fresh.
+ * differs and the year when the year differs, so a stale time never
+ * reads as fresh.
  */
 function formatLastChecked(checkedAt: number): string {
   const date = new Date(checkedAt);
+  const now = new Date();
   const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  return date.toDateString() === new Date().toDateString()
-    ? time
-    : `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${time}`;
+  if (date.toDateString() === now.toDateString()) return time;
+  if (date.getFullYear() === now.getFullYear()) {
+    return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${time}`;
+  }
+  return `${date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })} ${time}`;
 }
 
 function formatL1Error(cause: unknown): string {
@@ -104,7 +109,7 @@ export function L1SendForm() {
     recipient: string;
   } | null>(null);
   const [copiedTxid, setCopiedTxid] = useState(false);
-  const reviewedRef = useRef<L1SendAssessment | null>(null);
+  const reviewedRef = useRef<{ assessment: L1SendAssessment; to: string; amountSats: bigint } | null>(null);
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -120,6 +125,11 @@ export function L1SendForm() {
 
   const identity = wallet.identity;
   const network = getActiveNetwork();
+  // Current L1 address, for ignoring probe results that resolve after an
+  // identity switch (audit fix): mountedRef alone cannot tell a stale
+  // probe from a current one.
+  const l1AddressRef = useRef<string | undefined>(identity?.l1Address);
+  l1AddressRef.current = identity?.l1Address;
   const ownAddresses = [
     ...(identity ? [identity.l1Address, identity.userAddress] : []),
     ...wallet.vaults.map(item => String(item.address)),
@@ -128,6 +138,7 @@ export function L1SendForm() {
   const runProbe = async () => {
     if (!identity) return;
     const mnemonic = identity.mnemonic;
+    const addressAtStart = identity.l1Address;
     setProbeBusy(true);
     setProbeError('');
     try {
@@ -137,13 +148,14 @@ export function L1SendForm() {
         rpcBaseUrl: wallet.baseUrl,
         onScanBusy: () => setBusyWaits(n => n + 1),
       });
-      if (mountedRef.current) {
-        setProbe(result);
-        setBusyWaits(0);
-        saveCachedL1Balance(identity.l1Address, result.availableSats);
-      }
+      // Ignore a probe that resolves after an identity switch: its balance
+      // and Max belong to the old wallet, not the one on screen now.
+      if (!mountedRef.current || l1AddressRef.current !== addressAtStart) return;
+      setProbe(result);
+      setBusyWaits(0);
+      saveCachedL1Balance(identity.l1Address, network, result.availableSats);
     } catch (cause) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || l1AddressRef.current !== addressAtStart) return;
       const raw = cause instanceof Error ? cause.message : String(cause);
       setProbeError(
         isScanBusyError(raw)
@@ -162,10 +174,17 @@ export function L1SendForm() {
   }, [identity?.l1Address]);
 
   // Load the cached balance for this wallet so the screen shows a figure
-  // immediately while the fresh probe runs.
+  // immediately while the fresh probe runs. The live probe result from
+  // the previous wallet is cleared, so it is never shown for this one.
   useEffect(() => {
-    setCachedBalance(identity?.l1Address ? loadCachedL1Balance(identity.l1Address) : null);
-  }, [identity?.l1Address]);
+    setProbe(null);
+    setProbeError('');
+    setCachedBalance(identity?.l1Address ? loadCachedL1Balance(identity.l1Address, network) : null);
+    // The L1 address already differs per network (tb1 vs bcrt1), so the
+    // address dep covers a network switch; network is listed so the
+    // cached figure always matches the active network.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [identity?.l1Address, network]);
 
   const recipientCheck = (): { ok: boolean; message?: string } => {
     const trimmed = recipient.trim();
@@ -218,7 +237,7 @@ export function L1SendForm() {
           setAssessment(result);
           setAssessedFor({ to, amount: amountText });
           setBusyWaits(0);
-          saveCachedL1Balance(identity.l1Address, result.availableSats);
+          saveCachedL1Balance(identity.l1Address, network, result.availableSats);
         })
         .catch(cause => {
           if (!active) return;
@@ -285,7 +304,10 @@ export function L1SendForm() {
     if (checkL1FeeAgainstAmount(assessment.feeSats, amountSats) === 'refuse') {
       return fail('form', `Fee too high to send: the network fee (${formatSats(assessment.feeSats)}) is as much as the amount (${formatSats(amountSats)}). Nothing was sent.`);
     }
-    reviewedRef.current = assessment;
+    // Bind the review to the exact recipient and amount it checked
+    // (audit fix): execution sends these values, never whatever the form
+    // holds later, so an edit after review cannot ride on the old fee.
+    reviewedRef.current = { assessment, to: recipient.trim(), amountSats };
     setShowReview(true);
   };
 
@@ -294,9 +316,16 @@ export function L1SendForm() {
     if (!identityAtStart) return fail('form', 'Unlock the wallet before sending');
     const reviewed = reviewedRef.current;
     if (!reviewed) return fail('form', 'Review the send first: the fee check expired.');
-    const to = recipient.trim();
-    const sats = amountSats;
-    if (sats === null || sats < 1000n) return fail('amount', 'Enter a whole-sat amount of at least 1,000');
+    // The send uses the reviewed recipient, amount, and fee, never the
+    // live form state, and re-checks the fee guard here too: the core
+    // enforces it as well, so a fee that eats the amount cannot be
+    // broadcast from any path.
+    if (checkL1FeeAgainstAmount(reviewed.assessment.feeSats, reviewed.amountSats) === 'refuse') {
+      return fail('form', `Fee too high to send: the network fee (${formatSats(reviewed.assessment.feeSats)}) is as much as the amount (${formatSats(reviewed.amountSats)}). Nothing was sent.`);
+    }
+    const to = reviewed.to;
+    const sats = reviewed.amountSats;
+    if (sats < 1000n) return fail('amount', 'Enter a whole-sat amount of at least 1,000');
     const mnemonic = identityAtStart.mnemonic;
     const networkAtStart = getActiveNetwork();
     const rpcBaseUrl = wallet.baseUrl;
@@ -315,9 +344,9 @@ export function L1SendForm() {
               rpcBaseUrl,
               to,
               amountSats: sats,
-              feeRateSatVb: reviewed.feeRateSatVb,
-              feeSource: reviewed.feeSource,
-              expectedSelection: { feeSats: reviewed.feeSats, inputs: reviewed.inputs },
+              feeRateSatVb: reviewed.assessment.feeRateSatVb,
+              feeSource: reviewed.assessment.feeSource,
+              expectedSelection: { feeSats: reviewed.assessment.feeSats, inputs: reviewed.assessment.inputs },
               ownAddresses: ownAtStart,
               onScanBusy: () => setBusyWaits(n => n + 1),
             });
@@ -343,6 +372,11 @@ export function L1SendForm() {
               });
               setBusyWaits(0);
             }
+            // The cached balance is stale by exactly this send until the
+            // fresh probe lands: drop it so the screen shows "Checking..."
+            // instead of the pre-send figure.
+            clearCachedL1Balance(identityAtStart.l1Address, networkAtStart);
+            setCachedBalance(null);
             void runProbe();
             try {
               navigator.vibrate?.(30);
@@ -708,7 +742,7 @@ export function L1SendForm() {
             <strong>{formatSats(assessment.availableSats - assessment.totalSats)}</strong>
             {feeCheck === 'warn' && (
               <span style={{ gridColumn: '1 / -1', color: '#991B1B', fontSize: '12px', textAlign: 'left' }} role="alert">
-                <strong>Warning:</strong> the network fee ({formatSats(assessment.feeSats)}) is more than half the
+                <strong>Warning:</strong> the network fee ({formatSats(assessment.feeSats)}) is at least half the
                 amount. Check the fee before you review.
               </span>
             )}

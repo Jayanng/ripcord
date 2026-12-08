@@ -208,6 +208,29 @@ describe('sanitizeL1FeeRate / estimateL1FeeRate', () => {
     expect(sanitizeL1FeeRate(100)).toEqual({ satPerVb: 100, source: 'node' });
     expect(sanitizeL1FeeRate(101)).toEqual({ satPerVb: 2, source: 'fallback' });
   });
+
+  it('validates the fallback itself: an absurd, zero, or non-finite fallback never becomes the rate', () => {
+    // Audit fix: sanitizeL1FeeRate(1999, 'node', 1999) used to return 1999.
+    expect(sanitizeL1FeeRate(1999, 'node', 1999)).toEqual({ satPerVb: 2, source: 'fallback' });
+    expect(sanitizeL1FeeRate(Number.NaN, 'node', Number.POSITIVE_INFINITY)).toEqual({ satPerVb: 2, source: 'fallback' });
+    expect(sanitizeL1FeeRate(101, 'node', 0)).toEqual({ satPerVb: 2, source: 'fallback' });
+    expect(sanitizeL1FeeRate(101, 'node', 0.5)).toEqual({ satPerVb: 2, source: 'fallback' });
+    // A sane custom fallback is honoured.
+    expect(sanitizeL1FeeRate(101, 'node', 3)).toEqual({ satPerVb: 3, source: 'fallback' });
+    // Fractional rates inside the ceiling pass through unchanged.
+    expect(sanitizeL1FeeRate(1.5)).toEqual({ satPerVb: 1.5, source: 'node' });
+  });
+
+  it('estimateL1FeeRate never returns an invalid caller-supplied fallback, on the error path either', async () => {
+    const { rpc } = harness([makeUtxo(0x01, 0, 50_000n, OTHER_P2WPKH)]);
+    // Node estimate absurd + absurd fallback: the constant 2 wins.
+    rpc.feeRateBtcPerKvB = 0.01999091; // 1999 sat/vB
+    expect(await estimateL1FeeRate(rpc, 6, 1999)).toEqual({ satPerVb: 2, source: 'fallback' });
+    // Node unreachable (estimate throws) + absurd fallback: still the constant 2.
+    rpc.feeRateBtcPerKvB = null;
+    expect(await estimateL1FeeRate(rpc, 6, 1999)).toEqual({ satPerVb: 2, source: 'fallback' });
+    expect(await estimateL1FeeRate(rpc, 6, 0)).toEqual({ satPerVb: 2, source: 'fallback' });
+  });
 });
 
 describe('checkL1FeeAgainstAmount', () => {
@@ -449,6 +472,61 @@ describe('sendL1FromMnemonic', () => {
     expect(sent.feeExact).toBe(true);
     // The fee actually charged is the 2 sat/vB fee, not the 1999 sat/vB one.
     expect(sent.feeSats).toBeLessThan(1_000n);
+  });
+
+  it('core refuses a send whose fee eats the amount, and never calls the wallet send (FEE_TOO_HIGH)', async () => {
+    // Audit fix: the review gate refused this, the core did not. A 1,000-sat
+    // send at the permitted 100 sat/vB rate costs 14,100 sats of fee on the
+    // 1-input 2-output shape, so the rate cap alone does not protect it.
+    // Reviewed path: the expected selection is the one review locked.
+    const utxos = [makeUtxo(0x01, 0, 20_000n, OTHER_P2WPKH)];
+    const reviewed = agg.selectCoins({
+      utxos,
+      amountSats: 1_000n,
+      feeRate: 100,
+      inputAddressType: 'p2wpkh',
+      outputAddressType: 'p2wpkh',
+    });
+    expect(reviewed.feeSats).toBe(14_100n);
+    const { wallet, deps } = harness(utxos);
+    await expect(
+      sendL1FromMnemonic(
+        {
+          ...BASE,
+          to: DEST,
+          amountSats: 1_000n,
+          feeRateSatVb: 100,
+          expectedSelection: { feeSats: reviewed.feeSats, inputs: reviewed.inputs },
+        },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: RipcordCode.FEE_TOO_HIGH });
+    expect(wallet.sendCount).toBe(0);
+  });
+
+  it('core refuses the same fee-eats-amount send even without a reviewed selection', async () => {
+    // Same refusal with no expectedSelection: the check runs on a fresh
+    // selection, not only on the reviewed path.
+    const { wallet, deps } = harness([makeUtxo(0x01, 0, 20_000n, OTHER_P2WPKH)]);
+    await expect(
+      sendL1FromMnemonic(
+        { ...BASE, to: DEST, amountSats: 1_000n, feeRateSatVb: 100, expectedSelection: undefined },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: RipcordCode.FEE_TOO_HIGH });
+    expect(wallet.sendCount).toBe(0);
+  });
+
+  it('core still sends a warn-level fee: dust folding is already inside the assessed fee', async () => {
+    // Single 1,600-sat UTXO, 1,000-sat send at 3 sat/vB: the change (177)
+    // is dust, so selectCoins folds it and reports fee 600, not 423.
+    // That folded fee is what the guard checks and what the send charges,
+    // so a warn-level send goes through with the exact fee 600.
+    const { wallet, deps } = harness([makeUtxo(0x01, 0, 1_600n, OTHER_P2WPKH)]);
+    const sent = await sendL1FromMnemonic({ ...BASE, to: DEST, amountSats: 1_000n, feeRateSatVb: 3 }, deps);
+    expect(wallet.sendCount).toBe(1);
+    expect(sent.feeSats).toBe(600n);
+    expect(sent.feeExact).toBe(true);
   });
 
   it('sends change to the wallet\u2019s own change address, never a vault user-key address', async () => {

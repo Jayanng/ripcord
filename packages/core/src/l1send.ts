@@ -69,10 +69,19 @@ export function sanitizeL1FeeRate(
   source: L1FeeSource = 'node',
   fallbackSatVb: number = L1_SEND_FALLBACK_FEE_RATE_SAT_VB,
 ): { satPerVb: number; source: L1FeeSource } {
+  // The fallback itself must be a sane rate (audit fix): a caller-supplied
+  // fallback of 1999 (or 0, NaN, Infinity) must never become the rate we
+  // send at, so an invalid fallback falls back to the constant 2 sat/vB.
+  const safeFallback =
+    Number.isFinite(fallbackSatVb) &&
+    fallbackSatVb >= 1 &&
+    fallbackSatVb <= L1_SEND_MAX_FEE_RATE_SAT_VB
+      ? fallbackSatVb
+      : L1_SEND_FALLBACK_FEE_RATE_SAT_VB;
   if (Number.isFinite(satPerVb) && satPerVb >= 1 && satPerVb <= L1_SEND_MAX_FEE_RATE_SAT_VB) {
     return { satPerVb, source };
   }
-  return { satPerVb: fallbackSatVb, source: 'fallback' };
+  return { satPerVb: safeFallback, source: 'fallback' };
 }
 
 /**
@@ -246,15 +255,24 @@ export async function estimateL1FeeRate(
   targetBlocks: number = L1_SEND_FEE_TARGET_BLOCKS,
   fallbackSatVb: number = L1_SEND_FALLBACK_FEE_RATE_SAT_VB,
 ): Promise<{ satPerVb: number; source: L1FeeSource }> {
+  // The catch branch returns this fallback directly, so it is validated
+  // here too (audit fix): an invalid caller-supplied fallback can never
+  // become the rate, on the error path any more than on the sanitize path.
+  const safeFallback =
+    Number.isFinite(fallbackSatVb) &&
+    fallbackSatVb >= 1 &&
+    fallbackSatVb <= L1_SEND_MAX_FEE_RATE_SAT_VB
+      ? fallbackSatVb
+      : L1_SEND_FALLBACK_FEE_RATE_SAT_VB;
   try {
     const estimate = await agg.estimateFeeRateTagged(
       rpc as unknown as Parameters<typeof agg.estimateFeeRateTagged>[0],
       targetBlocks,
-      fallbackSatVb,
+      safeFallback,
     );
-    return sanitizeL1FeeRate(estimate.satPerVb, estimate.source, fallbackSatVb);
+    return sanitizeL1FeeRate(estimate.satPerVb, estimate.source, safeFallback);
   } catch {
-    return { satPerVb: fallbackSatVb, source: 'fallback' };
+    return { satPerVb: safeFallback, source: 'fallback' };
   }
 }
 
@@ -616,10 +634,19 @@ export async function sendL1FromMnemonic(
     params.feeRateSatVb !== undefined
       ? sanitizeL1FeeRate(params.feeRateSatVb, params.feeSource ?? 'node')
       : await estimateL1FeeRate(rpc);
-  // Stale-assessment guard (audit fix): the review locked a fee and an
-  // input set. Re-run the SDK's selection over the freshly synced set
-  // and refuse to broadcast unless they still match. A set that shrank
-  // below cover surfaces as insufficient funds instead.
+  // Fee-vs-amount guard, enforced in core before broadcast (audit fix):
+  // the review gate refuses fee >= amount, and no caller may reach
+  // Wallet.send without the same check. A 1,000-sat send at the permitted
+  // 100 sat/vB rate costs ~14,100 sats of fee, so the rate cap alone does
+  // not bound the fee against the amount. The selection fee is the fee
+  // Wallet.send will charge: it runs the same SDK selectCoins over the
+  // same set at the same rate, and selectCoins already folds dust change
+  // into feeSats, so the checked fee is the exact fee, not an underestimate.
+  // With a reviewed selection this reuses the stale guard's fresh
+  // selection; without one, selection runs here purely for the check
+  // (it can only throw the insufficient-funds error Wallet.send would
+  // have thrown next).
+  let selectionFeeSats: bigint;
   if (params.expectedSelection) {
     const expected = params.expectedSelection;
     let current: agg.CoinSelectionResult;
@@ -634,6 +661,10 @@ export async function sendL1FromMnemonic(
     } catch (err) {
       throw mapL1SendError(err);
     }
+    // Stale-assessment guard (audit fix): the review locked a fee and an
+    // input set. Re-run the SDK's selection over the freshly synced set
+    // and refuse to broadcast unless they still match. A set that shrank
+    // below cover surfaces as insufficient funds instead.
     // Compare input SETS, not positions: the requirement is the same
     // outpoints and fee, and selection order is the SDK's business.
     // (The SDK sorts largest-first with txid/vout tie-breaks, so order
@@ -653,6 +684,26 @@ export async function sendL1FromMnemonic(
         { hint: 'Your L1 balance changed after the fee was checked, so the fee may have changed too. Nothing was broadcast.' },
       );
     }
+    selectionFeeSats = current.feeSats;
+  } else {
+    try {
+      selectionFeeSats = agg.selectCoins({
+        utxos: wallet.utxos,
+        amountSats: params.amountSats,
+        feeRate: fee.satPerVb,
+        inputAddressType: 'p2wpkh',
+        outputAddressType: 'p2wpkh',
+      }).feeSats;
+    } catch (err) {
+      throw mapL1SendError(err);
+    }
+  }
+  if (checkL1FeeAgainstAmount(selectionFeeSats, params.amountSats) === 'refuse') {
+    throw new RipcordError(
+      RipcordCode.FEE_TOO_HIGH,
+      `Fee too high to send: the network fee (${selectionFeeSats.toString()} sats) is as much as the amount (${params.amountSats.toString()} sats)`,
+      { hint: 'Send a larger amount, or wait for the fee rate to fall, and review again. Nothing was sent.' },
+    );
   }
   let txid: string;
   try {
