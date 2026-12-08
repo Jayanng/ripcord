@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getActiveNetwork, networkLabel } from '../lib/network-state';
 import { useWallet, vaultRecordKey } from '../context/WalletContext';
 import { useRipcord } from '../hooks/useRipcord';
+import { useOutstandingVtxos } from '../hooks/useOutstandingVtxos';
 import { describeDaemonFailure } from '@ripcord/core/net';
 import { DEFAULT_EXIT_FEE_SATS } from '@ripcord/core/exit';
 import { ExitCostSummary } from './ExitCostSummary';
@@ -18,7 +19,16 @@ export function RipcordPanel({ view = 'exit' }: { view?: 'exit' | 'details' }) {
   // unfunded round: an unfunded round has no funding outpoint to exit, and
   // showing "Not funded" for it while another record holds the backing is
   // wrong (2026-12-07, exit-wrong-vault).
-  const { exitVault: vault, identity, setExitReadiness, recordActivity, refresh } = useWallet(); const { readiness, refreshMaturity, assess, execute } = useRipcord(); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [broadcastTxid, setBroadcastTxid] = useState(''); const [exitDone, setExitDone] = useState<{ txid: string } | null>(null);
+  const { exitVault: vault, identity, setExitReadiness, recordActivity, refresh, daemonUrl, receipts } = useWallet(); const { readiness, refreshMaturity, assess, execute } = useRipcord(); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [broadcastTxid, setBroadcastTxid] = useState(''); const [exitDone, setExitDone] = useState<{ txid: string } | null>(null);
+  // Fix 1, step 5: surface what this exit does not settle before it is
+  // offered. Read-only; the exit itself is unchanged.
+  const outstanding = useOutstandingVtxos({
+    vaultAddress: vault?.address,
+    ownerXOnly: vault ? vault.userKeyDescriptor.publicKey.slice(2) : undefined,
+    baseUrl: daemonUrl,
+    receipts,
+    enabled: Boolean(vault?.funding),
+  });
   const status = readiness?.status ?? (vault?.funding ? 'maturing' : 'unfunded');
   // Mandate: tree-proof must pass before broadcast (review pass 4).
   const treeOk = Boolean(vault && proveExitTree(vault).verified);
@@ -142,6 +152,22 @@ export function RipcordPanel({ view = 'exit' }: { view?: 'exit' | 'details' }) {
   return <section id="ripcord" className="ripcord-panel" aria-labelledby="ripcord-title">
     <header className="exit-head"><p className="eyebrow">User-signature exit path</p><h2 id="ripcord-title">Ripcord</h2><p className="exit-status-line">{statusLine}</p></header>
     <p className="ripcord-copy">{status === 'live' ? 'The funding output is mature. Your signature can move it to Bitcoin L1.' : status === 'maturing' ? `The exit needs ${readiness?.confirmationsRemaining ?? vault?.csvBlocks ?? 0} more confirmations. ${networkLabel()} advances with network activity, not time.` : status === 'spent' ? 'The recorded funding output has already been spent.' : 'Create and fund a vault before testing the unilateral exit path.'}</p>
+    {outstanding.hasKnownOutstanding && (
+      <p className="rc-amber" role="note">
+        <strong>Does not settle VTXO holders</strong><br />
+        {outstanding.description}
+      </p>
+    )}
+    {outstanding.loading && (
+      <p className="flow-note" role="status">
+        Checking for known outstanding VTXOs. This check is incomplete and does not settle holders.
+      </p>
+    )}
+    {outstanding.error && (
+      <p className="flow-note" role="status">
+        The outstanding-VTXO check could not run just now, so this screen cannot say whether any VTXOs are outstanding. The exit itself is unchanged.
+      </p>
+    )}
     {error && <p className="inline-error" role="alert">{error}</p>}
     {fundingValue !== undefined && !broadcastTxid && status !== 'spent' && (
       <ExitCostSummary

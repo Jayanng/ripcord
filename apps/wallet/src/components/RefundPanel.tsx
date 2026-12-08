@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWallet, identityForVault } from '../context/WalletContext';
 import { useRefund, type RefundReadiness, type ClaimReadiness } from '../hooks/useRefund';
+import { useOutstandingVtxos } from '../hooks/useOutstandingVtxos';
 import { composeFlowErrorMessage } from '@ripcord/core/lifecycle';
 import { describeDaemonFailure } from '@ripcord/core/net';
 import { DEFAULT_REFUND_FEE_SATS, DEFAULT_CLAIM_FEE_SATS } from '@ripcord/core/refund';
@@ -34,6 +35,16 @@ export function RefundPanel() {
   // money operations, so act with the vault-matching identity (re-derived from
   // the in-memory mnemonic when the vault lives at a different key index).
   const identity = identityForVault(wallet.identity, wallet.exitVault);
+
+  // Fix 1, step 5: surface what this exit does not settle before it is
+  // offered. Read-only; the refund itself is unchanged.
+  const outstanding = useOutstandingVtxos({
+    vaultAddress: vault?.address,
+    ownerXOnly: vault ? vault.userKeyDescriptor.publicKey.slice(2) : undefined,
+    baseUrl: wallet.daemonUrl,
+    receipts: wallet.receipts,
+    enabled: Boolean(vault?.funding),
+  });
 
   const describeError = (e: unknown) => composeFlowErrorMessage(e) || describeDaemonFailure(e);
 
@@ -151,6 +162,22 @@ export function RefundPanel() {
         timelocked claim output, then sweeps to your L1 address once it matures.
       </p>
 
+      {outstanding.hasKnownOutstanding && (
+        <p className="rc-amber" role="note">
+          <strong>Does not settle VTXO holders</strong><br />
+          {outstanding.description}
+        </p>
+      )}
+      {outstanding.loading && (
+        <p className="flow-note" role="status">
+          Checking for known outstanding VTXOs. This check is incomplete and does not settle holders.
+        </p>
+      )}
+      {outstanding.error && (
+        <p className="flow-note" role="status">
+          The outstanding-VTXO check could not run just now, so this screen cannot say whether any VTXOs are outstanding. The refund itself is unchanged.
+        </p>
+      )}
       {fundingValue !== undefined && !refundTxid && (
         <ExitCostSummary
           title="What this refund costs"
