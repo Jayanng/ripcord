@@ -92,8 +92,16 @@ export function L1SendForm() {
   // address still matches the wallet on screen.
   const [probeAddress, setProbeAddress] = useState<string | null>(null);
   const [cachedAddress, setCachedAddress] = useState<string | null>(null);
+  // Which wallet each async status display belongs to (re-audit fix):
+  // the clearing effect runs after the first render for a new wallet,
+  // so the error / assessing / busy displays must be keyed at render
+  // time too, or the old wallet's status flashes for one frame.
+  const [probeErrorAddress, setProbeErrorAddress] = useState<string | null>(null);
+  const [assessErrorAddress, setAssessErrorAddress] = useState<string | null>(null);
+  const [assessingAddress, setAssessingAddress] = useState<string | null>(null);
+  const [busyWaitsAddress, setBusyWaitsAddress] = useState<string | null>(null);
   const [assessment, setAssessment] = useState<L1SendAssessment | null>(null);
-  const [assessedFor, setAssessedFor] = useState<{ to: string; amount: string } | null>(null);
+  const [assessedFor, setAssessedFor] = useState<{ to: string; amount: string; l1Address: string } | null>(null);
   const [reassessTick, setReassessTick] = useState(0);
   const [assessing, setAssessing] = useState(false);
   const [assessError, setAssessError] = useState('');
@@ -166,13 +174,17 @@ export function L1SendForm() {
     const seq = ++probeSeqRef.current;
     setProbeBusy(true);
     setProbeError('');
+    setProbeErrorAddress(null);
     try {
       const result = await probeL1Balance({
         mnemonic,
         network,
         rpcBaseUrl: wallet.baseUrl,
         onScanBusy: () => {
-          if (probeSeqRef.current === seq) setBusyWaits(n => n + 1);
+          if (probeSeqRef.current === seq) {
+            setBusyWaits(n => n + 1);
+            setBusyWaitsAddress(addressAtStart);
+          }
         },
       });
       // Ignore a probe that resolves after an identity switch, a return
@@ -182,6 +194,7 @@ export function L1SendForm() {
       setProbe(result);
       setProbeAddress(addressAtStart);
       setBusyWaits(0);
+      setBusyWaitsAddress(null);
       saveCachedL1Balance(identity.l1Address, network, result.availableSats);
     } catch (cause) {
       if (!mountedRef.current || l1AddressRef.current !== addressAtStart || probeSeqRef.current !== seq) return;
@@ -191,6 +204,7 @@ export function L1SendForm() {
           ? 'The shared node is still busy after two minutes of waiting. Nothing moved; try again in a moment.'
           : formatL1Error(cause),
       );
+      setProbeErrorAddress(addressAtStart);
     } finally {
       // Only the latest generation may clear the busy flag: a stale
       // probe finishing after a newer one started must not clear it
@@ -213,11 +227,16 @@ export function L1SendForm() {
     setProbe(null);
     setProbeAddress(null);
     setProbeError('');
+    setProbeErrorAddress(null);
     setAssessment(null);
     setAssessedFor(null);
     setAssessError('');
+    setAssessErrorAddress(null);
     setAssessing(false);
+    setAssessingAddress(null);
     setBusyWaits(0);
+    setBusyWaitsAddress(null);
+    setError(null);
     reviewedRef.current = null;
     setShowReview(false);
     setCachedBalance(identity?.l1Address ? loadCachedL1Balance(identity.l1Address, network) : null);
@@ -256,6 +275,7 @@ export function L1SendForm() {
       setAssessment(null);
       setAssessedFor(null);
       setAssessError('');
+      setAssessErrorAddress(null);
       return;
     }
     const to = recipient.trim();
@@ -264,7 +284,9 @@ export function L1SendForm() {
     let active = true;
     const timer = window.setTimeout(() => {
       setAssessing(true);
+      setAssessingAddress(identity.l1Address);
       setAssessError('');
+      setAssessErrorAddress(null);
       const sendSeqAtStart = sendSeqRef.current;
       void assessL1Send({
         mnemonic,
@@ -273,13 +295,17 @@ export function L1SendForm() {
         to,
         amountSats,
         ownAddresses,
-        onScanBusy: () => setBusyWaits(n => n + 1),
+        onScanBusy: () => {
+          setBusyWaits(n => n + 1);
+          setBusyWaitsAddress(identity.l1Address);
+        },
       })
         .then(result => {
           if (!active) return;
           setAssessment(result);
-          setAssessedFor({ to, amount: amountText });
+          setAssessedFor({ to, amount: amountText, l1Address: identity.l1Address });
           setBusyWaits(0);
+          setBusyWaitsAddress(null);
           // Only the current generation may write the cache: a pre-send
           // assess resolving after the send carries the pre-send balance
           // and would repopulate the cache the send just cleared.
@@ -297,9 +323,13 @@ export function L1SendForm() {
               ? 'The shared node is still busy. Waiting for it to free up; nothing has moved.'
               : formatL1Error(cause),
           );
+          setAssessErrorAddress(identity.l1Address);
         })
         .finally(() => {
-          if (active) setAssessing(false);
+          if (active) {
+            setAssessing(false);
+            setAssessingAddress(null);
+          }
         });
     }, 600);
     return () => {
@@ -323,7 +353,8 @@ export function L1SendForm() {
     assessment !== null &&
     assessedFor !== null &&
     assessedFor.to === recipient.trim() &&
-    assessedFor.amount === amount.trim();
+    assessedFor.amount === amount.trim() &&
+    assessedFor.l1Address === identity?.l1Address;
 
   // Fee-vs-amount guard for the review gate and the fee summary.
   const feeCheck =
@@ -415,7 +446,10 @@ export function L1SendForm() {
               feeSource: reviewed.assessment.feeSource,
               expectedSelection: { feeSats: reviewed.assessment.feeSats, inputs: reviewed.assessment.inputs },
               ownAddresses: ownAtStart,
-              onScanBusy: () => setBusyWaits(n => n + 1),
+              onScanBusy: () => {
+                setBusyWaits(n => n + 1);
+                setBusyWaitsAddress(identityAtStart.l1Address);
+              },
             });
             recordRecipient(to);
             setRecent(loadRecentRecipients());
@@ -429,7 +463,19 @@ export function L1SendForm() {
                 tone: 'success',
               }),
             );
-            if (mountedRef.current) {
+            // The balances are stale by exactly this send until the fresh
+            // probe lands, but only the wallet that sent may be refreshed
+            // here (re-audit fix): if the user switched wallets while the
+            // send was pending, the new wallet's own probe is already
+            // running, and invalidating it, clearing its displayed
+            // figures, or showing this send's success screen on it would
+            // leave it with no balance and no Max until another probe is
+            // triggered. The sender's stored cache is still cleared: it
+            // is stale by this send whatever is on screen. The toast
+            // above already reported this send, whichever wallet is on
+            // screen now.
+            clearCachedL1Balance(identityAtStart.l1Address, networkAtStart);
+            if (mountedRef.current && l1AddressRef.current === identityAtStart.l1Address) {
               setSuccess({
                 txid: result.txid,
                 feeSats: result.feeSats,
@@ -437,23 +483,16 @@ export function L1SendForm() {
                 amountSats: sats,
                 recipient: to,
               });
+              probeSeqRef.current += 1;
+              sendSeqRef.current += 1;
               setBusyWaits(0);
+              setBusyWaitsAddress(null);
+              setCachedBalance(null);
+              setCachedAddress(null);
+              setProbe(null);
+              setProbeAddress(null);
+              void runProbe();
             }
-            // The cached and live balances are stale by exactly this send
-            // until the fresh probe lands: invalidate any probe that is
-            // still in flight (it would otherwise repopulate the cache
-            // with the pre-send figure), bump the send generation so a
-            // pre-send assess cannot write the cache either, then drop
-            // the displayed figures so the screen shows "Checking..."
-            // instead of them.
-            probeSeqRef.current += 1;
-            sendSeqRef.current += 1;
-            clearCachedL1Balance(identityAtStart.l1Address, networkAtStart);
-            setCachedBalance(null);
-            setCachedAddress(null);
-            setProbe(null);
-            setProbeAddress(null);
-            void runProbe();
             try {
               navigator.vibrate?.(30);
             } catch {
@@ -765,10 +804,10 @@ export function L1SendForm() {
           )}
           {probeShown && probeShown.availableSats === 0n && ' — no L1 sats yet. Receive on L1 first, then come back to send.'}
         </p>
-        {probeError && (
+        {probeError && probeErrorAddress === identity?.l1Address && (
           <p className="inline-error" role="alert">{probeError}</p>
         )}
-        {busyWaits > 0 && (
+        {busyWaits > 0 && busyWaitsAddress === identity?.l1Address && (
           <p className="flow-note" role="status">The shared node is busy. Waiting for it to free up; nothing has moved.</p>
         )}
 
@@ -810,10 +849,10 @@ export function L1SendForm() {
             Max is unavailable: after the fee, nothing above the 1,000-sat floor fits.
           </p>
         )}
-        {assessing && (
+        {assessing && assessingAddress === identity?.l1Address && (
           <p className="flow-note" role="status">Checking the fee…</p>
         )}
-        {assessError && (
+        {assessError && assessErrorAddress === identity?.l1Address && (
           <p className="inline-error" role="alert">{assessError}</p>
         )}
         {assessmentCurrent && assessment && (
