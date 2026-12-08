@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useWallet } from '../context/WalletContext';
 import { PinInput } from '../components/PinInput';
 import {
@@ -41,6 +41,22 @@ export function SecurityScreen() {
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const [copied, setCopied] = useState(false);
+
+  // The phrase and PIN form state belong to one wallet: when the
+  // unlocked identity changes, nothing from the previous wallet may
+  // survive on screen (audit fix). The effect also runs on mount,
+  // where it recomputes the same initial values.
+  const identityKey = identity?.xOnly ?? null;
+  useEffect(() => {
+    setWords(null);
+    setCurrentPin('');
+    setPin('');
+    setPinConfirm('');
+    setError('');
+    setNote('');
+    setCopied(false);
+    setPinSet(identityKey ? hasPinVault(identityKey) : false);
+  }, [identityKey]);
 
   if (!identity) {
     return (
@@ -174,8 +190,12 @@ export function SecurityScreen() {
   };
 
   const copyPhrase = () => {
-    if (!identity) return;
-    void copyAddressAndAutoClear(identity.mnemonic, () => {
+    // Copy the phrase that was just decrypted and verified, not the
+    // context mnemonic (audit fix): the displayed words and the copied
+    // words come from the same verified value.
+    if (!words) return;
+    const phrase = words.join(' ');
+    void copyAddressAndAutoClear(phrase, () => {
       void import('../lib/toasts').then(({ pushToast }) =>
         pushToast({
           title: 'Clipboard cleared',

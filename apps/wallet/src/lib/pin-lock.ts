@@ -160,6 +160,16 @@ function parseBlob(raw: string | null): PinVaultBlob | null {
     if (blob.v !== 1 || blob.kdf !== 'pbkdf2-sha256') return null;
     if (typeof blob.iter !== 'number' || blob.iter !== PBKDF2_ITERATIONS) return null;
     if (typeof blob.salt !== 'string' || typeof blob.iv !== 'string' || typeof blob.ct !== 'string') return null;
+    // Structural validation (audit fix): canonical base64, exactly
+    // 16 salt bytes and 12 IV bytes, and a ciphertext longer than the
+    // 16-byte GCM tag. A malformed blob is not a PIN vault at all, so
+    // hasPinVault returns false and the unlock screen falls back to
+    // the phrase form, instead of failing PIN attempts against garbage.
+    const salt = decodeBytes(blob.salt);
+    const iv = decodeBytes(blob.iv);
+    const ct = decodeBytes(blob.ct);
+    if (salt.length !== SALT_BYTES || iv.length !== IV_BYTES || ct.length <= 16) return null;
+    if (encodeBytes(salt) !== blob.salt || encodeBytes(iv) !== blob.iv || encodeBytes(ct) !== blob.ct) return null;
     return blob as unknown as PinVaultBlob;
   } catch {
     return null;
@@ -237,7 +247,16 @@ export async function unlockWithPin(xOnlyHex: string, pin: string): Promise<stri
   if (!PIN_PATTERN.test(pin)) throw new WrongPinError();
   const lockedUntil = pinLockedUntil(xOnlyHex);
   if (lockedUntil > 0) throw new PinLockedError(lockedUntil);
-  const blob = parseBlob(localStorage.getItem(vaultKey(xOnlyHex)));
+  // Guarded like every other storage access in this file (audit fix):
+  // a throwing localStorage must fail closed with a readable error,
+  // never escape as a raw exception from the unlock handler.
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(vaultKey(xOnlyHex));
+  } catch {
+    throw new Error('PIN storage is unavailable on this device.');
+  }
+  const blob = parseBlob(raw);
   if (!blob) throw new Error('No PIN is set for this wallet.');
   const subtle = subtleCrypto();
   try {

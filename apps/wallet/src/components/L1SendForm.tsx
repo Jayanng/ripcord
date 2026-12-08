@@ -98,6 +98,10 @@ export function L1SendForm() {
   // Last good fee rate, shown as an approximate fee while the fresh
   // assessment runs. Display-only: never feeds the review or the send.
   const [cachedFeeRate, setCachedFeeRate] = useState<CachedL1FeeRate | null>(null);
+  // Which network the cached rate above belongs to (audit fix): the
+  // rate loads in an effect, so without this the previous network's
+  // rate could render for one frame after a network switch.
+  const [cachedFeeNetwork, setCachedFeeNetwork] = useState<string | null>(null);
   // Which wallet each displayed figure belongs to (re-audit fix): state
   // from the previous wallet can survive one render after an identity
   // switch, so the display is keyed and only renders a figure whose
@@ -233,6 +237,7 @@ export function L1SendForm() {
       saveCachedL1Balance(identity.l1Address, network, result.availableSats);
       saveCachedL1FeeRate(network, result.feeRateSatVb, result.feeSource);
       setCachedFeeRate({ satPerVb: result.feeRateSatVb, source: result.feeSource, checkedAt: Date.now() });
+      setCachedFeeNetwork(network);
     } catch (cause) {
       if (!mountedRef.current || l1AddressRef.current !== addressAtStart || probeSeqRef.current !== seq) return;
       const raw = cause instanceof Error ? cause.message : String(cause);
@@ -290,6 +295,7 @@ export function L1SendForm() {
     // a rate cached on an earlier visit is the approximate fee until the
     // fresh assessment lands.
     setCachedFeeRate(loadCachedL1FeeRate(network));
+    setCachedFeeNetwork(network);
     // The L1 address already differs per network (tb1 vs bcrt1), so the
     // address dep covers a network switch; network is listed so the
     // cached figure always matches the active network.
@@ -375,6 +381,7 @@ export function L1SendForm() {
           saveCachedL1Balance(identity.l1Address, network, result.availableSats);
           saveCachedL1FeeRate(network, result.feeRateSatVb, result.feeSource);
           setCachedFeeRate({ satPerVb: result.feeRateSatVb, source: result.feeSource, checkedAt: Date.now() });
+          setCachedFeeNetwork(network);
         })
         .catch(cause => {
           if (!active || sendSeqRef.current !== sendSeqAtStart) return;
@@ -973,9 +980,20 @@ export function L1SendForm() {
           <label htmlFor="l1-send-amount">Amount in sats</label>
           <div className="amount-spendable-hint">
             <span>
-              Available: <strong>{probeShown ? formatSats(probeShown.availableSats) : cachedShown ? formatSats(cachedShown.availableSats) : wallet.l1BalanceSats !== null ? formatSats(wallet.l1BalanceSats) : '—'}</strong>
-              {!probeShown && cachedShown && <> (last checked {formatLastChecked(cachedShown.checkedAt)})</>}
-              {!probeShown && !cachedShown && wallet.l1BalanceSats !== null && <> (at your L1 address)</>}
+              {probeShown || cachedShown ? (
+                <>
+                  Available: <strong>{probeShown ? formatSats(probeShown.availableSats) : cachedShown ? formatSats(cachedShown.availableSats) : '—'}</strong>
+                  {!probeShown && cachedShown && <> (last checked {formatLastChecked(cachedShown.checkedAt)})</>}
+                </>
+              ) : wallet.l1BalanceSats !== null ? (
+                <>
+                  Balance at your L1 address: <strong>{formatSats(wallet.l1BalanceSats)}</strong>
+                </>
+              ) : (
+                <>
+                  Available: <strong>—</strong>
+                </>
+              )}
             </span>
             {probeShown?.maxSats !== null && probeShown?.maxSats !== undefined && probeShown.maxSats > 0n && (
               <button type="button" className="max-btn" onClick={setMaxAmount}>
@@ -1015,7 +1033,7 @@ export function L1SendForm() {
           assessment, never this. */}
         {assessingForWallet && (
           <p className="flow-note" role="status">
-            {cachedFeeRate ? (
+            {cachedFeeRate && cachedFeeNetwork === network ? (
               <>
                 Fee about {formatSats(BigInt(141 * cachedFeeRate.satPerVb))} sats at {cachedFeeRate.satPerVb} sat/vB
                 {' '}({feeSourceLabel(cachedFeeRate.source)}, last checked {formatLastChecked(cachedFeeRate.checkedAt)})
