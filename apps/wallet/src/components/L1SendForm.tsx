@@ -108,6 +108,11 @@ export function L1SendForm() {
   const [assessment, setAssessment] = useState<L1SendAssessment | null>(null);
   const [assessedFor, setAssessedFor] = useState<{ to: string; amount: string; l1Address: string; network: string; baseUrl: string } | null>(null);
   const [reassessTick, setReassessTick] = useState(0);
+  // Refresh trigger (re-audit fix): the post-send refresh must run from
+  // the current render's context, not from the render captured when the
+  // send was queued. Bumping this re-runs the probe effect with the
+  // current wallet, network, and backend.
+  const [probeTick, setProbeTick] = useState(0);
   const [assessing, setAssessing] = useState(false);
   const [assessError, setAssessError] = useState('');
   const [busyWaits, setBusyWaits] = useState(0);
@@ -236,9 +241,11 @@ export function L1SendForm() {
     void runProbe();
     // Probe once on entry to the rail; re-probe after a send, not on every render.
     // A backend change re-probes too: the balance and Max are live reads
-    // through that backend, and the display is keyed to it.
+    // through that backend, and the display is keyed to it. probeTick is
+    // bumped by the post-send refresh so the probe runs from the current
+    // render's context, never from a stale captured closure.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [identity?.l1Address, wallet.baseUrl]);
+  }, [identity?.l1Address, wallet.baseUrl, probeTick]);
 
   // Load the cached balance for this wallet so the screen shows a figure
   // immediately while the fresh probe runs. The live probe result, the
@@ -422,7 +429,7 @@ export function L1SendForm() {
     if (amountSats === null || amountSats < 1000n) {
       return fail('amount', 'Enter a whole-sat amount of at least 1,000');
     }
-    if (assessing) return fail('form', 'Still checking the fee. Wait a moment, then review.');
+    if (assessingForWallet) return fail('form', 'Still checking the fee. Wait a moment, then review.');
     if (!assessmentCurrent || !assessment) {
       return fail('form', assessError || 'Could not check the fee yet. Check the amount and recipient, then try again.');
     }
@@ -551,7 +558,14 @@ export function L1SendForm() {
               setCachedAddress(null);
               setProbe(null);
               setProbeAddress(null);
-              void runProbe();
+              // Refresh from the current context, not the send's captured
+              // render (re-audit fix): if the wallet switched backends
+              // while the send was pending, the captured probe would run
+              // against the old backend, invalidate the new backend's
+              // probe, and install a figure the screen rejects, leaving
+              // no live balance and no Max. Bumping the tick re-runs the
+              // probe effect from the latest render instead.
+              setProbeTick(t => t + 1);
             }
             try {
               navigator.vibrate?.(30);
@@ -640,6 +654,11 @@ export function L1SendForm() {
   const pendingForWallet = identity ? pendingSends.includes(identity.l1Address) : false;
   const executingForWallet = executingAddress === identity?.l1Address;
   const isPending = pendingForWallet;
+  // Fee-check status for the wallet on screen only (re-audit fix): the
+  // message, the review guard, and the button must agree, or a wallet
+  // switched in during another wallet's fee check gets a disabled
+  // button with no explanation.
+  const assessingForWallet = assessing && assessingAddress === identity?.l1Address;
   const feeSourceLabel = (source: 'node' | 'fallback') =>
     source === 'node' ? 'live node estimate' : 'fallback rate';
 
@@ -951,7 +970,7 @@ export function L1SendForm() {
             Max is unavailable: after the fee, nothing above the 1,000-sat floor fits.
           </p>
         )}
-        {assessing && assessingAddress === identity?.l1Address && (
+        {assessingForWallet && (
           <p className="flow-note" role="status">Checking the fee…</p>
         )}
         {assessError && assessErrorAddress === identity?.l1Address && (
@@ -979,7 +998,7 @@ export function L1SendForm() {
           </div>
         )}
 
-        <button className="test-pull" disabled={isPending || assessing}>
+        <button className="test-pull" disabled={isPending || assessingForWallet}>
           {pendingForWallet ? (executingForWallet ? 'Sending…' : 'Queued…') : 'Review and send'}
         </button>
         {errorShown?.field === 'form' && (
